@@ -4,6 +4,7 @@ import com.supermartijn642.core.registry.ClientRegistrationHandler;
 import com.supermartijn642.launchpads.client.AimArc;
 import com.supermartijn642.launchpads.client.AimHud;
 import com.supermartijn642.launchpads.client.AimMode;
+import com.supermartijn642.launchpads.client.FlightTrails;
 import com.supermartijn642.launchpads.client.LaunchPadRenderer;
 import com.supermartijn642.launchpads.client.NeonSprites;
 import com.supermartijn642.launchpads.client.PadItemModel;
@@ -31,7 +32,10 @@ public class LaunchPadsClient implements ClientModInitializer {
             AimMode.reset();
             TrajectoryDisplay.clear();
         });
-        ClientTickEvents.END_CLIENT_TICK.register(client -> AimMode.tick());
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            AimMode.tick();
+            FlightTrails.tick();
+        });
         HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, LaunchPads.identifier("aim_hud"), AimHud::render);
         LevelRenderEvents.COLLECT_SUBMITS.register(LaunchPadsClient::renderTrajectories);
         SpriteSourceRegistry.register(NeonSprites.TYPE, NeonSprites.CODEC);

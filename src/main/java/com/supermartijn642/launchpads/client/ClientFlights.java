@@ -27,7 +27,9 @@ public final class ClientFlights {
         // An entity this client moves itself starts from where it is here, the others from where the server launched them
         Vec3 start = entity.isLocalInstanceAuthoritative() ? entity.position() : packet.start;
         Trajectory trajectory = Trajectory.create(start, packet.target, packet.apexY, packet.gravity);
-        Flights.start(entity, new LaunchFlight(packet.flightId, trajectory, null, packet.color, entity.tickCount));
+        LaunchFlight flight = new LaunchFlight(packet.flightId, trajectory, null, packet.color, entity.tickCount);
+        Flights.start(entity, flight);
+        FlightTrails.track(entity, flight);
         Flights.setSafeFlight(entity, packet.safeFlight);
         for(Entity passenger : entity.getIndirectPassengers())
             Flights.setSafeFlight(passenger, packet.safeFlight);
