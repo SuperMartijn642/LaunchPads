@@ -33,6 +33,7 @@ public final class PadEffects {
         Level level = pad.getLevel();
         if(level == null)
             return;
+        TrajectoryDisplay.track(pad);
         PadClientState state = pad.getClientState();
         int activeTarget = pad.getData().activeTarget();
         if(activeTarget != state.lastActiveTarget){
