@@ -1,0 +1,277 @@
+package com.supermartijn642.launchpads.flight;
+
+import com.supermartijn642.launchpads.LaunchPads;
+import com.supermartijn642.launchpads.LaunchPadsConfig;
+import com.supermartijn642.launchpads.LaunchPadsTriggers;
+import com.supermartijn642.launchpads.block.LaunchPadBlock;
+import com.supermartijn642.launchpads.packets.PacketFlightEnd;
+import com.supermartijn642.launchpads.packets.PacketLaunch;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Optional;
+
+/**
+ * Starts, moves and ends flights. The server decides when a flight starts and, for entities it moves itself, when it ends.
+ * Entities moved by a client (players and the vehicles they control) get the launch velocity on that client only; the server
+ * follows their position packets and ends the flight when the client reports a landing.
+ */
+public final class Flights {
+
+    /**
+     * Extra ticks after the arc's duration before the server gives up on a flight.
+     */
+    private static final int TIMEOUT_MARGIN = 200;
+    /**
+     * Highest horizontal speed a player keeps after landing, in blocks per tick.
+     */
+    private static final double MAX_LANDING_SPEED = 1;
+
+    private static int nextId = 1;
+
+    public enum EndReason {
+        LANDED, LIQUID, TELEPORT, MOUNT, ELYTRA, TIMEOUT, SERVER
+    }
+
+    public static @Nullable LaunchFlight get(Entity entity){
+        return FlightEntity.of(entity).launchpads$getFlight();
+    }
+
+    public static boolean isFlying(Entity entity){
+        return get(entity) != null;
+    }
+
+    public static boolean hasSafeFlight(Entity entity){
+        return FlightEntity.of(entity).launchpads$hasSafeFlight();
+    }
+
+    /**
+     * Whether the server leaves an entity's movement to a client.
+     */
+    public static boolean isClientMovedOnServer(Entity entity){
+        return !entity.level().isClientSide() && entity.isClientAuthoritative();
+    }
+
+    /**
+     * Launches an entity towards a target. Server only.
+     * @return whether the entity was launched
+     */
+    public static boolean launch(Entity entity, @Nullable BlockPos pad, DyeColor color, Vec3 target, double apexY){
+        if(entity.level().isClientSide() || isFlying(entity))
+            return false;
+        if(entity instanceof Projectile){
+            Trajectory trajectory = Trajectory.create(entity.position(), target, apexY, Trajectory.gravityOf(entity));
+            entity.setDeltaMovement(trajectory.launchVelocity());
+            entity.needsSync = true;
+            return true;
+        }
+
+        Trajectory trajectory = Trajectory.create(entity.position(), target, apexY, Trajectory.gravityOf(entity));
+        LaunchFlight flight = new LaunchFlight(nextId++, trajectory, pad, color, entity.tickCount);
+        start(entity, flight);
+        boolean safe = LaunchPadsConfig.safeFlight.get();
+        setSafeFlight(entity, safe);
+        for(Entity passenger : entity.getIndirectPassengers())
+            setSafeFlight(passenger, safe);
+        FlightEntity.of(entity).launchpads$setLanding(null);
+
+        PacketLaunch packet = new PacketLaunch(entity.getId(), flight.id, trajectory.start(), target, apexY, trajectory.gravity(), color, safe);
+        LaunchPads.CHANNEL.sendToAllTrackingEntity(entity, packet);
+        if(entity instanceof ServerPlayer player)
+            LaunchPads.CHANNEL.sendToPlayer(player, packet);
+        for(Entity passenger : entity.getIndirectPassengers()){
+            if(passenger instanceof ServerPlayer player)
+                LaunchPads.CHANNEL.sendToPlayer(player, packet);
+        }
+        return true;
+    }
+
+    /**
+     * Puts an entity in flight, on either side.
+     */
+    public static void start(Entity entity, LaunchFlight flight){
+        FlightEntity.of(entity).launchpads$setFlight(flight);
+        entity.setDeltaMovement(Vec3.ZERO);
+        entity.setOnGround(false);
+        entity.resetFallDistance();
+    }
+
+    public static void setSafeFlight(Entity entity, boolean safe){
+        FlightEntity.of(entity).launchpads$setSafeFlight(safe);
+    }
+
+    /**
+     * Called at the start of {@link Entity#move} for the entity's own movement.
+     * @return the movement to make
+     */
+    public static Vec3 beforeMove(Entity entity, Vec3 delta){
+        LaunchFlight flight = get(entity);
+        if(flight == null || isClientMovedOnServer(entity))
+            return delta;
+        return flight.startMove(entity.tickCount, entity.position(), delta);
+    }
+
+    /**
+     * Called at the end of {@link Entity#move} for the entity's own movement.
+     */
+    public static void afterMove(Entity entity){
+        LaunchFlight flight = get(entity);
+        if(flight == null){
+            if(hasSafeFlight(entity) && entity.verticalCollisionBelow && entity.isLocalInstanceAuthoritative())
+                landSafely(entity);
+            return;
+        }
+        if(isClientMovedOnServer(entity))
+            return;
+        flight.finishMove(entity.position());
+        if(entity.verticalCollisionBelow && flight.age(entity) > 0 && entity.isLocalInstanceAuthoritative())
+            end(entity, EndReason.LANDED);
+    }
+
+    /**
+     * Called on the server after it checked fall damage for a position sent by a client.
+     */
+    public static void afterClientMove(Entity entity, boolean onGround){
+        if(!isClientMovedOnServer(entity))
+            return;
+        LaunchFlight flight = get(entity);
+        if(flight == null){
+            if(onGround && hasSafeFlight(entity))
+                landSafely(entity);
+            return;
+        }
+        if(!onGround)
+            flight.leftGround = true;
+        else if(flight.leftGround)
+            end(entity, EndReason.LANDED);
+    }
+
+    /**
+     * Called at the end of every entity's base tick.
+     */
+    public static void tick(Entity entity){
+        LaunchFlight flight = get(entity);
+        if(flight == null){
+            if(hasSafeFlight(entity) && entity.isInLiquid())
+                setSafeFlight(entity, false);
+            return;
+        }
+        if(entity.isPassenger())
+            end(entity, EndReason.MOUNT);
+        else if(entity.isInLiquid())
+            end(entity, EndReason.LIQUID);
+        else if(entity instanceof LivingEntity living && living.isFallFlying())
+            end(entity, EndReason.ELYTRA);
+        else if(!entity.level().isClientSide()){
+            if(flight.age(entity) > flight.trajectory.duration() + TIMEOUT_MARGIN)
+                end(entity, EndReason.TIMEOUT);
+            else{
+                flight.updateDistance(entity.position());
+                if(entity instanceof ServerPlayer player)
+                    player.applyPostImpulseGraceTime(2);
+            }
+        }
+    }
+
+    /**
+     * Ends an entity's flight. On the server, also tells the clients.
+     */
+    public static void end(Entity entity, EndReason reason){
+        LaunchFlight flight = get(entity);
+        if(flight == null)
+            return;
+        FlightEntity.of(entity).launchpads$setFlight(null);
+        BlockPos landedOn = null;
+        switch(reason){
+            case LANDED -> {
+                landedOn = findPad(entity);
+                Vec3 velocity = flight.velocity();
+                Vec3 delta = entity.getDeltaMovement();
+                if(entity instanceof Player && landedOn == null){
+                    Vec3 horizontal = new Vec3(delta.x + velocity.x, 0, delta.z + velocity.z);
+                    if(horizontal.lengthSqr() > MAX_LANDING_SPEED * MAX_LANDING_SPEED)
+                        horizontal = horizontal.normalize().scale(MAX_LANDING_SPEED);
+                    entity.setDeltaMovement(horizontal.x, delta.y, horizontal.z);
+                }else
+                    entity.setDeltaMovement(0, delta.y, 0);
+                landSafely(entity);
+            }
+            case ELYTRA -> entity.setDeltaMovement(entity.getDeltaMovement().add(flight.velocity()));
+            case LIQUID, TELEPORT, MOUNT -> {
+                setSafeFlight(entity, false);
+                for(Entity passenger : entity.getIndirectPassengers())
+                    setSafeFlight(passenger, false);
+            }
+            case TIMEOUT -> {
+            }
+            case SERVER -> {
+                if(!(entity instanceof Player)){
+                    Vec3 delta = entity.getDeltaMovement();
+                    entity.setDeltaMovement(0, delta.y, 0);
+                }
+            }
+        }
+
+        if(entity.level() instanceof ServerLevel level){
+            FlightEntity.of(entity).launchpads$setLanding(new FlightEntity.Landing(flight.pad, landedOn, flight.maxDistance(), level.getGameTime()));
+            PacketFlightEnd packet = new PacketFlightEnd(entity.getId(), flight.id, reason);
+            LaunchPads.CHANNEL.sendToAllTrackingEntity(entity, packet);
+            if(entity instanceof ServerPlayer player)
+                LaunchPads.CHANNEL.sendToPlayer(player, packet);
+            for(Entity passenger : entity.getIndirectPassengers()){
+                if(passenger instanceof ServerPlayer player)
+                    LaunchPads.CHANNEL.sendToPlayer(player, packet);
+            }
+            if(reason == EndReason.LANDED){
+                FlightEffects.landing(level, entity, flight.color);
+                if(flight.trajectory.horizontalDistance() >= LaunchPadsTriggers.PINPOINT_DISTANCE && landedOnTarget(entity, flight)){
+                    if(entity instanceof ServerPlayer player)
+                        LaunchPadsTriggers.PINPOINT.trigger(player);
+                    for(Entity passenger : entity.getIndirectPassengers()){
+                        if(passenger instanceof ServerPlayer player)
+                            LaunchPadsTriggers.PINPOINT.trigger(player);
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean landedOnTarget(Entity entity, LaunchFlight flight){
+        Vec3 target = flight.trajectory.target();
+        BlockPos targetBlock = BlockPos.containing(target.x, target.y - 0.01, target.z);
+        return entity.mainSupportingBlockPos.map(targetBlock::equals).orElse(false);
+    }
+
+    /**
+     * Ends the fall damage protection of an entity and its passengers.
+     */
+    public static void landSafely(Entity entity){
+        entity.resetFallDistance();
+        setSafeFlight(entity, false);
+        for(Entity passenger : entity.getIndirectPassengers()){
+            passenger.resetFallDistance();
+            setSafeFlight(passenger, false);
+        }
+    }
+
+    /**
+     * The pad an entity stands on, if any.
+     */
+    public static @Nullable BlockPos findPad(Entity entity){
+        Optional<BlockPos> supporting = entity.mainSupportingBlockPos;
+        if(supporting.isPresent() && entity.level().getBlockState(supporting.get()).getBlock() instanceof LaunchPadBlock)
+            return supporting.get();
+        BlockPos feet = entity.blockPosition();
+        if(entity.level().getBlockState(feet).getBlock() instanceof LaunchPadBlock)
+            return feet;
+        return null;
+    }
+}

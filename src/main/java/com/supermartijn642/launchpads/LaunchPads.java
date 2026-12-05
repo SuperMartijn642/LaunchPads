@@ -1,11 +1,26 @@
 package com.supermartijn642.launchpads;
 
 import com.supermartijn642.core.CommonUtils;
+import com.supermartijn642.core.block.BaseBlockEntityType;
+import com.supermartijn642.core.item.BaseBlockItem;
+import com.supermartijn642.core.item.CreativeItemGroup;
+import com.supermartijn642.core.item.ItemProperties;
+import com.supermartijn642.core.network.PacketChannel;
+import com.supermartijn642.core.network.PacketDirection;
 import com.supermartijn642.core.registry.GeneratorRegistrationHandler;
 import com.supermartijn642.core.registry.RegistrationHandler;
+import com.supermartijn642.core.registry.RegistryEntryAcceptor;
+import com.supermartijn642.launchpads.block.LaunchPadBlock;
+import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
 import com.supermartijn642.launchpads.generators.LaunchPadsLanguageGenerator;
+import com.supermartijn642.launchpads.packets.*;
+import com.supermartijn642.launchpads.pad.KnownPlayers;
+import com.supermartijn642.launchpads.pad.PadType;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 
 public class LaunchPads implements ModInitializer {
@@ -18,17 +33,83 @@ public class LaunchPads implements ModInitializer {
 
     public static final Logger LOGGER = CommonUtils.getLogger(MODID);
 
-    @Override
-    public void onInitialize(){
+    public static final PacketChannel CHANNEL = PacketChannel.create(MODID);
+
+    public static final CreativeItemGroup GROUP = CreativeItemGroup.create(MODID, () -> new ItemStack(LaunchPads.launch_pad_item));
+
+    @RegistryEntryAcceptor(namespace = MODID, identifier = "launch_pad", registry = RegistryEntryAcceptor.Registry.BLOCKS)
+    public static LaunchPadBlock launch_pad;
+    @RegistryEntryAcceptor(namespace = MODID, identifier = "advanced_launch_pad", registry = RegistryEntryAcceptor.Registry.BLOCKS)
+    public static LaunchPadBlock advanced_launch_pad;
+
+    @RegistryEntryAcceptor(namespace = MODID, identifier = "launch_pad_tile", registry = RegistryEntryAcceptor.Registry.BLOCK_ENTITY_TYPES)
+    public static BaseBlockEntityType<LaunchPadBlockEntity> launch_pad_tile;
+
+    @RegistryEntryAcceptor(namespace = MODID, identifier = "launch_pad", registry = RegistryEntryAcceptor.Registry.ITEMS)
+    public static Item launch_pad_item;
+    @RegistryEntryAcceptor(namespace = MODID, identifier = "advanced_launch_pad", registry = RegistryEntryAcceptor.Registry.ITEMS)
+    public static Item advanced_launch_pad_item;
+
+    public static LaunchPadBlock getBlock(PadType type){
+        return switch(type){
+            case LAUNCH_PAD -> launch_pad;
+            case ADVANCED_LAUNCH_PAD -> advanced_launch_pad;
+        };
+    }
+
+    public static Item getItem(PadType type){
+        return switch(type){
+            case LAUNCH_PAD -> launch_pad_item;
+            case ADVANCED_LAUNCH_PAD -> advanced_launch_pad_item;
+        };
+    }
+
+    public LaunchPads(){
+        CHANNEL.registerMessage(PacketLaunch.class, PacketLaunch::new, PacketDirection.SERVER_TO_CLIENT, true);
+        CHANNEL.registerMessage(PacketFlightEnd.class, PacketFlightEnd::new, PacketDirection.SERVER_TO_CLIENT, true);
+        CHANNEL.registerMessage(PacketOpenPadScreen.class, PacketOpenPadScreen::new, PacketDirection.SERVER_TO_CLIENT, true);
+        CHANNEL.registerMessage(PacketPlayerList.class, PacketPlayerList::new, PacketDirection.SERVER_TO_CLIENT, true);
+        CHANNEL.registerMessage(PacketPadSetting.class, PacketPadSetting::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(PacketTargetSetting.class, PacketTargetSetting::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(PacketAim.class, PacketAim::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(PacketPlayerListRequest.class, PacketPlayerListRequest::new, PacketDirection.CLIENT_TO_SERVER, true);
+
+        LaunchPadsConfig.init();
+
         register();
         registerGenerators();
     }
 
-    private static void register(){
-        RegistrationHandler handler = RegistrationHandler.get(MODID);
+    @Override
+    public void onInitialize(){
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> KnownPlayers.clear());
     }
 
-    public static void registerGenerators(){
+    private static void register(){
+        RegistrationHandler handler = RegistrationHandler.get(MODID);
+
+        // Blocks
+        for(PadType type : PadType.values())
+            handler.registerBlock(type.identifier(), () -> new LaunchPadBlock(type));
+
+        // Block entities
+        handler.registerBlockEntityType("launch_pad_tile", () -> BaseBlockEntityType.create(LaunchPadBlockEntity::new, launch_pad, advanced_launch_pad));
+
+        // Items
+        for(PadType type : PadType.values())
+            handler.registerItem(type.identifier(), () -> new BaseBlockItem(getBlock(type), ItemProperties.create().group(GROUP).maxStackSize(16)));
+
+        // Data components
+        LaunchPadsComponents.register(handler);
+
+        // Sounds
+        LaunchPadsSounds.register(handler);
+
+        // Advancement triggers
+        LaunchPadsTriggers.register(handler);
+    }
+
+    private static void registerGenerators(){
         GeneratorRegistrationHandler handler = GeneratorRegistrationHandler.get(MODID);
         handler.addGenerator(cache -> new LaunchPadsLanguageGenerator(MODID, cache));
     }

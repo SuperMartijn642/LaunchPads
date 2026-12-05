@@ -1,0 +1,93 @@
+{
+  "block.launch_pad.launch": {
+    "subtitle": "subtitles.launchpads.launch_pad.launch",
+    "sounds": [{"name": "minecraft:entity.wind_charge.wind_burst", "type": "event", "pitch": 0.9, "volume": 1.0, "attenuation_distance": 16}]
+  },
+  "block.launch_pad.launch_air": {
+    "subtitle": "subtitles.launchpads.launch_pad.launch",
+    "sounds": [{"name": "minecraft:entity.breeze.jump", "type": "event", "pitch": 1.1, "volume": 0.6, "attenuation_distance": 16}]
+  },
+  "block.launch_pad.settle": {
+    "subtitle": "subtitles.launchpads.launch_pad.settle",
+    "sounds": [{"name": "minecraft:block.piston.contract", "type": "event", "pitch": 1.6, "volume": 0.25, "attenuation_distance": 8}]
+  },
+  "block.launch_pad.hum": {
+    "subtitle": "subtitles.launchpads.launch_pad.hum",
+    "sounds": [{"name": "minecraft:block.beacon.ambient", "type": "event", "pitch": 1.8, "volume": 0.06, "attenuation_distance": 6}]
+  },
+  "block.launch_pad.turn_on": {
+    "subtitle": "subtitles.launchpads.launch_pad.turn_on",
+    "sounds": [{"name": "minecraft:block.beacon.activate", "type": "event", "pitch": 1.8, "volume": 0.3, "attenuation_distance": 12}]
+  },
+  "block.launch_pad.turn_off": {
+    "subtitle": "subtitles.launchpads.launch_pad.turn_off",
+    "sounds": [{"name": "minecraft:block.beacon.deactivate", "type": "event", "pitch": 1.8, "volume": 0.3, "attenuation_distance": 12}]
+  },
+  "block.launch_pad.chevrons_turn": {
+    "subtitle": "subtitles.launchpads.launch_pad.turn",
+    "sounds": [{"name": "minecraft:block.vault.open_shutter", "type": "event", "pitch": 1.6, "volume": 0.35, "attenuation_distance": 8}]
+  },
+  "block.launch_pad.dye": {
+    "subtitle": "subtitles.launchpads.launch_pad.dye",
+    "sounds": [{"name": "minecraft:item.dye.use", "type": "event"}]
+  },
+  "block.launch_pad.dye_air": {
+    "subtitle": "subtitles.launchpads.launch_pad.dye",
+    "sounds": [{"name": "minecraft:block.amethyst_block.chime", "type": "event", "pitch": 1.8, "volume": 0.4}]
+  },
+  "block.advanced_launch_pad.launch": {
+    "subtitle": "subtitles.launchpads.launch_pad.launch",
+    "sounds": [{"name": "minecraft:entity.wind_charge.wind_burst", "type": "event", "pitch": 0.7, "volume": 1.0, "attenuation_distance": 16}]
+  },
+  "block.advanced_launch_pad.launch_air": {
+    "subtitle": "subtitles.launchpads.launch_pad.launch",
+    "sounds": [{"name": "minecraft:entity.breeze.jump", "type": "event", "pitch": 0.85, "volume": 0.7, "attenuation_distance": 16}]
+  },
+  "block.advanced_launch_pad.countdown": {
+    "subtitle": "subtitles.launchpads.launch_pad.countdown",
+    "sounds": [{"name": "minecraft:block.note_block.hat", "type": "event", "pitch": 1.0, "volume": 0.3, "attenuation_distance": 10}]
+  },
+  "block.advanced_launch_pad.target_switch": {
+    "subtitle": "subtitles.launchpads.launch_pad.turn",
+    "sounds": [{"name": "minecraft:block.vault.open_shutter", "type": "event", "pitch": 1.4, "volume": 0.4, "attenuation_distance": 8}]
+  },
+  "entity.launch.wind": {
+    "subtitle": "subtitles.launchpads.launch.wind",
+    "sounds": [{"name": "minecraft:item.elytra.flying", "type": "event", "pitch": 1.3}]
+  },
+  "entity.launch.landing": {
+    "subtitle": "subtitles.launchpads.launch.landing",
+    "sounds": [{"name": "minecraft:entity.breeze.land", "type": "event", "pitch": 1.1, "volume": 0.6, "attenuation_distance": 12}]
+  },
+  "entity.launch.landing_air": {
+    "subtitle": "subtitles.launchpads.launch.landing",
+    "sounds": [{"name": "minecraft:entity.wind_charge.wind_burst", "type": "event", "pitch": 1.8, "volume": 0.15, "attenuation_distance": 12}]
+  },
+  "ui.aim.charge": {
+    "sounds": [{"name": "minecraft:block.beacon.ambient", "type": "event", "pitch": 1.4, "volume": 0.15}]
+  },
+  "ui.aim.set": {
+    "sounds": [{"name": "minecraft:block.note_block.bit", "type": "event", "pitch": 2.0, "volume": 0.5}]
+  },
+  "ui.aim.set_air": {
+    "sounds": [{"name": "minecraft:block.copper_bulb.turn_on", "type": "event", "pitch": 1.4, "volume": 0.4}]
+  },
+  "ui.aim.reject": {
+    "sounds": [{"name": "minecraft:block.note_block.didgeridoo", "type": "event", "pitch": 0.8, "volume": 0.4}]
+  },
+  "ui.aim.cancel": {
+    "sounds": [{"name": "minecraft:block.beacon.deactivate", "type": "event", "pitch": 1.6, "volume": 0.3}]
+  },
+  "ui.screen.on": {
+    "sounds": [{"name": "minecraft:block.note_block.bit", "type": "event", "pitch": 1.8, "volume": 0.25}]
+  },
+  "ui.screen.off": {
+    "sounds": [{"name": "minecraft:block.note_block.bit", "type": "event", "pitch": 1.2, "volume": 0.25}]
+  },
+  "ui.screen.slider": {
+    "sounds": [{"name": "minecraft:block.note_block.hat", "type": "event", "pitch": 2.0, "volume": 0.1}]
+  },
+  "ui.show_target": {
+    "sounds": [{"name": "minecraft:ui.button.click", "type": "event", "pitch": 1.6, "volume": 0.4}]
+  }
+}

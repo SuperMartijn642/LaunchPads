@@ -1,0 +1,37 @@
+package com.supermartijn642.launchpads.mixin;
+
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.supermartijn642.launchpads.flight.Flights;
+import com.supermartijn642.launchpads.flight.LaunchFlight;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.entity.Entity;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+
+/**
+ * The server only knows the entity's own movement, so it would think a flying player or vehicle moves too quickly. Allows the
+ * flight's speed on top.
+ */
+@Mixin(ServerGamePacketListenerImpl.class)
+public class ServerGamePacketListenerImplMixin {
+
+    @Shadow
+    public ServerPlayer player;
+
+    @ModifyExpressionValue(method = "handlePlayerPositionChange", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/Vec3;lengthSqr()D"))
+    private double playerExpectedDistance(double expected){
+        return expected + allowance(this.player);
+    }
+
+    @ModifyExpressionValue(method = "handleMoveVehicle", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/Vec3;lengthSqr()D"))
+    private double vehicleExpectedDistance(double expected){
+        return expected + allowance(this.player.getRootVehicle());
+    }
+
+    private static double allowance(Entity entity){
+        LaunchFlight flight = Flights.get(entity);
+        return flight == null ? 0 : flight.speedAllowanceSqr();
+    }
+}

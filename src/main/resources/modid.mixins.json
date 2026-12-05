@@ -3,8 +3,18 @@
   "minVersion": "${mixin_minimum_version}",
   "package": "${mod_package}.${mixin_package}",
   "compatibilityLevel": "${mixin_compatibility_level}",
-  "mixins": [],
-  "client": [],
+  "mixins": [
+    "EntityMixin",
+    "FallDamageMixin",
+    "LevelMixin",
+    "LivingEntityMixin",
+    "PlayerMixin",
+    "ServerGamePacketListenerImplMixin",
+    "ServerPlayerMixin"
+  ],
+  "client": [
+    "client.KeyboardInputMixin"
+  ],
   "server": [],
   "injectors": {
     "defaultRequire": 1
