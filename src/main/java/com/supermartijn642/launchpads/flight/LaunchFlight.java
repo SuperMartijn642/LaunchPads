@@ -25,6 +25,14 @@ public class LaunchFlight {
     private final int startTick;
     private double velocityX, velocityY, velocityZ;
     private int lastMoveTick;
+    /**
+     * Moves made with the launch velocity, i.e. the flight time so far in ticks.
+     */
+    private int moves;
+    /**
+     * The part of a tick the current move covers: less than 1 for the last move before the target point.
+     */
+    private double moveFraction;
     private @Nullable Vec3 moveStart, moveIntended;
     private double maxDistanceSqr;
     /**
@@ -63,7 +71,8 @@ public class LaunchFlight {
 
     /**
      * Adds the launch velocity to an entity's own movement, once per tick; entities that move more than once per tick only
-     * get it once.
+     * get it once. The arc rarely takes a whole number of ticks, so the last move before the target point only covers the part
+     * of the tick that's left: a whole tick would carry the entity up to a tick's sideways speed past the target.
      * @return the movement to make
      */
     public Vec3 startMove(int tick, Vec3 position, Vec3 delta){
@@ -71,12 +80,23 @@ public class LaunchFlight {
             return delta;
         this.lastMoveTick = tick;
         this.moveStart = position;
-        this.moveIntended = delta.add(this.velocityX, this.velocityY, this.velocityZ);
+        double remaining = this.trajectory.duration() - this.moves;
+        this.moveFraction = remaining > 0 && remaining < 1 ? remaining : 1;
+        this.moves++;
+        if(this.moveFraction < 1){
+            // The velocity is the average over a whole tick: start from the speed at the start of the tick instead
+            double gravity = this.trajectory.gravity();
+            double fraction = this.moveFraction;
+            double moveY = (this.velocityY + gravity / 2) * fraction - gravity * fraction * fraction / 2;
+            this.moveIntended = delta.add(this.velocityX * fraction, moveY, this.velocityZ * fraction);
+        }else
+            this.moveIntended = delta.add(this.velocityX, this.velocityY, this.velocityZ);
         return this.moveIntended;
     }
 
     /**
-     * Ends the launch velocity on each axis where the move was blocked, then applies gravity.
+     * Ends the launch velocity on each axis where the move was blocked, then applies gravity. Past the target point the
+     * launch has no sideways speed left: the entity drops straight down onto the target, or past it if the block is gone.
      */
     public void finishMove(Vec3 position){
         if(this.moveStart == null)
@@ -88,7 +108,11 @@ public class LaunchFlight {
             this.velocityY = 0;
         if(blocked(this.moveIntended.z, actual.z))
             this.velocityZ = 0;
-        this.velocityY -= this.trajectory.gravity();
+        this.velocityY -= this.trajectory.gravity() * this.moveFraction;
+        if(this.moves >= this.trajectory.duration()){
+            this.velocityX = 0;
+            this.velocityZ = 0;
+        }
         this.moveStart = null;
         this.moveIntended = null;
     }
