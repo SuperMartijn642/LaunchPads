@@ -1,0 +1,489 @@
+package com.supermartijn642.launchpads.test;
+
+import com.supermartijn642.launchpads.LaunchPads;
+import com.supermartijn642.launchpads.LaunchPadsComponents;
+import com.supermartijn642.launchpads.LaunchPadsConfig;
+import com.supermartijn642.launchpads.LaunchPadsTags;
+import com.supermartijn642.launchpads.block.LaunchPadBlock;
+import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
+import com.supermartijn642.launchpads.flight.Flights;
+import com.supermartijn642.launchpads.pad.EntityKind;
+import com.supermartijn642.launchpads.pad.ItemFilter;
+import com.supermartijn642.launchpads.pad.KindFilters;
+import com.supermartijn642.launchpads.pad.MobFilter;
+import com.supermartijn642.launchpads.pad.PadData;
+import com.supermartijn642.launchpads.pad.PowerMode;
+import com.supermartijn642.launchpads.pad.TargetCheck;
+import com.supermartijn642.launchpads.pad.TargetMode;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+
+/**
+ * Game tests for which entities a pad launches (kind toggles, filter lists, the never-launched tag, liquids), group launch,
+ * chain delay, stopping after landing, the power modes and the comparator, and a broken pad keeping its settings.
+ * Run with {@code gradlew runGameTest}.
+ */
+public class LaunchPadsBehaviourTests {
+
+    private static final BlockPos PAD = new BlockPos(5, 1, 5);
+    private static final BlockPos TARGET = new BlockPos(9, 1, 5);
+    private static final BlockPos POWER = new BlockPos(4, 1, 5);
+    /**
+     * How many ticks an entity on a pad gets to be launched.
+     */
+    private static final int LAUNCH_WINDOW = 30;
+    private static final KindFilters NO_KINDS = KindFilters.DEFAULT.withKind(EntityKind.PLAYERS, false);
+
+    // Which entities are launched
+
+    @GameTest(structure = "launchpads-test:modes", maxTicks = 200)
+    public void animalsToggle(GameTestHelper helper){
+        this.kindToggle(helper, EntityKind.ANIMALS, pos -> helper.spawnWithNoFreeWill(EntityTypes.COW, pos));
+    }
+
+    @GameTest(structure = "launchpads-test:modes", maxTicks = 200)
+    public void monstersToggle(GameTestHelper helper){
+        this.kindToggle(helper, EntityKind.MONSTERS, pos -> helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, pos));
+    }
+
+    @GameTest(structure = "launchpads-test:modes", maxTicks = 200)
+    public void itemsToggle(GameTestHelper helper){
+        this.kindToggle(helper, EntityKind.ITEMS, pos -> this.dropItem(helper, Items.STONE, pos));
+    }
+
+    @GameTest(structure = "launchpads-test:modes", maxTicks = 200)
+    public void experienceToggle(GameTestHelper helper){
+        this.kindToggle(helper, EntityKind.ITEMS, pos -> this.spawnOrb(helper, pos));
+    }
+
+    @GameTest(structure = "launchpads-test:modes", maxTicks = 200)
+    public void otherToggle(GameTestHelper helper){
+        this.kindToggle(helper, EntityKind.OTHER, pos -> helper.spawn(EntityTypes.MINECART, pos));
+    }
+
+    /**
+     * With every kind but this one on, the entity stays on the pad; with only this kind on, it's launched.
+     */
+    private void kindToggle(GameTestHelper helper, EntityKind kind, Function<Vec3,Entity> spawn){
+        Scheduler scheduler = new Scheduler(helper);
+        LaunchPadBlockEntity pad = this.targetPad(helper, LaunchPads.launch_pad, PAD, TARGET);
+        KindFilters allButThis = NO_KINDS;
+        for(EntityKind other : EntityKind.values()){
+            if(other != kind && other != EntityKind.PLAYERS)
+                allButThis = allButThis.withKind(other, true);
+        }
+        pad.setFilters(0, allButThis);
+        String name = kind.getSerializedName();
+        this.expect(helper, scheduler, spawn.apply(onPad(PAD)), false, "With " + name + " off, the entity", () -> {
+            pad.setFilters(0, NO_KINDS.withKind(kind, true));
+            this.expect(helper, scheduler, spawn.apply(onPad(PAD)), true, "With " + name + " on, the entity", helper::succeed);
+        });
+    }
+
+    /**
+     * An empty list launches every mob or item, whether it's an allow or a deny list; a list launches only what it allows.
+     */
+    @GameTest(structure = "launchpads-test:modes", maxTicks = 600)
+    public void filterLists(GameTestHelper helper){
+        Scheduler scheduler = new Scheduler(helper);
+        LaunchPadBlockEntity pad = this.targetPad(helper, LaunchPads.launch_pad, PAD, TARGET);
+        KindFilters base = NO_KINDS.withKind(EntityKind.ANIMALS, true).withKind(EntityKind.ITEMS, true);
+        Function<Vec3,Entity> cow = pos -> helper.spawnWithNoFreeWill(EntityTypes.COW, pos);
+        Function<Vec3,Entity> stone = pos -> this.dropItem(helper, Items.STONE, pos);
+        Function<Vec3,Entity> orb = pos -> this.spawnOrb(helper, pos);
+        List<FilterStep> steps = List.of(
+            new FilterStep("empty allow list, cow", base, cow, true),
+            new FilterStep("empty deny list, cow", base.withAnimals(new MobFilter(true, List.of())), cow, true),
+            new FilterStep("allow list [pig], cow", base.withAnimals(new MobFilter(false, List.of(id(EntityTypes.PIG)))), cow, false),
+            new FilterStep("deny list [cow], cow", base.withAnimals(new MobFilter(true, List.of(id(EntityTypes.COW)))), cow, false),
+            new FilterStep("allow list [cow], cow", base.withAnimals(new MobFilter(false, List.of(id(EntityTypes.COW)))), cow, true),
+            new FilterStep("empty deny list, stone", base.withItems(ItemFilter.EMPTY.withDeny(true)), stone, true),
+            new FilterStep("allow list [dirt], stone", base.withItems(ItemFilter.EMPTY.withAdded(new ItemStack(Items.DIRT))), stone, false),
+            new FilterStep("deny list [stone], stone", base.withItems(ItemFilter.EMPTY.withAdded(new ItemStack(Items.STONE)).withDeny(true)), stone, false),
+            new FilterStep("deny list [dirt], stone", base.withItems(ItemFilter.EMPTY.withAdded(new ItemStack(Items.DIRT)).withDeny(true)), stone, true),
+            new FilterStep("allow list [dirt], XP orb", base.withItems(ItemFilter.EMPTY.withAdded(new ItemStack(Items.DIRT))), orb, false),
+            new FilterStep("deny list [dirt], XP orb", base.withItems(ItemFilter.EMPTY.withAdded(new ItemStack(Items.DIRT)).withDeny(true)), orb, true)
+        );
+        this.filterSteps(helper, scheduler, pad, steps, 0);
+    }
+
+    private record FilterStep(String description, KindFilters filters, Function<Vec3,Entity> spawn, boolean launches) {
+    }
+
+    private void filterSteps(GameTestHelper helper, Scheduler scheduler, LaunchPadBlockEntity pad, List<FilterStep> steps, int index){
+        if(index == steps.size()){
+            helper.succeed();
+            return;
+        }
+        FilterStep step = steps.get(index);
+        pad.setFilters(0, step.filters());
+        this.expect(helper, scheduler, step.spawn().apply(onPad(PAD)), step.launches(), step.description() + ":",
+            () -> this.filterSteps(helper, scheduler, pad, steps, index + 1));
+    }
+
+    /**
+     * Bosses, shulkers and decoration entities are in the never-launched tag, and an entity in water isn't launched.
+     */
+    @GameTest(structure = "launchpads-test:modes", maxTicks = 200)
+    public void neverLaunched(GameTestHelper helper){
+        for(EntityType<?> type : List.of(EntityTypes.ENDER_DRAGON, EntityTypes.WITHER, EntityTypes.SHULKER, EntityTypes.ITEM_FRAME,
+            EntityTypes.GLOW_ITEM_FRAME, EntityTypes.PAINTING, EntityTypes.LEASH_KNOT, EntityTypes.END_CRYSTAL, EntityTypes.MARKER,
+            EntityTypes.INTERACTION, EntityTypes.AREA_EFFECT_CLOUD, EntityTypes.BLOCK_DISPLAY, EntityTypes.ITEM_DISPLAY, EntityTypes.TEXT_DISPLAY))
+            helper.assertTrue(type.builtInRegistryHolder().is(LaunchPadsTags.NEVER_LAUNCHED), id(type) + " isn't in the never_launched tag");
+        for(EntityType<?> type : List.of(EntityTypes.COW, EntityTypes.ZOMBIE, EntityTypes.ITEM, EntityTypes.MINECART, EntityTypes.ARMOR_STAND))
+            helper.assertTrue(!type.builtInRegistryHolder().is(LaunchPadsTags.NEVER_LAUNCHED), id(type) + " is in the never_launched tag");
+
+        Scheduler scheduler = new Scheduler(helper);
+        LaunchPadBlockEntity pad = this.targetPad(helper, LaunchPads.launch_pad, PAD, TARGET);
+        pad.setFilters(0, NO_KINDS.withKind(EntityKind.ANIMALS, true));
+        helper.setBlock(PAD, helper.getBlockState(PAD).setValue(LaunchPadBlock.WATERLOGGED, true));
+        Entity cow = helper.spawnWithNoFreeWill(EntityTypes.COW, onPad(PAD));
+        this.expect(helper, scheduler, cow, false, "A cow in water", () -> {
+            helper.setBlock(PAD, helper.getBlockState(PAD).setValue(LaunchPadBlock.WATERLOGGED, false));
+            this.expect(helper, scheduler, helper.spawnWithNoFreeWill(EntityTypes.COW, onPad(PAD)), true, "A cow out of water", helper::succeed);
+        });
+    }
+
+    // Group launch, chains and landing
+
+    /**
+     * Group launch defaults the delay to 1 second, launches at most the configured number of entities together and launches
+     * the rest after another countdown.
+     */
+    @GameTest(structure = "launchpads-test:modes", maxTicks = 300)
+    public void groupLaunch(GameTestHelper helper){
+        Scheduler scheduler = new Scheduler(helper);
+        LaunchPadBlockEntity pad = this.targetPad(helper, LaunchPads.advanced_launch_pad, PAD, TARGET);
+        pad.setFilters(0, NO_KINDS.withKind(EntityKind.ITEMS, true));
+        pad.setGroupLaunch(true);
+        helper.assertValueEqual(pad.getData().launchDelay(), 2, "launch delay after turning on group launch");
+
+        List<Item> types = List.of(Items.STONE, Items.DIRT, Items.COBBLESTONE, Items.SAND, Items.GRAVEL, Items.OAK_LOG, Items.OAK_PLANKS,
+            Items.GLASS, Items.IRON_INGOT, Items.GOLD_INGOT, Items.DIAMOND, Items.EMERALD, Items.COAL, Items.REDSTONE, Items.LAPIS_LAZULI,
+            Items.STICK, Items.BONE, Items.STRING, Items.FEATHER, Items.FLINT);
+        List<Entity> items = new ArrayList<>();
+        for(Item type : types)
+            items.add(this.dropItem(helper, type, onPad(PAD)));
+        int spawned = scheduler.now();
+        Map<Entity,Integer> launched = new HashMap<>();
+        scheduler.until(() -> {
+            for(Entity item : items){
+                if(!launched.containsKey(item) && Flights.isFlying(item))
+                    launched.put(item, scheduler.now());
+            }
+            if(launched.size() < items.size())
+                return false;
+            Map<Integer,Integer> perTick = new HashMap<>();
+            launched.values().forEach(tick -> perTick.merge(tick, 1, Integer::sum));
+            int max = LaunchPadsConfig.groupLaunchMaxEntities.get();
+            int first = launched.values().stream().min(Integer::compare).orElseThrow();
+            helper.assertTrue(perTick.values().stream().allMatch(count -> count <= max), "More than %s items launched together: %s".formatted(max, perTick));
+            helper.assertValueEqual(perTick.get(first), Math.min(max, items.size()), "items in the first group");
+            helper.assertTrue(first - spawned >= 20, "The first group launched %s ticks after the items were dropped, before the 1 second delay".formatted(first - spawned));
+            helper.succeed();
+            return true;
+        });
+    }
+
+    /**
+     * An entity that lands on a pad isn't launched again for the chain delay, then is.
+     */
+    @GameTest(structure = "launchpads-test:modes", maxTicks = 200)
+    public void chainDelay(GameTestHelper helper){
+        Scheduler scheduler = new Scheduler(helper);
+        BlockPos first = new BlockPos(1, 1, 5);
+        LaunchPadBlockEntity padA = this.targetPad(helper, LaunchPads.launch_pad, first, PAD);
+        padA.setFilters(0, NO_KINDS.withKind(EntityKind.ITEMS, true));
+        LaunchPadBlockEntity padB = this.targetPad(helper, LaunchPads.launch_pad, PAD, TARGET);
+        padB.setFilters(0, NO_KINDS.withKind(EntityKind.ITEMS, true));
+        Entity item = this.dropItem(helper, Items.STONE, onPad(first));
+        int[] phase = {0}, landed = {-1};
+        scheduler.until(() -> {
+            boolean flying = Flights.isFlying(item);
+            if(phase[0] == 0 && flying)
+                phase[0] = 1;
+            else if(phase[0] == 1 && !flying){
+                helper.assertValueEqual(item.blockPosition(), helper.absolutePos(PAD), "where the item landed from the first pad");
+                landed[0] = scheduler.now();
+                phase[0] = 2;
+            }else if(phase[0] == 2 && flying){
+                int gap = scheduler.now() - landed[0];
+                int delay = LaunchPadsConfig.chainDelayTicks.get();
+                helper.assertTrue(gap >= delay - 1 && gap <= delay + 5, "The second pad launched %s ticks after landing, the chain delay is %s".formatted(gap, delay));
+                helper.succeed();
+                return true;
+            }
+            return false;
+        });
+    }
+
+    /**
+     * A cow and an item stop where they land instead of sliding on.
+     */
+    @GameTest(structure = "launchpads-test:modes", maxTicks = 200)
+    public void stopsAfterLanding(GameTestHelper helper){
+        Scheduler scheduler = new Scheduler(helper);
+        LaunchPadBlockEntity cowPad = this.targetPad(helper, LaunchPads.launch_pad, PAD, TARGET);
+        cowPad.setFilters(0, NO_KINDS.withKind(EntityKind.ANIMALS, true));
+        BlockPos itemPadPos = new BlockPos(5, 1, 1), itemTarget = new BlockPos(9, 1, 1);
+        LaunchPadBlockEntity itemPad = this.targetPad(helper, LaunchPads.launch_pad, itemPadPos, itemTarget);
+        itemPad.setFilters(0, NO_KINDS.withKind(EntityKind.ITEMS, true));
+        Entity cow = helper.spawnWithNoFreeWill(EntityTypes.COW, onPad(PAD));
+        Entity item = this.dropItem(helper, Items.STONE, onPad(itemPadPos));
+        boolean[] done = new boolean[2];
+        this.awaitStop(helper, scheduler, cow, "cow", () -> {
+            done[0] = true;
+            if(done[1])
+                helper.succeed();
+        });
+        this.awaitStop(helper, scheduler, item, "item", () -> {
+            done[1] = true;
+            if(done[0])
+                helper.succeed();
+        });
+    }
+
+    private void awaitStop(GameTestHelper helper, Scheduler scheduler, Entity entity, String name, Runnable done){
+        boolean[] launched = {false};
+        scheduler.until(() -> {
+            boolean flying = Flights.isFlying(entity);
+            if(flying)
+                launched[0] = true;
+            if(!launched[0] || flying)
+                return false;
+            Vec3 landedAt = entity.position();
+            scheduler.after(20, () -> {
+                Vec3 now = entity.position();
+                double moved = Math.sqrt(Math.pow(now.x - landedAt.x, 2) + Math.pow(now.z - landedAt.z, 2));
+                helper.assertTrue(moved < 0.1, "The %s slid %.2f blocks after landing".formatted(name, moved));
+                done.run();
+            });
+            return true;
+        });
+    }
+
+    // Redstone
+
+    @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
+    public void offWhilePowered(GameTestHelper helper){
+        this.powerSteps(helper, PowerMode.OFF_WHILE_POWERED, true, false, true);
+    }
+
+    @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
+    public void offWhileUnpowered(GameTestHelper helper){
+        this.powerSteps(helper, PowerMode.OFF_WHILE_UNPOWERED, false, true, false);
+    }
+
+    /**
+     * Checks the pad and its comparator output unpowered, powered and unpowered again.
+     */
+    private void powerSteps(GameTestHelper helper, PowerMode mode, boolean before, boolean powered, boolean after){
+        Scheduler scheduler = new Scheduler(helper);
+        LaunchPadBlockEntity pad = this.targetPad(helper, LaunchPads.launch_pad, PAD, TARGET);
+        pad.setPower(mode);
+        scheduler.after(3, () -> {
+            this.assertReady(helper, pad, before, "before powering");
+            helper.setBlock(POWER, Blocks.REDSTONE_BLOCK);
+        });
+        scheduler.after(6, () -> {
+            this.assertReady(helper, pad, powered, "while powered");
+            helper.setBlock(POWER, Blocks.AIR);
+        });
+        scheduler.after(9, () -> {
+            this.assertReady(helper, pad, after, "after powering");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Each pulse turns the pad off or on.
+     */
+    @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
+    public void toggleOnPulse(GameTestHelper helper){
+        Scheduler scheduler = new Scheduler(helper);
+        LaunchPadBlockEntity pad = this.targetPad(helper, LaunchPads.launch_pad, PAD, TARGET);
+        pad.setPower(PowerMode.TOGGLE_ON_PULSE);
+        scheduler.after(3, () -> {
+            this.assertReady(helper, pad, true, "before the first pulse");
+            helper.setBlock(POWER, Blocks.REDSTONE_BLOCK);
+        });
+        scheduler.after(5, () -> helper.setBlock(POWER, Blocks.AIR));
+        scheduler.after(8, () -> {
+            this.assertReady(helper, pad, false, "after the first pulse");
+            helper.setBlock(POWER, Blocks.REDSTONE_BLOCK);
+        });
+        scheduler.after(10, () -> helper.setBlock(POWER, Blocks.AIR));
+        scheduler.after(13, () -> {
+            this.assertReady(helper, pad, true, "after the second pulse");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * An entity waits on the pad until a pulse.
+     */
+    @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
+    public void launchOnPulse(GameTestHelper helper){
+        Scheduler scheduler = new Scheduler(helper);
+        LaunchPadBlockEntity pad = this.targetPad(helper, LaunchPads.launch_pad, PAD, TARGET);
+        pad.setFilters(0, NO_KINDS.withKind(EntityKind.ITEMS, true));
+        pad.setPower(PowerMode.LAUNCH_ON_PULSE);
+        Entity item = this.dropItem(helper, Items.STONE, onPad(PAD));
+        scheduler.after(LAUNCH_WINDOW, () -> {
+            helper.assertTrue(!Flights.isFlying(item) && item.blockPosition().equals(helper.absolutePos(PAD)), "The item was launched without a pulse");
+            helper.setBlock(POWER, Blocks.REDSTONE_BLOCK);
+        });
+        scheduler.after(LAUNCH_WINDOW + 3, () -> {
+            helper.assertTrue(Flights.isFlying(item), "The item wasn't launched by the pulse");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The comparator reads 15 while the pad is ready and 0 once its target is gone.
+     */
+    @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
+    public void comparatorFollowsTarget(GameTestHelper helper){
+        Scheduler scheduler = new Scheduler(helper);
+        LaunchPadBlockEntity pad = this.targetPad(helper, LaunchPads.launch_pad, PAD, TARGET);
+        scheduler.after(3, () -> {
+            this.assertReady(helper, pad, true, "with its target");
+            helper.setBlock(TARGET, Blocks.AIR);
+        });
+        // Targets are checked every 40 ticks
+        scheduler.after(48, () -> {
+            this.assertReady(helper, pad, false, "after its target was removed");
+            helper.succeed();
+        });
+    }
+
+    private void assertReady(GameTestHelper helper, LaunchPadBlockEntity pad, boolean ready, String when){
+        helper.assertValueEqual(pad.isReady(), ready, "pad ready " + when);
+        BlockPos pos = helper.absolutePos(PAD);
+        int signal = helper.getLevel().getBlockState(pos).getAnalogOutputSignal(helper.getLevel(), pos, Direction.NORTH);
+        helper.assertValueEqual(signal, ready ? 15 : 0, "comparator output " + when);
+    }
+
+    // Item
+
+    /**
+     * A broken pad drops an item with its settings, and placing that item gives the same settings.
+     */
+    @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
+    public void brokenPadKeepsSettings(GameTestHelper helper){
+        Scheduler scheduler = new Scheduler(helper);
+        LaunchPadBlockEntity pad = this.targetPad(helper, LaunchPads.advanced_launch_pad, PAD, TARGET);
+        pad.setTargetName(0, "Home");
+        pad.setFilters(0, NO_KINDS.withKind(EntityKind.ITEMS, true).withItems(ItemFilter.EMPTY.withAdded(new ItemStack(Items.DIRT))));
+        pad.setPower(PowerMode.TOGGLE_ON_PULSE);
+        pad.setTargetMode(TargetMode.CYCLE);
+        pad.setLaunchDelay(3);
+        PadData data = pad.getData();
+        scheduler.after(3, () -> {
+            helper.assertValueEqual(helper.getBlockEntity(PAD, LaunchPadBlockEntity.class).getData(), data, "settings before breaking");
+            helper.getLevel().destroyBlock(helper.absolutePos(PAD), true);
+            List<ItemEntity> drops = helper.getEntities(EntityTypes.ITEM, PAD, 2);
+            helper.assertValueEqual(drops.size(), 1, "dropped items");
+            ItemStack stack = drops.getFirst().getItem();
+            helper.assertTrue(stack.get(LaunchPadsComponents.PAD_DATA) != null, "the dropped item has no settings: " + stack.getComponents());
+            helper.assertValueEqual(stack.get(LaunchPadsComponents.PAD_DATA), data, "settings on the dropped item");
+            drops.getFirst().discard();
+
+            helper.setBlock(PAD.below(), Blocks.STONE);
+            Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+            player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            BlockPos below = helper.absolutePos(PAD.below());
+            InteractionResult result = stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(below).add(0, 0.5, 0), Direction.UP, below, false)));
+            helper.assertTrue(helper.getBlockState(PAD).is(LaunchPads.advanced_launch_pad), "placing the dropped pad gave %s, block %s".formatted(result, helper.getBlockState(PAD)));
+            LaunchPadBlockEntity placed = helper.getBlockEntity(PAD, LaunchPadBlockEntity.class);
+            helper.assertValueEqual(placed.getData(), data, "settings of the placed pad");
+            helper.succeed();
+        });
+    }
+
+    // Helpers
+
+    /**
+     * A pad with a stone target, aimed at it with a low arc.
+     */
+    private LaunchPadBlockEntity targetPad(GameTestHelper helper, LaunchPadBlock block, BlockPos padPos, BlockPos targetPos){
+        if(helper.getBlockState(targetPos).isAir())
+            helper.setBlock(targetPos, Blocks.STONE);
+        helper.setBlock(padPos, block);
+        LaunchPadBlockEntity pad = helper.getBlockEntity(padPos, LaunchPadBlockEntity.class);
+        TargetCheck failed = pad.setTarget(0, helper.absolutePos(targetPos), 2);
+        if(failed != null)
+            helper.fail("Could not set the target to %s: %s".formatted(targetPos.toShortString(), failed.status()));
+        return pad;
+    }
+
+    /**
+     * Waits up to {@link #LAUNCH_WINDOW} ticks for the entity to be launched, then removes it if it wasn't and runs the next step.
+     */
+    private void expect(GameTestHelper helper, Scheduler scheduler, Entity entity, boolean launch, String what, Runnable next){
+        int start = scheduler.now();
+        scheduler.until(() -> {
+            if(Flights.isFlying(entity)){
+                if(!launch)
+                    helper.fail(what + " was launched");
+                next.run();
+                return true;
+            }
+            if(scheduler.now() - start < LAUNCH_WINDOW)
+                return false;
+            if(launch)
+                helper.fail(what + " wasn't launched");
+            entity.discard();
+            next.run();
+            return true;
+        });
+    }
+
+    private static Vec3 onPad(BlockPos pad){
+        return Vec3.atBottomCenterOf(pad).add(0, 0.5, 0);
+    }
+
+    private static Identifier id(EntityType<?> type){
+        return BuiltInRegistries.ENTITY_TYPE.getKey(type);
+    }
+
+    private Entity dropItem(GameTestHelper helper, Item item, Vec3 pos){
+        Entity entity = helper.spawnItem(item, pos);
+        entity.setDeltaMovement(Vec3.ZERO);
+        return entity;
+    }
+
+    private Entity spawnOrb(GameTestHelper helper, Vec3 pos){
+        Vec3 absolute = helper.absoluteVec(pos);
+        ExperienceOrb orb = new ExperienceOrb(helper.getLevel(), absolute.x, absolute.y, absolute.z, 3);
+        orb.setDeltaMovement(Vec3.ZERO);
+        helper.getLevel().addFreshEntity(orb);
+        return orb;
+    }
+}

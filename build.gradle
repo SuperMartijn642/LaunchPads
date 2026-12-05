@@ -6,6 +6,17 @@ repositories {
     maven { url = "https://maven.blamejared.com/" } // JEI
 }
 
+// Game tests in src/gametest, run with 'runGameTest' and 'runClientGameTest'
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "launchpads-test"
+        enableGameTests = true
+        enableClientGameTests = true
+        eula = true
+    }
+}
+
 dependencies {
     // Core library
     implementation "curse.maven:supermartijn642s-core-lib-454372:${core_library_file}"

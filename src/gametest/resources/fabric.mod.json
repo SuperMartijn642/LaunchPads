@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "launchpads-test",
+  "version": "1.0.0",
+  "name": "Launch Pads Game Tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "com.supermartijn642.launchpads.test.LaunchPadsGameTests",
+      "com.supermartijn642.launchpads.test.LaunchPadsBehaviourTests"
+    ],
+    "fabric-client-gametest": [
+      "com.supermartijn642.launchpads.test.LaunchPadsClientGameTests"
+    ]
+  },
+  "depends": {
+    "launchpads": "*"
+  }
+}
