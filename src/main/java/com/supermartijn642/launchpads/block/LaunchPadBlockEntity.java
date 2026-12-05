@@ -41,6 +41,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -222,6 +223,7 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
         int offset = Math.floorMod(this.worldPosition.hashCode(), PATH_CHECK_INTERVAL);
         this.updateChecks((time + offset) % CHECK_INTERVAL == 0, (time + offset) % PATH_CHECK_INTERVAL == 0);
         this.updateState();
+        this.syncBlockState();
         this.handleRedstone(time);
         if((time + offset) % CLEANUP_INTERVAL == 0)
             this.cleanUp(time);
@@ -276,6 +278,17 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
             this.level.updateNeighbourForOutputSignal(this.worldPosition, this.getBlockState().getBlock());
         if(!first && ready != wasReady)
             this.playSound(ready ? LaunchPadsSounds.TURN_ON : LaunchPadsSounds.TURN_OFF);
+    }
+
+    /**
+     * Keeps the block state's colour and lit neon (which pick the block model) in line with the pad.
+     */
+    private void syncBlockState(){
+        BlockState state = this.getBlockState();
+        if(!state.hasProperty(LaunchPadBlock.COLOR))
+            return;
+        if(state.getValue(LaunchPadBlock.COLOR) != this.data.color() || state.getValue(LaunchPadBlock.LIT) != this.ready)
+            this.level.setBlock(this.worldPosition, state.setValue(LaunchPadBlock.COLOR, this.data.color()).setValue(LaunchPadBlock.LIT, this.ready), Block.UPDATE_CLIENTS);
     }
 
     /**

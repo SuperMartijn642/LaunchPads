@@ -9,6 +9,10 @@ public class PadClientState {
      * Game time of the last launch, for the piston animation and the settle sound.
      */
     public long launchTime = Long.MIN_VALUE;
+    /**
+     * Game time the plate started rising, earlier than the last launch when it was still up, see {@link LaunchPadRenderer#extension}.
+     */
+    public double raiseTime = Double.NEGATIVE_INFINITY;
     public boolean settled = true;
     /**
      * The target the chevrons point at: the active target, or the last one used after a launch.

@@ -1,0 +1,62 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#side"
+  },
+  "elements": [
+    {
+      "name": "base",
+      "from": [0, 0, 0], "to": [16, 5, 16],
+      "faces": {
+        "up": {"texture": "#top", "uv": [0, 0, 16, 16]},
+        "down": {"texture": "#side", "uv": [0, 0, 16, 16]},
+        "north": {"texture": "#side", "uv": [0, 11, 16, 16]},
+        "south": {"texture": "#side", "uv": [0, 11, 16, 16]},
+        "west": {"texture": "#side", "uv": [0, 11, 16, 16]},
+        "east": {"texture": "#side", "uv": [0, 11, 16, 16]}
+      }
+    },
+    {
+      "name": "base/neon",
+      "from": [0, 0, 0], "to": [16, 5, 16],
+      "light_emission": 15,
+      "faces": {
+        "down": {"texture": "#side_neon", "uv": [0, 0, 16, 16]},
+        "north": {"texture": "#side_neon", "uv": [0, 11, 16, 16]},
+        "south": {"texture": "#side_neon", "uv": [0, 11, 16, 16]},
+        "west": {"texture": "#side_neon", "uv": [0, 11, 16, 16]},
+        "east": {"texture": "#side_neon", "uv": [0, 11, 16, 16]}
+      }
+    },
+    {
+      "name": "plate",
+      "from": [1, 5, 1], "to": [15, 5.5, 15],
+      "faces": {
+        "up": {"texture": "#plate", "uv": [1, 1, 15, 15]}
+      }
+    },
+    {
+      "name": "plate/neon",
+      "from": [1, 5, 1], "to": [15, 5.5, 15],
+      "light_emission": 15,
+      "faces": {
+        "up": {"texture": "#plate_neon", "uv": [1, 1, 15, 15]}
+      }
+    },
+    {
+      "name": "chevrons",
+      "from": [4, 5.5, 4], "to": [12, 5.75, 12],
+      "faces": {
+        "up": {"texture": "#chevrons", "uv": [4, 4, 12, 12]}
+      }
+    },
+    {
+      "name": "chevrons/neon",
+      "from": [4, 5.5, 4], "to": [12, 5.75, 12],
+      "light_emission": 15,
+      "faces": {
+        "up": {"texture": "#chevrons_neon", "uv": [4, 4, 12, 12]}
+      }
+    }
+  ]
+}

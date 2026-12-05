@@ -1,0 +1,34 @@
+{
+  "sources": [
+    {
+      "type": "launchpads:neon_dyes",
+      "textures": [
+        "launchpads:pad/lp_side",
+        "launchpads:pad/lp_side_off",
+        "launchpads:pad/adv_side",
+        "launchpads:pad/adv_side_off",
+        "launchpads:pad/lp_sleeve",
+        "launchpads:pad/lp_ring_plate",
+        "launchpads:pad/lp_ring_plate_ready",
+        "launchpads:pad/lp_ring_plate_none",
+        "launchpads:pad/lp_ring_plate_range",
+        "launchpads:pad/lp_ring_plate_off",
+        "launchpads:pad/lp_ring_plate_flash",
+        "launchpads:pad/lp_twin_plate",
+        "launchpads:pad/lp_twin_plate_ready",
+        "launchpads:pad/lp_twin_plate_none",
+        "launchpads:pad/lp_twin_plate_range",
+        "launchpads:pad/lp_twin_plate_off",
+        "launchpads:pad/lp_twin_plate_flash",
+        "launchpads:pad/lp_twin_plate_countdown",
+        "launchpads:pad/lp_chevrons",
+        "launchpads:pad/lp_chevrons_ready",
+        "launchpads:pad/lp_chevrons_off"
+      ],
+      "output": "block/pad",
+      "size": 16,
+      "neon": ["7ff6ff", "23b8c9", "0f5560", "e8ffff", "ffffff", "c8fbff", "1a8a99", "2f8590", "1f5a63", "163e45", "2a6a74", "12333a"],
+      "keep": ["ff5d5d", "a83038"]
+    }
+  ]
+}

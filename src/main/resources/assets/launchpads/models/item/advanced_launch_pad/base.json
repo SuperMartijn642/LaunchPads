@@ -1,0 +1,128 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#side"
+  },
+  "elements": [
+    {
+      "name": "rim/west",
+      "from": [-1, 0, 0], "to": [0, 1, 16],
+      "faces": {
+        "up": {"texture": "#side", "uv": [0, 13, 16, 14]},
+        "down": {"texture": "#side", "uv": [0, 13, 16, 14]},
+        "west": {"texture": "#side", "uv": [0, 13, 16, 14]},
+        "north": {"texture": "#side", "uv": [0, 13, 1, 14]},
+        "south": {"texture": "#side", "uv": [0, 13, 1, 14]}
+      }
+    },
+    {
+      "name": "rim/east",
+      "from": [16, 0, 0], "to": [17, 1, 16],
+      "faces": {
+        "up": {"texture": "#side", "uv": [0, 13, 16, 14]},
+        "down": {"texture": "#side", "uv": [0, 13, 16, 14]},
+        "east": {"texture": "#side", "uv": [0, 13, 16, 14]},
+        "north": {"texture": "#side", "uv": [0, 13, 1, 14]},
+        "south": {"texture": "#side", "uv": [0, 13, 1, 14]}
+      }
+    },
+    {
+      "name": "rim/north",
+      "from": [0, 0, -1], "to": [16, 1, 0],
+      "faces": {
+        "up": {"texture": "#side", "uv": [0, 13, 16, 14]},
+        "down": {"texture": "#side", "uv": [0, 13, 16, 14]},
+        "north": {"texture": "#side", "uv": [0, 13, 16, 14]},
+        "west": {"texture": "#side", "uv": [0, 13, 1, 14]},
+        "east": {"texture": "#side", "uv": [0, 13, 1, 14]}
+      }
+    },
+    {
+      "name": "rim/south",
+      "from": [0, 0, 16], "to": [16, 1, 17],
+      "faces": {
+        "up": {"texture": "#side", "uv": [0, 13, 16, 14]},
+        "down": {"texture": "#side", "uv": [0, 13, 16, 14]},
+        "south": {"texture": "#side", "uv": [0, 13, 16, 14]},
+        "west": {"texture": "#side", "uv": [0, 13, 1, 14]},
+        "east": {"texture": "#side", "uv": [0, 13, 1, 14]}
+      }
+    },
+    {
+      "name": "skirt",
+      "from": [0, 0, 0], "to": [16, 3, 16],
+      "faces": {
+        "up": {"texture": "#top", "uv": [0, 0, 16, 16]},
+        "down": {"texture": "#side", "uv": [0, 0, 16, 16]},
+        "north": {"texture": "#side", "uv": [0, 13, 16, 16]},
+        "south": {"texture": "#side", "uv": [0, 13, 16, 16]},
+        "west": {"texture": "#side", "uv": [0, 13, 16, 16]},
+        "east": {"texture": "#side", "uv": [0, 13, 16, 16]}
+      }
+    },
+    {
+      "name": "tier",
+      "from": [1, 3, 1], "to": [15, 6, 15],
+      "faces": {
+        "up": {"texture": "#top", "uv": [1, 1, 15, 15]},
+        "north": {"texture": "#side", "uv": [1, 10, 15, 13]},
+        "south": {"texture": "#side", "uv": [1, 10, 15, 13]},
+        "west": {"texture": "#side", "uv": [1, 10, 15, 13]},
+        "east": {"texture": "#side", "uv": [1, 10, 15, 13]}
+      }
+    },
+    {
+      "name": "skirt/neon",
+      "from": [0, 0, 0], "to": [16, 3, 16],
+      "light_emission": 15,
+      "faces": {
+        "down": {"texture": "#side_neon", "uv": [0, 0, 16, 16]},
+        "north": {"texture": "#side_neon", "uv": [0, 13, 16, 16]},
+        "south": {"texture": "#side_neon", "uv": [0, 13, 16, 16]},
+        "west": {"texture": "#side_neon", "uv": [0, 13, 16, 16]},
+        "east": {"texture": "#side_neon", "uv": [0, 13, 16, 16]}
+      }
+    },
+    {
+      "name": "tier/neon",
+      "from": [1, 3, 1], "to": [15, 6, 15],
+      "light_emission": 15,
+      "faces": {
+        "north": {"texture": "#side_neon", "uv": [1, 10, 15, 13]},
+        "south": {"texture": "#side_neon", "uv": [1, 10, 15, 13]},
+        "west": {"texture": "#side_neon", "uv": [1, 10, 15, 13]},
+        "east": {"texture": "#side_neon", "uv": [1, 10, 15, 13]}
+      }
+    },
+    {
+      "name": "plate",
+      "from": [1, 6, 1], "to": [15, 6.5, 15],
+      "faces": {
+        "up": {"texture": "#plate", "uv": [1, 1, 15, 15]}
+      }
+    },
+    {
+      "name": "plate/neon",
+      "from": [1, 6, 1], "to": [15, 6.5, 15],
+      "light_emission": 15,
+      "faces": {
+        "up": {"texture": "#plate_neon", "uv": [1, 1, 15, 15]}
+      }
+    },
+    {
+      "name": "chevrons",
+      "from": [4, 6.5, 4], "to": [12, 6.75, 12],
+      "faces": {
+        "up": {"texture": "#chevrons", "uv": [4, 4, 12, 12]}
+      }
+    },
+    {
+      "name": "chevrons/neon",
+      "from": [4, 6.5, 4], "to": [12, 6.75, 12],
+      "light_emission": 15,
+      "faces": {
+        "up": {"texture": "#chevrons_neon", "uv": [4, 4, 12, 12]}
+      }
+    }
+  ]
+}

@@ -12,7 +12,10 @@ import com.supermartijn642.core.registry.RegistrationHandler;
 import com.supermartijn642.core.registry.RegistryEntryAcceptor;
 import com.supermartijn642.launchpads.block.LaunchPadBlock;
 import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
+import com.supermartijn642.launchpads.generators.LaunchPadsBlockStateGenerator;
+import com.supermartijn642.launchpads.generators.LaunchPadsItemInfoGenerator;
 import com.supermartijn642.launchpads.generators.LaunchPadsLanguageGenerator;
+import com.supermartijn642.launchpads.generators.LaunchPadsModelGenerator;
 import com.supermartijn642.launchpads.packets.*;
 import com.supermartijn642.launchpads.pad.KnownPlayers;
 import com.supermartijn642.launchpads.pad.PadType;
@@ -112,5 +115,8 @@ public class LaunchPads implements ModInitializer {
     private static void registerGenerators(){
         GeneratorRegistrationHandler handler = GeneratorRegistrationHandler.get(MODID);
         handler.addGenerator(cache -> new LaunchPadsLanguageGenerator(MODID, cache));
+        handler.addGenerator(LaunchPadsModelGenerator::new);
+        handler.addGenerator(LaunchPadsBlockStateGenerator::new);
+        handler.addGenerator(LaunchPadsItemInfoGenerator::new);
     }
 }

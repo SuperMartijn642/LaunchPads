@@ -5,6 +5,7 @@ import com.supermartijn642.core.block.BlockProperties;
 import com.supermartijn642.core.block.EntityHoldingBlock;
 import com.supermartijn642.launchpads.LaunchPadsComponents;
 import com.supermartijn642.launchpads.LaunchPadsTags;
+import com.supermartijn642.launchpads.pad.NeonColor;
 import com.supermartijn642.launchpads.pad.PadData;
 import com.supermartijn642.launchpads.pad.PadType;
 import net.minecraft.ChatFormatting;
@@ -30,6 +31,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.MapColor;
@@ -49,6 +51,11 @@ import java.util.function.Consumer;
 public class LaunchPadBlock extends BaseBlock implements EntityHoldingBlock, SimpleWaterloggedBlock {
 
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
+    /**
+     * The pad's colour and whether it's ready, mirrored from the block entity so the block model shows them.
+     */
+    public static final EnumProperty<DyeColor> COLOR = EnumProperty.create("color", DyeColor.class);
+    public static final BooleanProperty LIT = BlockStateProperties.LIT;
 
     private final PadType type;
     private final VoxelShape shape;
@@ -67,7 +74,7 @@ public class LaunchPadBlock extends BaseBlock implements EntityHoldingBlock, Sim
         );
         this.type = type;
         this.shape = Block.box(0, 0, 0, 16, type.height(), 16);
-        this.registerDefaultState(this.defaultBlockState().setValue(WATERLOGGED, false));
+        this.registerDefaultState(this.defaultBlockState().setValue(WATERLOGGED, false).setValue(COLOR, NeonColor.DEFAULT).setValue(LIT, false));
     }
 
     public PadType getType(){
@@ -76,12 +83,15 @@ public class LaunchPadBlock extends BaseBlock implements EntityHoldingBlock, Sim
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder){
-        builder.add(WATERLOGGED);
+        builder.add(WATERLOGGED, COLOR, LIT);
     }
 
     @Override
     public @Nullable BlockState getStateForPlacement(BlockPlaceContext context){
-        return this.defaultBlockState().setValue(WATERLOGGED, context.getLevel().getFluidState(context.getClickedPos()).is(Fluids.WATER));
+        PadData data = context.getItemInHand().get(LaunchPadsComponents.PAD_DATA);
+        return this.defaultBlockState()
+            .setValue(WATERLOGGED, context.getLevel().getFluidState(context.getClickedPos()).is(Fluids.WATER))
+            .setValue(COLOR, data == null ? NeonColor.DEFAULT : data.color());
     }
 
     @Override

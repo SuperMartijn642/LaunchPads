@@ -56,7 +56,10 @@ public final class PadEffects {
     public static void launch(LaunchPadBlockEntity pad, int target){
         Level level = pad.getLevel();
         PadClientState state = pad.getClientState();
-        state.launchTime = level.getGameTime();
+        // A plate that is still up rises from where it is
+        long time = level.getGameTime();
+        state.raiseTime = time - LaunchPadRenderer.RISE_TICKS * Mth.clamp(LaunchPadRenderer.extension(state, time), 0, 1);
+        state.launchTime = time;
         state.settled = false;
         if(target >= 0 && target < pad.getPadType().targets())
             state.shownTarget = target;
