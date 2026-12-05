@@ -1,5 +1,6 @@
 package com.supermartijn642.launchpads.pad;
 
+import com.supermartijn642.launchpads.LaunchPads;
 import com.supermartijn642.launchpads.LaunchPadsConfig;
 
 import java.util.function.Supplier;
@@ -65,6 +66,6 @@ public enum PadType {
     }
 
     public String translationKey(){
-        return "block.launchpads." + this.identifier;
+        return LaunchPads.getBlock(this).getDescriptionId();
     }
 }

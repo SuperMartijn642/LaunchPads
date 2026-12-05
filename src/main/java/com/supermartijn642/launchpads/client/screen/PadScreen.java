@@ -67,6 +67,7 @@ import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
@@ -185,6 +186,7 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
 
     // Filter pages
     private final Map<EntityKind,List<MobEntry>> catalogs = new EnumMap<>(EntityKind.class);
+    private final Map<EntityKind,ItemStack> kindIcons = new EnumMap<>(EntityKind.class);
     private List<KnownPlayers.Entry> playerResults = List.of();
     private int scrollRow, maxScrollRow;
 
@@ -591,8 +593,14 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
         boolean on = filters.has(kind);
         boolean hovered = NeonGui.inside(this.mouseX, this.mouseY, x, y, toggleWidth, height);
         NeonGui.button(graphics, x, y, toggleWidth, height, color, on, hovered);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, LaunchPads.identifier("kind/" + kind.getSerializedName()), x + 2, y + (height - 9) / 2, 9, 9,
-            on ? 0xFFFFFFFF : NeonGui.fade(0xFFFFFFFF, NeonGui.GREY_ALPHA));
+        int iconY = y + (height - 9) / 2;
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x + 2, iconY);
+        graphics.pose().scale(9 / 16f, 9 / 16f);
+        graphics.item(this.kindIcon(kind), 0, 0);
+        graphics.pose().popMatrix();
+        if(!on)
+            this.greyOut(graphics, x + 2, iconY, 9, 9);
         Component name = NeonGui.ellipsize(font, Component.translatable(kind.translationKey()), toggleWidth - 16, 6);
         NeonGui.text(graphics, font, name, x + 14, NeonGui.middle(y, height, 6), 6, NeonGui.buttonText(color, on));
         Runnable toggle = () -> {
@@ -611,6 +619,19 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
                 this.play(LaunchPadsSounds.SCREEN_ON);
             }, null, () -> this.wrap(Component.translatable("launchpads.screen.filter." + kind.getSerializedName() + ".tooltip"))));
         }
+    }
+
+    /**
+     * The kind icons are vanilla items: a player's face, spawn eggs, wheat and a minecart.
+     */
+    private ItemStack kindIcon(EntityKind kind){
+        return this.kindIcons.computeIfAbsent(kind, k -> new ItemStack(switch(k){
+            case PLAYERS -> Items.PLAYER_HEAD;
+            case ANIMALS -> Items.COW_SPAWN_EGG;
+            case MONSTERS -> Items.ZOMBIE_SPAWN_EGG;
+            case ITEMS -> Items.WHEAT;
+            case OTHER -> Items.MINECART;
+        }));
     }
 
     private int powerSet(GuiGraphicsExtractor graphics, Font font, LaunchPadBlockEntity pad, PadData data, NeonColor color, int x, int y, int width, int padding){
@@ -877,6 +898,11 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
             }catch(Exception e){
                 continue;
             }
+            if(entity == null)
+                continue;
+            // Render states read the entity id (held item models), which a created entity doesn't have yet. Negative ids
+            // never clash with the server's
+            entity.setId(-1 - catalog.size());
             if(entity instanceof Mob mob && EntityKind.of(mob) == kind)
                 catalog.add(new MobEntry(BuiltInRegistries.ENTITY_TYPE.getKey(type), type.getDescription(), mob));
         }
@@ -892,6 +918,7 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
             EntityRenderer<? super Mob,?> renderer = dispatcher.getRenderer(mob);
             created = renderer.createRenderState(mob, 1.0f);
         }catch(Exception e){
+            LaunchPads.LOGGER.debug("Could not render {} in the filter screen", mob.getType(), e);
             return;
         }
         EntityRenderState state = created;
@@ -909,6 +936,8 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
             living.scale = 1;
         }
         float scale = Math.min((size - 10) / Math.max(Math.max(state.boundingBoxHeight, state.boundingBoxWidth), 0.1f), 32);
+        // Core Lib's picture in picture keeps a texture per tile; vanilla's entity one has a single texture, so eight tiles would
+        // all show the last mob
         helper.submitFeatures(x, y, size, size, (pose, collector) -> {
             Minecraft.getInstance().gameRenderer.lighting().setupFor(Lighting.Entry.ENTITY_IN_UI);
             pose.translate(size / 2f, size / 2f, 0);
@@ -1058,7 +1087,7 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
             EntityKind kind = page.kind;
             int maxLength = page == Page.PLAYERS ? KnownPlayers.MAX_NAME_LENGTH : 64;
             this.searchField = this.addWidget(new NeonTextField(6, 36, 211, 15, "", maxLength, this::onSearchChanged, this.color()));
-            this.searchField.setSuggestion(Component.translatable("launchpads.screen.search." + kind.getSerializedName()).getString());
+            this.searchField.setHint(Component.translatable("launchpads.screen.search." + kind.getSerializedName()).getString());
             if(page == Page.PLAYERS){
                 this.playerResults = List.of();
                 PlayerSearchResults.request("", this::onPlayerResults);
@@ -1069,8 +1098,6 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
     private void onSearchChanged(String text){
         this.search = text;
         this.scrollRow = 0;
-        if(this.searchField != null)
-            this.searchField.setSuggestion(text.isEmpty() && this.page.kind != null ? Component.translatable("launchpads.screen.search." + this.page.kind.getSerializedName()).getString() : "");
         if(this.page == Page.PLAYERS)
             PlayerSearchResults.request(text.trim(), this::onPlayerResults);
     }

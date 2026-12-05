@@ -13,6 +13,7 @@ import java.util.function.Consumer;
 public class NeonTextField extends TextFieldWidget {
 
     private final NeonColor color;
+    private String hint = "";
 
     public NeonTextField(int x, int y, int width, int height, String text, int maxLength, Consumer<String> changeListener, NeonColor color){
         super(x, y, width, height, text, maxLength, changeListener);
@@ -28,6 +29,15 @@ public class NeonTextField extends TextFieldWidget {
         graphics.submitRectangle(this.x, this.y + this.height - 1, this.width, 1, p -> p.color(edge));
         graphics.submitRectangle(this.x, this.y + 1, 1, this.height - 2, p -> p.color(edge));
         graphics.submitRectangle(this.x + this.width - 1, this.y + 1, 1, this.height - 2, p -> p.color(edge));
+        if(!this.hint.isEmpty() && this.getText().isEmpty())
+            graphics.submitText(this.hint, this.x + 4, this.y + (this.height - 8) / 2, p -> p.cutoff(this.width - 8).color(NeonGui.MUTED));
+    }
+
+    /**
+     * Grey text shown while the field is empty. Core Lib's suggestion always gets "..." added, also when it fits.
+     */
+    public void setHint(String hint){
+        this.hint = hint == null ? "" : hint;
     }
 
     @Override
