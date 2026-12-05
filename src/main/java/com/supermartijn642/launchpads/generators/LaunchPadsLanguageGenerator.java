@@ -40,6 +40,12 @@ public class LaunchPadsLanguageGenerator extends LanguageGenerator {
         this.translation("launchpads.action.switched", "Switched to target %s: %s");
         this.translation("launchpads.action.target_set", "Target set");
 
+        // Jade
+        this.translation("config.jade.plugin_launchpads.launch_pad", "Launch Pads");
+        this.translation("launchpads.waila.target", "Target: %s · %s");
+        this.translation("launchpads.waila.active_target", "Target %s of %s");
+        this.translation("launchpads.waila.target_mode", "Target mode: %s");
+
         // Aim HUD
         this.translation("launchpads.aim.look", "Look at a block");
         this.translation("launchpads.aim.controls", "%s: set target · Scroll: arc height · %s: cancel");

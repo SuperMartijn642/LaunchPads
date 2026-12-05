@@ -759,6 +759,39 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
         this.play(LaunchPadsSounds.SCREEN_ON);
     }
 
+    // JEI / EMI
+
+    /**
+     * The item filter slots items can be dragged into from JEI or EMI, as x, y, width and height relative to this widget. Empty
+     * on the other pages.
+     */
+    public List<int[]> ghostItemSlots(){
+        if(this.page != Page.ITEMS)
+            return List.of();
+        List<int[]> slots = new ArrayList<>(ItemFilter.SLOTS);
+        for(int i = 0; i < ItemFilter.SLOTS; i++)
+            slots.add(new int[]{10 + 19 * i, 21, 18, 18});
+        return slots;
+    }
+
+    /**
+     * Puts an item dragged in from JEI or EMI into the given item filter slot. An item already in another slot moves.
+     */
+    public void acceptGhostItem(int slot, ItemStack stack){
+        if(this.page != Page.ITEMS || stack.isEmpty() || slot < 0 || slot >= ItemFilter.SLOTS || !this.validateObjectOrClose())
+            return;
+        LaunchPadBlockEntity pad = this.object;
+        KindFilters filters = this.data(pad).target(this.shownTarget).filters();
+        ItemFilter items = filters.items();
+        for(int i = 0; i < ItemFilter.SLOTS; i++){
+            Optional<ItemStackTemplate> template = items.slots().get(i);
+            if(template.isPresent() && template.get().item().value() == stack.getItem() && template.get().components().equals(stack.getComponentsPatch()))
+                items = items.withSlot(i, Optional.empty());
+        }
+        this.setFilters(pad, filters.withItems(items.withSlot(slot, Optional.of(ItemStackTemplate.fromNonEmptyStack(stack, 1)))));
+        this.play(LaunchPadsSounds.SCREEN_ON);
+    }
+
     private void toggleButton(GuiGraphicsExtractor graphics, Font font, NeonColor color, int x, int y, int width, int height, Component label, boolean on, Runnable action, String tooltipKey){
         boolean hovered = NeonGui.inside(this.mouseX, this.mouseY, x, y, width, height);
         NeonGui.smallButton(graphics, font, x, y, width, height, NeonGui.ellipsize(font, label, width - 4, 6), color, false, on, hovered);
