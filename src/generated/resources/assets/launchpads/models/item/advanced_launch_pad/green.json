@@ -1,0 +1,12 @@
+{
+  "parent": "launchpads:item/advanced_launch_pad/base",
+  "textures": {
+    "chevrons": "launchpads:block/pad/green/lp_chevrons",
+    "chevrons_neon": "launchpads:block/pad/green/lp_chevrons_neon",
+    "plate": "launchpads:block/pad/green/lp_twin_plate",
+    "plate_neon": "launchpads:block/pad/green/lp_twin_plate_neon",
+    "side": "launchpads:block/pad/green/adv_side",
+    "side_neon": "launchpads:block/pad/green/adv_side_neon",
+    "top": "launchpads:block/lp_top"
+  }
+}

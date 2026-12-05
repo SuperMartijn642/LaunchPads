@@ -1,0 +1,28 @@
+{
+  "parent": "launchpads:liftoff",
+  "display": {
+    "icon": {
+      "id": "minecraft:target"
+    },
+    "title": {
+      "translate": "launchpads.advancement.pinpoint.title"
+    },
+    "description": {
+      "translate": "launchpads.advancement.pinpoint.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "pinpoint": {
+      "trigger": "launchpads:pinpoint"
+    }
+  },
+  "requirements": [
+    [
+      "pinpoint"
+    ]
+  ]
+}

@@ -375,7 +375,15 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
             this.play(LaunchPadsSounds.SCREEN_OFF);
             return true;
         }
-        return super.keyPressed(event, hasBeenHandled, pad);
+        boolean handled = super.keyPressed(event, hasBeenHandled, pad);
+        // Don't let the inventory key close the screen while typing
+        if(!handled && this.isTyping() && Minecraft.getInstance().options.keyInventory.matches(event))
+            return true;
+        return handled;
+    }
+
+    private boolean isTyping(){
+        return (this.renameField != null && this.renameField.isSelected()) || (this.searchField != null && this.searchField.isSelected());
     }
 
     // Rendering

@@ -12,13 +12,11 @@ import com.supermartijn642.core.registry.RegistrationHandler;
 import com.supermartijn642.core.registry.RegistryEntryAcceptor;
 import com.supermartijn642.launchpads.block.LaunchPadBlock;
 import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
-import com.supermartijn642.launchpads.generators.LaunchPadsBlockStateGenerator;
-import com.supermartijn642.launchpads.generators.LaunchPadsItemInfoGenerator;
-import com.supermartijn642.launchpads.generators.LaunchPadsLanguageGenerator;
-import com.supermartijn642.launchpads.generators.LaunchPadsModelGenerator;
+import com.supermartijn642.launchpads.generators.*;
 import com.supermartijn642.launchpads.packets.*;
 import com.supermartijn642.launchpads.pad.KnownPlayers;
 import com.supermartijn642.launchpads.pad.PadType;
+import com.supermartijn642.launchpads.recipe.PadUpgradeRecipe;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.resources.Identifier;
@@ -110,6 +108,9 @@ public class LaunchPads implements ModInitializer {
 
         // Advancement triggers
         LaunchPadsTriggers.register(handler);
+
+        // Recipe serializers
+        handler.registerRecipeSerializer("pad_upgrade", PadUpgradeRecipe.SERIALIZER);
     }
 
     private static void registerGenerators(){
@@ -118,5 +119,9 @@ public class LaunchPads implements ModInitializer {
         handler.addGenerator(LaunchPadsModelGenerator::new);
         handler.addGenerator(LaunchPadsBlockStateGenerator::new);
         handler.addGenerator(LaunchPadsItemInfoGenerator::new);
+        handler.addGenerator(LaunchPadsLootTableGenerator::new);
+        handler.addGenerator(LaunchPadsRecipeGenerator::new);
+        handler.addGenerator(LaunchPadsTagGenerator::new);
+        handler.addGenerator(LaunchPadsAdvancementGenerator::new);
     }
 }

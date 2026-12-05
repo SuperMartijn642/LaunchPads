@@ -148,5 +148,28 @@ public class LaunchPadsLanguageGenerator extends LanguageGenerator {
         this.translation("launchpads.screen.filter.animals.tooltip", "Choose which animals");
         this.translation("launchpads.screen.filter.monsters.tooltip", "Choose which monsters");
         this.translation("launchpads.screen.filter.items.tooltip", "Choose which items");
+
+        // Subtitles
+        this.translation("subtitles.launchpads.launch_pad.launch", "Launch pad fires");
+        this.translation("subtitles.launchpads.launch_pad.settle", "Launch pad settles");
+        this.translation("subtitles.launchpads.launch_pad.hum", "Launch pad hums");
+        this.translation("subtitles.launchpads.launch_pad.turn_on", "Launch pad powers up");
+        this.translation("subtitles.launchpads.launch_pad.turn_off", "Launch pad powers down");
+        this.translation("subtitles.launchpads.launch_pad.turn", "Launch pad turns");
+        this.translation("subtitles.launchpads.launch_pad.dye", "Launch pad is dyed");
+        this.translation("subtitles.launchpads.launch_pad.countdown", "Launch pad counts down");
+        this.translation("subtitles.launchpads.launch.wind", "Wind rushes");
+        this.translation("subtitles.launchpads.launch.landing", "Something lands softly");
+
+        // Advancements
+        this.advancement("root", "Launch Pads", "Get thrown around");
+        this.advancement("liftoff", "Liftoff", "Be launched by a Launch Pad");
+        this.advancement("pinpoint", "Pinpoint", "Land on target after a flight of at least 64 blocks");
+        this.advancement("sorting_office", "Sorting Office", "Have an Advanced Launch Pad sort items to two different targets");
+    }
+
+    private void advancement(String name, String title, String description){
+        this.translation(LaunchPads.MODID + ".advancement." + name + ".title", title);
+        this.translation(LaunchPads.MODID + ".advancement." + name + ".description", description);
     }
 }

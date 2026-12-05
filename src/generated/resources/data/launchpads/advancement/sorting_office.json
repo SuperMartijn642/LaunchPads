@@ -1,0 +1,28 @@
+{
+  "parent": "launchpads:liftoff",
+  "display": {
+    "icon": {
+      "id": "launchpads:advanced_launch_pad"
+    },
+    "title": {
+      "translate": "launchpads.advancement.sorting_office.title"
+    },
+    "description": {
+      "translate": "launchpads.advancement.sorting_office.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "sorting_office": {
+      "trigger": "launchpads:sorting_office"
+    }
+  },
+  "requirements": [
+    [
+      "sorting_office"
+    ]
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "type": "launchpads:pad_upgrade",
+  "pattern": [
+    "IWI",
+    "DPD",
+    "IWI"
+  ],
+  "key": {
+    "P": "launchpads:launch_pad",
+    "D": "minecraft:diamond",
+    "W": "minecraft:wind_charge",
+    "I": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "launchpads:advanced_launch_pad"
+  }
+}

@@ -1,0 +1,196 @@
+{
+  "variants": {
+    "color=black,lit=false,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/black"
+    },
+    "color=black,lit=false,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/black"
+    },
+    "color=black,lit=true,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/black_lit"
+    },
+    "color=black,lit=true,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/black_lit"
+    },
+    "color=blue,lit=false,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/blue"
+    },
+    "color=blue,lit=false,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/blue"
+    },
+    "color=blue,lit=true,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/blue_lit"
+    },
+    "color=blue,lit=true,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/blue_lit"
+    },
+    "color=brown,lit=false,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/brown"
+    },
+    "color=brown,lit=false,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/brown"
+    },
+    "color=brown,lit=true,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/brown_lit"
+    },
+    "color=brown,lit=true,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/brown_lit"
+    },
+    "color=cyan,lit=false,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/cyan"
+    },
+    "color=cyan,lit=false,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/cyan"
+    },
+    "color=cyan,lit=true,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/cyan_lit"
+    },
+    "color=cyan,lit=true,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/cyan_lit"
+    },
+    "color=gray,lit=false,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/gray"
+    },
+    "color=gray,lit=false,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/gray"
+    },
+    "color=gray,lit=true,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/gray_lit"
+    },
+    "color=gray,lit=true,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/gray_lit"
+    },
+    "color=green,lit=false,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/green"
+    },
+    "color=green,lit=false,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/green"
+    },
+    "color=green,lit=true,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/green_lit"
+    },
+    "color=green,lit=true,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/green_lit"
+    },
+    "color=light_blue,lit=false,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/light_blue"
+    },
+    "color=light_blue,lit=false,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/light_blue"
+    },
+    "color=light_blue,lit=true,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/light_blue_lit"
+    },
+    "color=light_blue,lit=true,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/light_blue_lit"
+    },
+    "color=light_gray,lit=false,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/light_gray"
+    },
+    "color=light_gray,lit=false,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/light_gray"
+    },
+    "color=light_gray,lit=true,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/light_gray_lit"
+    },
+    "color=light_gray,lit=true,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/light_gray_lit"
+    },
+    "color=lime,lit=false,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/lime"
+    },
+    "color=lime,lit=false,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/lime"
+    },
+    "color=lime,lit=true,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/lime_lit"
+    },
+    "color=lime,lit=true,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/lime_lit"
+    },
+    "color=magenta,lit=false,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/magenta"
+    },
+    "color=magenta,lit=false,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/magenta"
+    },
+    "color=magenta,lit=true,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/magenta_lit"
+    },
+    "color=magenta,lit=true,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/magenta_lit"
+    },
+    "color=orange,lit=false,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/orange"
+    },
+    "color=orange,lit=false,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/orange"
+    },
+    "color=orange,lit=true,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/orange_lit"
+    },
+    "color=orange,lit=true,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/orange_lit"
+    },
+    "color=pink,lit=false,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/pink"
+    },
+    "color=pink,lit=false,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/pink"
+    },
+    "color=pink,lit=true,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/pink_lit"
+    },
+    "color=pink,lit=true,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/pink_lit"
+    },
+    "color=purple,lit=false,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/purple"
+    },
+    "color=purple,lit=false,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/purple"
+    },
+    "color=purple,lit=true,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/purple_lit"
+    },
+    "color=purple,lit=true,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/purple_lit"
+    },
+    "color=red,lit=false,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/red"
+    },
+    "color=red,lit=false,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/red"
+    },
+    "color=red,lit=true,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/red_lit"
+    },
+    "color=red,lit=true,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/red_lit"
+    },
+    "color=white,lit=false,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/white"
+    },
+    "color=white,lit=false,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/white"
+    },
+    "color=white,lit=true,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/white_lit"
+    },
+    "color=white,lit=true,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/white_lit"
+    },
+    "color=yellow,lit=false,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/yellow"
+    },
+    "color=yellow,lit=false,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/yellow"
+    },
+    "color=yellow,lit=true,waterlogged=false": {
+      "model": "launchpads:block/launch_pad/yellow_lit"
+    },
+    "color=yellow,lit=true,waterlogged=true": {
+      "model": "launchpads:block/launch_pad/yellow_lit"
+    }
+  }
+}

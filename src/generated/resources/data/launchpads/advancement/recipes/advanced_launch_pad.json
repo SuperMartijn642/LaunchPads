@@ -1,0 +1,47 @@
+{
+  "parent": "minecraft:recipes/root",
+  "display": {
+    "icon": {
+      "id": "launchpads:advanced_launch_pad"
+    },
+    "title": {
+      "translate": "launchpads.advancement.recipes/advanced_launch_pad.title"
+    },
+    "description": {
+      "translate": "launchpads.advancement.recipes/advanced_launch_pad.description"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipes": "launchpads:advanced_launch_pad"
+      }
+    },
+    "recipe_condition": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "launchpads:launch_pad"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "recipe_condition"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "launchpads:advanced_launch_pad"
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "launchpads:advanced_launch_pad",
+    "launchpads:launch_pad"
+  ]
+}

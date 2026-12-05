@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:block",
+  "functions": [
+    {
+      "source": "block_entity",
+      "include": [
+        "launchpads:pad_data"
+      ],
+      "type": "minecraft:copy_components"
+    }
+  ],
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "type": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "name": "launchpads:launch_pad",
+          "type": "minecraft:item"
+        }
+      ]
+    }
+  ]
+}
