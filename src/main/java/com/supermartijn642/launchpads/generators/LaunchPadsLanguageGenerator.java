@@ -43,6 +43,9 @@ public class LaunchPadsLanguageGenerator extends LanguageGenerator {
         // Aim HUD
         this.translation("launchpads.aim.look", "Look at a block");
         this.translation("launchpads.aim.controls", "%s: set target · Scroll: arc height · %s: cancel");
+        this.translation("launchpads.aim.line", "%s · %s");
+        this.translation("launchpads.aim.flight", "flight %s s");
+        this.translation("launchpads.aim.raise_arc", "Scroll up to raise the arc");
 
         // Pad screen
         this.translation("launchpads.screen.launches", "Launches");

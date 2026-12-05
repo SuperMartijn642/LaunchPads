@@ -13,7 +13,10 @@
     "ServerPlayerMixin"
   ],
   "client": [
-    "client.KeyboardInputMixin"
+    "client.KeyboardHandlerMixin",
+    "client.KeyboardInputMixin",
+    "client.MinecraftMixin",
+    "client.MouseHandlerMixin"
   ],
   "server": [],
   "injectors": {
