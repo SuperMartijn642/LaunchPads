@@ -65,7 +65,7 @@ public final class FlightTrails {
         double distance = from.distanceTo(to);
         if(distance < 1e-3)
             return;
-        Camera camera = minecraft.gameRenderer.mainCamera();
+        Camera camera = minecraft.gameRenderer.getMainCamera();
         boolean ownView = camera.entity() == entity && !camera.isDetached();
         Vec3 cameraPos = camera.position();
 

@@ -1,6 +1,7 @@
 package com.supermartijn642.launchpads;
 
 import com.supermartijn642.core.registry.ClientRegistrationHandler;
+import com.supermartijn642.core.render.RenderUtils;
 import com.supermartijn642.core.render.RenderWorldEvent;
 import com.supermartijn642.launchpads.client.AimArc;
 import com.supermartijn642.launchpads.client.AimHud;
@@ -46,11 +47,9 @@ public class LaunchPadsClient {
         if(minecraft.level == null)
             return;
         double time = minecraft.level.getGameTime() + minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        event.submitFeatures((poseStack, output) -> {
-            TrajectoryRenderer.Batch batch = new TrajectoryRenderer.Batch(event.getLevelRenderState().cameraRenderState.pos, time);
-            TrajectoryDisplay.render(batch);
-            AimArc.render(batch);
-            batch.submit(output, poseStack);
-        });
+        TrajectoryRenderer.Batch batch = new TrajectoryRenderer.Batch(RenderUtils.getCameraPosition(), time);
+        TrajectoryDisplay.render(batch);
+        AimArc.render(batch);
+        batch.submit(event.getSubmitter(), event.getPoseStack());
     }
 }

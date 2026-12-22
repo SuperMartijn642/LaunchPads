@@ -24,7 +24,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -65,12 +64,12 @@ public class LaunchPadsBehaviourTests {
 
     @GameTest(structure = "launchpads-test:modes", maxTicks = 200)
     public void animalsToggle(GameTestHelper helper){
-        this.kindToggle(helper, EntityKind.ANIMALS, pos -> helper.spawnWithNoFreeWill(EntityTypes.COW, pos));
+        this.kindToggle(helper, EntityKind.ANIMALS, pos -> helper.spawnWithNoFreeWill(EntityType.COW, pos));
     }
 
     @GameTest(structure = "launchpads-test:modes", maxTicks = 200)
     public void monstersToggle(GameTestHelper helper){
-        this.kindToggle(helper, EntityKind.MONSTERS, pos -> helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, pos));
+        this.kindToggle(helper, EntityKind.MONSTERS, pos -> helper.spawnWithNoFreeWill(EntityType.ZOMBIE, pos));
     }
 
     @GameTest(structure = "launchpads-test:modes", maxTicks = 200)
@@ -85,7 +84,7 @@ public class LaunchPadsBehaviourTests {
 
     @GameTest(structure = "launchpads-test:modes", maxTicks = 200)
     public void otherToggle(GameTestHelper helper){
-        this.kindToggle(helper, EntityKind.OTHER, pos -> helper.spawn(EntityTypes.MINECART, pos));
+        this.kindToggle(helper, EntityKind.OTHER, pos -> helper.spawn(EntityType.MINECART, pos));
     }
 
     /**
@@ -115,15 +114,15 @@ public class LaunchPadsBehaviourTests {
         Scheduler scheduler = new Scheduler(helper);
         LaunchPadBlockEntity pad = this.targetPad(helper, LaunchPads.launch_pad, PAD, TARGET);
         KindFilters base = NO_KINDS.withKind(EntityKind.ANIMALS, true).withKind(EntityKind.ITEMS, true);
-        Function<Vec3,Entity> cow = pos -> helper.spawnWithNoFreeWill(EntityTypes.COW, pos);
+        Function<Vec3,Entity> cow = pos -> helper.spawnWithNoFreeWill(EntityType.COW, pos);
         Function<Vec3,Entity> stone = pos -> this.dropItem(helper, Items.STONE, pos);
         Function<Vec3,Entity> orb = pos -> this.spawnOrb(helper, pos);
         List<FilterStep> steps = List.of(
             new FilterStep("empty allow list, cow", base, cow, true),
             new FilterStep("empty deny list, cow", base.withAnimals(new MobFilter(true, List.of())), cow, true),
-            new FilterStep("allow list [pig], cow", base.withAnimals(new MobFilter(false, List.of(id(EntityTypes.PIG)))), cow, false),
-            new FilterStep("deny list [cow], cow", base.withAnimals(new MobFilter(true, List.of(id(EntityTypes.COW)))), cow, false),
-            new FilterStep("allow list [cow], cow", base.withAnimals(new MobFilter(false, List.of(id(EntityTypes.COW)))), cow, true),
+            new FilterStep("allow list [pig], cow", base.withAnimals(new MobFilter(false, List.of(id(EntityType.PIG)))), cow, false),
+            new FilterStep("deny list [cow], cow", base.withAnimals(new MobFilter(true, List.of(id(EntityType.COW)))), cow, false),
+            new FilterStep("allow list [cow], cow", base.withAnimals(new MobFilter(false, List.of(id(EntityType.COW)))), cow, true),
             new FilterStep("empty deny list, stone", base.withItems(ItemFilter.EMPTY.withDeny(true)), stone, true),
             new FilterStep("allow list [dirt], stone", base.withItems(ItemFilter.EMPTY.withAdded(new ItemStack(Items.DIRT))), stone, false),
             new FilterStep("deny list [stone], stone", base.withItems(ItemFilter.EMPTY.withAdded(new ItemStack(Items.STONE)).withDeny(true)), stone, false),
@@ -153,21 +152,21 @@ public class LaunchPadsBehaviourTests {
      */
     @GameTest(structure = "launchpads-test:modes", maxTicks = 200)
     public void neverLaunched(GameTestHelper helper){
-        for(EntityType<?> type : List.of(EntityTypes.ENDER_DRAGON, EntityTypes.WITHER, EntityTypes.SHULKER, EntityTypes.ITEM_FRAME,
-            EntityTypes.GLOW_ITEM_FRAME, EntityTypes.PAINTING, EntityTypes.LEASH_KNOT, EntityTypes.END_CRYSTAL, EntityTypes.MARKER,
-            EntityTypes.INTERACTION, EntityTypes.AREA_EFFECT_CLOUD, EntityTypes.BLOCK_DISPLAY, EntityTypes.ITEM_DISPLAY, EntityTypes.TEXT_DISPLAY))
+        for(EntityType<?> type : List.of(EntityType.ENDER_DRAGON, EntityType.WITHER, EntityType.SHULKER, EntityType.ITEM_FRAME,
+            EntityType.GLOW_ITEM_FRAME, EntityType.PAINTING, EntityType.LEASH_KNOT, EntityType.END_CRYSTAL, EntityType.MARKER,
+            EntityType.INTERACTION, EntityType.AREA_EFFECT_CLOUD, EntityType.BLOCK_DISPLAY, EntityType.ITEM_DISPLAY, EntityType.TEXT_DISPLAY))
             helper.assertTrue(type.builtInRegistryHolder().is(LaunchPadsTags.NEVER_LAUNCHED), id(type) + " isn't in the never_launched tag");
-        for(EntityType<?> type : List.of(EntityTypes.COW, EntityTypes.ZOMBIE, EntityTypes.ITEM, EntityTypes.MINECART, EntityTypes.ARMOR_STAND))
+        for(EntityType<?> type : List.of(EntityType.COW, EntityType.ZOMBIE, EntityType.ITEM, EntityType.MINECART, EntityType.ARMOR_STAND))
             helper.assertTrue(!type.builtInRegistryHolder().is(LaunchPadsTags.NEVER_LAUNCHED), id(type) + " is in the never_launched tag");
 
         Scheduler scheduler = new Scheduler(helper);
         LaunchPadBlockEntity pad = this.targetPad(helper, LaunchPads.launch_pad, PAD, TARGET);
         pad.setFilters(0, NO_KINDS.withKind(EntityKind.ANIMALS, true));
         helper.setBlock(PAD, helper.getBlockState(PAD).setValue(LaunchPadBlock.WATERLOGGED, true));
-        Entity cow = helper.spawnWithNoFreeWill(EntityTypes.COW, onPad(PAD));
+        Entity cow = helper.spawnWithNoFreeWill(EntityType.COW, onPad(PAD));
         this.expect(helper, scheduler, cow, false, "A cow in water", () -> {
             helper.setBlock(PAD, helper.getBlockState(PAD).setValue(LaunchPadBlock.WATERLOGGED, false));
-            this.expect(helper, scheduler, helper.spawnWithNoFreeWill(EntityTypes.COW, onPad(PAD)), true, "A cow out of water", helper::succeed);
+            this.expect(helper, scheduler, helper.spawnWithNoFreeWill(EntityType.COW, onPad(PAD)), true, "A cow out of water", helper::succeed);
         });
     }
 
@@ -255,7 +254,7 @@ public class LaunchPadsBehaviourTests {
         BlockPos itemPadPos = new BlockPos(5, 1, 1), itemTarget = new BlockPos(9, 1, 1);
         LaunchPadBlockEntity itemPad = this.targetPad(helper, LaunchPads.launch_pad, itemPadPos, itemTarget);
         itemPad.setFilters(0, NO_KINDS.withKind(EntityKind.ITEMS, true));
-        Entity cow = helper.spawnWithNoFreeWill(EntityTypes.COW, onPad(PAD));
+        Entity cow = helper.spawnWithNoFreeWill(EntityType.COW, onPad(PAD));
         Entity item = this.dropItem(helper, Items.STONE, onPad(itemPadPos));
         boolean[] done = new boolean[2];
         this.awaitStop(helper, scheduler, cow, "cow", () -> {
@@ -480,7 +479,7 @@ public class LaunchPadsBehaviourTests {
         scheduler.after(3, () -> {
             helper.assertValueEqual(helper.getBlockEntity(PAD, LaunchPadBlockEntity.class).getData(), data, "settings before breaking");
             helper.getLevel().destroyBlock(helper.absolutePos(PAD), true);
-            List<ItemEntity> drops = helper.getEntities(EntityTypes.ITEM, PAD, 2);
+            List<ItemEntity> drops = helper.getEntities(EntityType.ITEM, PAD, 2);
             helper.assertValueEqual(drops.size(), 1, "dropped items");
             ItemStack stack = drops.getFirst().getItem();
             helper.assertTrue(stack.get(LaunchPadsComponents.PAD_DATA) != null, "the dropped item has no settings: " + stack.getComponents());

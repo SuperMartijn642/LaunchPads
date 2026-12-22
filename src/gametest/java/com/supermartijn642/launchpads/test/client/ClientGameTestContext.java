@@ -1,7 +1,6 @@
 package com.supermartijn642.launchpads.test.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -79,7 +78,7 @@ public class ClientGameTestContext {
     }
 
     static void pressButton(Minecraft client, String translationKey){
-        Screen screen = client.gui.screen();
+        Screen screen = client.screen;
         String text = Component.translatable(translationKey).getString();
         List<AbstractButton> buttons = new ArrayList<>();
         for(GuiEventListener child : screen.children()){
@@ -100,13 +99,12 @@ public class ClientGameTestContext {
     public Path takeScreenshot(String name){
         String fileName = String.format(Locale.ROOT, "%04d_%s.png", this.screenshots++, name);
         CompletableFuture<Path> saved = this.computeOnClient(client -> {
-            client.gameRenderer.update(DeltaTracker.ONE);
+            client.gameRenderer.update(DeltaTracker.ONE, true);
             client.gameRenderer.extract(DeltaTracker.ONE, true);
             client.gameRenderer.render(DeltaTracker.ONE, true);
-            RenderSystem.getDevice().createCommandEncoder().submit();
             CompletableFuture<Path> future = new CompletableFuture<>();
             Path file = client.gameDirectory.toPath().resolve("screenshots").resolve(fileName);
-            Screenshot.takeScreenshot(client.gameRenderer.mainRenderTarget(), image -> save(image, file, future));
+            Screenshot.takeScreenshot(client.getMainRenderTarget(), image -> save(image, file, future));
             return future;
         });
         // The image arrives once the GPU is done with it

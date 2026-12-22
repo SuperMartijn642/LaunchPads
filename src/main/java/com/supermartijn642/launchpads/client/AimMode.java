@@ -157,7 +157,7 @@ public final class AimMode {
         suppressUse = minecraft.options.keyUse.isDown();
         // Before closing the screen, so the server knows the player is still busy with the pad
         LaunchPads.CHANNEL.sendToServer(PacketAim.start(pad, index));
-        Screen screen = minecraft.gui.screen();
+        Screen screen = minecraft.screen;
         if(screen != null)
             screen.onClose();
         minecraft.getSoundManager().play(new ChargeSound());
@@ -347,7 +347,7 @@ public final class AimMode {
             flash = null;
             return;
         }
-        if(minecraft.gui.screen() != null)
+        if(minecraft.screen != null)
             flash.skipReopen();
         if(++flash.age < FLASH_BLINK_TICKS + FLASH_FADE_TICKS)
             return;

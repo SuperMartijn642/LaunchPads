@@ -17,7 +17,7 @@ public class TestDedicatedServerContext extends TestServerContext implements Aut
     public TestDedicatedServerConnection connect(){
         String address = "127.0.0.1:" + this.server.getPort();
         this.context.runOnClient(client -> ConnectScreen.startConnecting(
-            client.gui.screen(), client, ServerAddress.parseString(address), new ServerData("localhost", address, ServerData.Type.OTHER), false, null
+            client.screen, client, ServerAddress.parseString(address), new ServerData("localhost", address, ServerData.Type.OTHER), false, null
         ));
         TestWorldBuilder.waitForWorld(this.context);
         return new TestDedicatedServerConnection(this.context, this);

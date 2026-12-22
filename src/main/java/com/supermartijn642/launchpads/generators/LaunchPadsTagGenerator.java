@@ -5,7 +5,7 @@ import com.supermartijn642.core.generator.TagGenerator;
 import com.supermartijn642.launchpads.LaunchPads;
 import com.supermartijn642.launchpads.LaunchPadsTags;
 import com.supermartijn642.launchpads.pad.PadType;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 
 public class LaunchPadsTagGenerator extends TagGenerator {
 
@@ -22,19 +22,19 @@ public class LaunchPadsTagGenerator extends TagGenerator {
         // Bosses, shulkers, and fixed or technical entities
         this.entityTag("never_launched")
             .addOptionalReference(LaunchPadsTags.BOSSES)
-            .add(EntityTypes.ENDER_DRAGON)
-            .add(EntityTypes.WITHER)
-            .add(EntityTypes.SHULKER)
-            .add(EntityTypes.ITEM_FRAME)
-            .add(EntityTypes.GLOW_ITEM_FRAME)
-            .add(EntityTypes.PAINTING)
-            .add(EntityTypes.LEASH_KNOT)
-            .add(EntityTypes.END_CRYSTAL)
-            .add(EntityTypes.BLOCK_DISPLAY)
-            .add(EntityTypes.ITEM_DISPLAY)
-            .add(EntityTypes.TEXT_DISPLAY)
-            .add(EntityTypes.INTERACTION)
-            .add(EntityTypes.MARKER)
-            .add(EntityTypes.AREA_EFFECT_CLOUD);
+            .add(EntityType.ENDER_DRAGON)
+            .add(EntityType.WITHER)
+            .add(EntityType.SHULKER)
+            .add(EntityType.ITEM_FRAME)
+            .add(EntityType.GLOW_ITEM_FRAME)
+            .add(EntityType.PAINTING)
+            .add(EntityType.LEASH_KNOT)
+            .add(EntityType.END_CRYSTAL)
+            .add(EntityType.BLOCK_DISPLAY)
+            .add(EntityType.ITEM_DISPLAY)
+            .add(EntityType.TEXT_DISPLAY)
+            .add(EntityType.INTERACTION)
+            .add(EntityType.MARKER)
+            .add(EntityType.AREA_EFFECT_CLOUD);
     }
 }

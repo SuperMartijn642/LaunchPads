@@ -50,7 +50,7 @@ public final class ClientTestRunner {
      * Called on the client thread after every client tick.
      */
     public static void afterClientTick(Minecraft client){
-        if(scheduled != null && client.gui.overlay() == null){
+        if(scheduled != null && client.getOverlay() == null){
             ClientGameTest test = scheduled;
             scheduled = null;
             running = true;
@@ -102,7 +102,7 @@ public final class ClientTestRunner {
         options.renderDistance().set(5);
         options.inactivityFpsLimit().set(InactivityFpsLimit.MINIMIZED);
         options.getSoundSourceOptionInstance(SoundSource.MUSIC).set(0D);
-        client.gui.setScreen(new TitleScreen());
+        client.setScreen(new TitleScreen());
     }
 
     /**

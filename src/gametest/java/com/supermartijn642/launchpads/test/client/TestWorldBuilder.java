@@ -22,9 +22,6 @@ import net.minecraft.server.WorldStem;
 import net.minecraft.server.dedicated.DedicatedServer;
 import net.minecraft.server.dedicated.DedicatedServerProperties;
 import net.minecraft.server.dedicated.DedicatedServerSettings;
-import net.minecraft.server.jsonrpc.JsonRpc;
-import net.minecraft.server.jsonrpc.ManagementServer;
-import net.minecraft.server.notifications.NotificationManager;
 import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.server.packs.repository.ServerPacksSource;
 import net.minecraft.util.Util;
@@ -72,9 +69,9 @@ public class TestWorldBuilder {
      */
     public TestSingleplayerContext create(){
         this.context.runOnClient(client -> {
-            Screen oldScreen = client.gui.screen();
-            CreateWorldScreen.openFresh(client, () -> client.gui.setScreen(oldScreen));
-            WorldCreationUiState creator = ((CreateWorldScreen)client.gui.screen()).getUiState();
+            Screen oldScreen = client.screen;
+            CreateWorldScreen.openFresh(client, () -> client.setScreen(oldScreen));
+            WorldCreationUiState creator = ((CreateWorldScreen)client.screen).getUiState();
             Holder<WorldPreset> flat = creator.getSettings().worldgenLoadContext().lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT);
             creator.setWorldType(new WorldCreationUiState.WorldTypeEntry(flat));
             creator.setSeed("1");
@@ -111,14 +108,14 @@ public class TestWorldBuilder {
 
     static void waitForWorld(ClientGameTestContext context){
         context.waitFor(client -> {
-            Screen screen = client.gui.screen();
+            Screen screen = client.screen;
             if(screen instanceof ConfirmScreen && screen.getTitle().equals(Component.translatable("selectWorld.warning.experimental.title")))
                 ClientGameTestContext.pressButton(client, "gui.yes");
             else if(screen instanceof BackupConfirmScreen)
                 ClientGameTestContext.pressButton(client, "selectWorld.backupJoinSkipButton");
             else if(screen instanceof DisconnectedScreen)
                 throw new AssertionError("Disconnected while joining the world");
-            return client.level != null && !(client.gui.screen() instanceof LevelLoadingScreen);
+            return client.level != null && !(client.screen instanceof LevelLoadingScreen);
         }, 2400);
     }
 
@@ -151,20 +148,14 @@ public class TestWorldBuilder {
         DedicatedServerSettings settings = new DedicatedServerSettings(propertiesFile);
         LevelStorageSource.LevelStorageAccess access = LevelStorageSource.createDefault(universe).validateAndCreateAccess(settings.getProperties().levelName);
         Services services = Services.create(new YggdrasilAuthenticationService(Proxy.NO_PROXY), new File(universe.toString()));
-        NotificationManager notificationManager = new NotificationManager();
-        ManagementServer managementServer = JsonRpc.create(settings, notificationManager);
         PackRepository packRepository = ServerPacksSource.createPackRepository(access);
         WorldStem worldStem = loadNewWorld(settings.getProperties(), packRepository);
         access.saveDataTag(worldStem.worldDataAndGenSettings().data());
         saveGameRules(access, worldStem);
 
-        return MinecraftServer.spin(thread -> {
-            DedicatedServer server = new DedicatedServer(
-                thread, access, packRepository, worldStem, Optional.empty(), settings, DataFixers.getDataFixer(), services, managementServer, notificationManager
-            );
-            notificationManager.setServer(server);
-            return server;
-        });
+        return MinecraftServer.spin(thread -> new DedicatedServer(
+            thread, access, packRepository, worldStem, Optional.empty(), settings, DataFixers.getDataFixer(), services
+        ));
     }
 
     private static WorldStem loadNewWorld(DedicatedServerProperties properties, PackRepository packRepository) throws Exception{

@@ -16,6 +16,6 @@ public class TestDedicatedServerConnection extends TestServerConnection implemen
         this.context.runOnClient(TestServerConnection::leaveWorld);
         this.context.waitFor(client -> client.level == null, 1200);
         this.context.waitTicks(2);
-        this.context.runOnClient(client -> client.gui.setScreen(new TitleScreen()));
+        this.context.runOnClient(client -> client.setScreen(new TitleScreen()));
     }
 }
