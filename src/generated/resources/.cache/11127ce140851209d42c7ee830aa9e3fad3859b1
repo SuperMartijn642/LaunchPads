@@ -1,4 +1,4 @@
-// this.cache.versionId	2026-12-22T08:23:29.7560976	Core Lib Generators
+// this.cache.versionId	2026-12-22T08:49:17.7344039	Core Lib Generators
 8ddf2cbccc63386aadb1c6cc99c358ad2d9062e0 assets\launchpads\models\item\launch_pad\light_blue.json
 c6a030091afb89e3457eab2f74c23e64b49dd4d4 assets\launchpads\models\item\launch_pad\cyan.json
 0fb1ed21b0e53b2522ade78339e77d0099b75e1e assets\launchpads\blockstates\launch_pad.json
@@ -68,7 +68,7 @@ b27e61915a30ba87a4d63b579576573625d2cfaa assets\launchpads\models\block\launch_p
 4f97e19a5d38d198d64c43302f258e188423ff60 assets\launchpads\models\block\launch_pad\orange_lit.json
 6690894ae23ce006252b1a1417875a6f657e21d1 assets\launchpads\models\block\launch_pad\yellow.json
 2522b5ea9f26ad8d4cf0d810233531f6c8f460e1 assets\launchpads\models\block\advanced_launch_pad\blue_lit.json
-882a2b3e39308ac5531218ef853ec17546354b6e data\launchpads\recipe\advanced_launch_pad.json
+4ccc0968cc186d985fd4ea52d0712b59504c00ac data\launchpads\recipe\advanced_launch_pad.json
 f62d795721c3d98a6054996d742a45987a63bf94 assets\launchpads\models\block\launch_pad\orange.json
 fc0b9c3ee5dbdc7000f341f461cefc82fbd06c13 assets\launchpads\models\block\advanced_launch_pad\magenta.json
 6f4c98fc6fdab3b53bfae4bc7fb98122cf0143f7 assets\launchpads\models\block\advanced_launch_pad\brown_lit.json
@@ -80,7 +80,7 @@ a898c273693f223c17d78dc9c09b703aac2d0b6a assets\launchpads\models\block\launch_p
 78b7f862681d704b6767285b3dd2554abecc7aa5 assets\launchpads\models\block\launch_pad\pink_lit.json
 a01997cc513c0883dd8157df980273de1f253836 assets\launchpads\models\item\advanced_launch_pad\lime.json
 c564d663b662e4291f5aa3c4ec1c115d9d08bf36 assets\launchpads\models\block\advanced_launch_pad\cyan_lit.json
-7f7858488c6238119f71358570ff19ffd013b917 data\launchpads\recipe\launch_pad.json
+de23e3d6c3f06cce1ffafbe44bc62b9294d4fee0 data\launchpads\recipe\launch_pad.json
 dfc35ddc603cfcc0ea5b415703c320cb60b8ea87 assets\launchpads\models\block\launch_pad\light_gray.json
 6a5d231967b448a120506cdc4debfa5c9339ce29 assets\launchpads\models\item\launch_pad\purple.json
 b8f79b401a582ce4c501d5c0591befc4f93af9f2 assets\launchpads\models\item\advanced_launch_pad\light_gray.json

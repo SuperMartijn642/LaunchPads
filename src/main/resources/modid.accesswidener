@@ -5,3 +5,7 @@ accessible field net/minecraft/world/entity/player/Player currentImpulseContextR
 accessible method net/minecraft/client/renderer/item/ItemProperties registerGeneric (Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/renderer/item/ClampedItemPropertyFunction;)Lnet/minecraft/client/renderer/item/ClampedItemPropertyFunction;
 # The sprite source types, to add the dyed pad textures
 accessible field net/minecraft/client/renderer/texture/atlas/SpriteSources TYPES Lcom/google/common/collect/BiMap;
+# The eyes render type with translucency, for the trajectories
+accessible field net/minecraft/client/renderer/RenderType EYES Ljava/util/function/BiFunction;
+accessible field net/minecraft/client/renderer/RenderStateShard TRANSLUCENT_TRANSPARENCY Lnet/minecraft/client/renderer/RenderStateShard$TransparencyStateShard;
+accessible class net/minecraft/client/renderer/RenderStateShard$TransparencyStateShard

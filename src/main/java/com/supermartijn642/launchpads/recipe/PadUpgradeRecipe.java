@@ -8,19 +8,14 @@ import com.supermartijn642.launchpads.block.LaunchPadBlock;
 import com.supermartijn642.launchpads.pad.ItemStackTemplate;
 import com.supermartijn642.launchpads.pad.PadData;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.NonNullList;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.*;
-import net.minecraft.world.item.crafting.display.RecipeDisplay;
-import net.minecraft.world.item.crafting.display.ShapedCraftingRecipeDisplay;
-import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.level.Level;
-
-import java.util.List;
 
 /**
  * A shaped recipe whose result, a pad, takes over the data of the pad among its ingredients: colour, power mode and trajectory,
@@ -62,7 +57,6 @@ public class PadUpgradeRecipe implements CraftingRecipe {
     private final String group;
     private final ShapedRecipePattern pattern;
     private final ItemStackTemplate result;
-    private PlacementInfo placementInfo;
 
     public PadUpgradeRecipe(boolean showNotification, CraftingBookCategory category, String group, ShapedRecipePattern pattern, ItemStackTemplate result){
         this.showNotification = showNotification;
@@ -88,15 +82,13 @@ public class PadUpgradeRecipe implements CraftingRecipe {
     }
 
     @Override
-    public String group(){
+    public String getGroup(){
         return this.group;
     }
 
     @Override
-    public PlacementInfo placementInfo(){
-        if(this.placementInfo == null)
-            this.placementInfo = PlacementInfo.createFromOptionals(this.pattern.ingredients());
-        return this.placementInfo;
+    public NonNullList<Ingredient> getIngredients(){
+        return this.pattern.ingredients();
     }
 
     @Override
@@ -122,15 +114,19 @@ public class PadUpgradeRecipe implements CraftingRecipe {
     }
 
     @Override
-    public List<RecipeDisplay> display(){
-        return List.of(
-            new ShapedCraftingRecipeDisplay(
-                this.pattern.width(),
-                this.pattern.height(),
-                this.pattern.ingredients().stream().map(ingredient -> ingredient.map(Ingredient::display).orElse(SlotDisplay.Empty.INSTANCE)).toList(),
-                new SlotDisplay.ItemStackSlotDisplay(this.result.create()),
-                new SlotDisplay.ItemSlotDisplay(Items.CRAFTING_TABLE)
-            )
-        );
+    public ItemStack getResultItem(HolderLookup.Provider registries){
+        return this.result.create();
+    }
+
+    @Override
+    public boolean canCraftInDimensions(int width, int height){
+        return width >= this.pattern.width() && height >= this.pattern.height();
+    }
+
+    @Override
+    public boolean isIncomplete(){
+        // The empty spots of the pattern are ingredients without items
+        NonNullList<Ingredient> ingredients = this.getIngredients();
+        return ingredients.isEmpty() || ingredients.stream().filter(ingredient -> !ingredient.isEmpty()).anyMatch(ingredient -> ingredient.getItems().length == 0);
     }
 }

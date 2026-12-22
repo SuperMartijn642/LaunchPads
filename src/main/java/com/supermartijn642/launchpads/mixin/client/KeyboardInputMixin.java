@@ -1,9 +1,8 @@
 package com.supermartijn642.launchpads.mixin.client;
 
 import com.supermartijn642.launchpads.client.FlightKeys;
-import net.minecraft.client.player.ClientInput;
+import net.minecraft.client.player.Input;
 import net.minecraft.client.player.KeyboardInput;
-import net.minecraft.world.entity.player.Input;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -13,16 +12,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Releases the movement keys that were held at launch.
  */
 @Mixin(KeyboardInput.class)
-public class KeyboardInputMixin extends ClientInput {
+public class KeyboardInputMixin extends Input {
 
     @Inject(method = "tick", at = @At("TAIL"))
-    private void tick(CallbackInfo ci){
-        Input filtered = FlightKeys.filter(this.keyPresses);
-        if(filtered == this.keyPresses)
+    private void tick(boolean movingSlowly, float slowdown, CallbackInfo ci){
+        if(!FlightKeys.filter(this))
             return;
-        this.keyPresses = filtered;
-        this.forwardImpulse = impulse(filtered.forward(), filtered.backward());
-        this.leftImpulse = impulse(filtered.left(), filtered.right());
+        float factor = movingSlowly ? slowdown : 1;
+        this.forwardImpulse = impulse(this.up, this.down) * factor;
+        this.leftImpulse = impulse(this.left, this.right) * factor;
     }
 
     private static float impulse(boolean positive, boolean negative){

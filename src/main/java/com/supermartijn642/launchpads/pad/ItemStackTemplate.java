@@ -21,11 +21,11 @@ import net.minecraft.world.item.Items;
 public record ItemStackTemplate(Holder<Item> item, int count, DataComponentPatch components) {
 
     public static final MapCodec<ItemStackTemplate> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-        Item.CODEC.fieldOf("id").forGetter(ItemStackTemplate::item),
+        ItemStack.ITEM_NON_AIR_CODEC.fieldOf("id").forGetter(ItemStackTemplate::item),
         ExtraCodecs.intRange(1, 99).optionalFieldOf("count", 1).forGetter(ItemStackTemplate::count),
         DataComponentPatch.CODEC.optionalFieldOf("components", DataComponentPatch.EMPTY).forGetter(ItemStackTemplate::components)
     ).apply(instance, ItemStackTemplate::new));
-    public static final Codec<ItemStackTemplate> CODEC = Codec.withAlternative(MAP_CODEC.codec(), Item.CODEC, item -> new ItemStackTemplate(item));
+    public static final Codec<ItemStackTemplate> CODEC = Codec.withAlternative(MAP_CODEC.codec(), ItemStack.ITEM_NON_AIR_CODEC, item -> new ItemStackTemplate(item));
     public static final StreamCodec<RegistryFriendlyByteBuf,ItemStackTemplate> STREAM_CODEC = StreamCodec.composite(
         ByteBufCodecs.holderRegistry(Registries.ITEM), ItemStackTemplate::item,
         ByteBufCodecs.VAR_INT, ItemStackTemplate::count,

@@ -51,7 +51,7 @@ public class LaunchPadsClient implements ClientModInitializer {
         Minecraft minecraft = Minecraft.getInstance();
         if(minecraft.level == null)
             return;
-        double time = minecraft.level.getGameTime() + minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        double time = minecraft.level.getGameTime() + minecraft.getTimer().getGameTimeDeltaPartialTick(false);
         TrajectoryRenderer.Batch batch = new TrajectoryRenderer.Batch(context.camera().getPosition(), time);
         TrajectoryDisplay.render(batch);
         AimArc.render(batch);

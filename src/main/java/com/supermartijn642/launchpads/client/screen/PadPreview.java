@@ -32,7 +32,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.ARGB;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.RandomSource;
 import net.minecraft.Util;
@@ -351,7 +351,7 @@ public class PadPreview {
                 blockPose.pose().translate(block.x, block.y, block.z);
                 for(int i = 0; i < block.quads.length; i++){
                     int color = block.colors[i];
-                    buffer.putBulkData(blockPose, block.quads[i], ARGB.from8BitChannel(ARGB.red(color)), ARGB.from8BitChannel(ARGB.green(color)), ARGB.from8BitChannel(ARGB.blue(color)), ARGB.from8BitChannel(ARGB.alpha(color)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                    buffer.putBulkData(blockPose, block.quads[i], FastColor.ARGB32.red(color) / 255f, FastColor.ARGB32.green(color) / 255f, FastColor.ARGB32.blue(color) / 255f, FastColor.ARGB32.alpha(color) / 255f, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
                 }
             }
             poseStack.popPose();
@@ -529,7 +529,7 @@ public class PadPreview {
             for(Direction direction : Direction.values()){
                 // Leave out faces hidden by another block in the view
                 BlockState neighbour = states.get(BlockPos.offset(key, direction));
-                if(neighbour == null || Block.shouldRenderFace(state, neighbour, direction)){
+                if(neighbour == null || Block.shouldRenderFace(state, level, pos, direction, pos.relative(direction))){
                     random.setSeed(seed);
                     quads.addAll(model.getQuads(state, direction, random));
                 }
@@ -545,7 +545,7 @@ public class PadPreview {
                 int tintIndex = quads.get(i).getTintIndex();
                 colors[i] = alpha | (tintIndex >= 0 ? blockColors.getColor(state, level, pos, tintIndex) & 0xFFFFFF : 0xFFFFFF);
             }
-            Vec3 offset = state.getOffset(pos);
+            Vec3 offset = state.getOffset(level, pos);
             blocks.add(new PreviewBlock(
                 (float)(pos.getX() - padPos.getX() + offset.x),
                 (float)(pos.getY() - padPos.getY() + offset.y),

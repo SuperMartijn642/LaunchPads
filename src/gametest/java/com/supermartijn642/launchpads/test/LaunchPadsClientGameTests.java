@@ -26,8 +26,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.animal.Chicken;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -261,7 +261,7 @@ public class LaunchPadsClientGameTests implements ClientGameTest {
         context.getInput().resizeWindow(1280, 720);
         context.runOnClient(client -> client.gui.getChat().clearMessages(false));
         for(int slot : new int[]{6, 7, 8}){
-            context.runOnClient(client -> client.player.getInventory().setSelectedHotbarSlot(slot));
+            context.runOnClient(client -> client.player.getInventory().selected = slot);
             context.waitTicks(15);
             if(slot != 8)
                 this.screenshot(context, slot == 6 ? "held_pad" : "held_advanced");
@@ -313,7 +313,7 @@ public class LaunchPadsClientGameTests implements ClientGameTest {
             entity.setLaunchDelay(4);
             entity.setFilters(0, KindFilters.DEFAULT.withKind(EntityKind.ANIMALS, true));
             // It would sometimes walk off the pad during the countdown
-            Chicken spawned = EntityType.CHICKEN.spawn(connection.getServerLevel(), advanced.above(), EntitySpawnReason.COMMAND);
+            Chicken spawned = EntityType.CHICKEN.spawn(connection.getServerLevel(), advanced.above(), MobSpawnType.COMMAND);
             spawned.removeFreeWill();
             return spawned;
         });
@@ -446,7 +446,7 @@ public class LaunchPadsClientGameTests implements ClientGameTest {
     }
 
     private void screenshot(ClientGameTestContext context, String name){
-        context.runOnClient(client -> client.getToastManager().clear());
+        context.runOnClient(client -> client.getToasts().clear());
         context.waitTicks(2);
         context.takeScreenshot("launchpads_" + name);
     }
