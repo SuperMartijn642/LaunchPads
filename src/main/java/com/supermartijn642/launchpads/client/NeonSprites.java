@@ -135,8 +135,10 @@ public record NeonSprites(List<ResourceLocation> textures, String output, int si
             }
 
             FrameSize padded = new FrameSize(width, height);
-            Optional<AnimationMetadataSection> paddedAnimation = animation.map(a -> new AnimationMetadataSection(a.frames(), Optional.of(width), Optional.of(height), a.defaultFrameTime(), a.interpolatedFrames()));
-            return new SpriteContents(id, padded, image, paddedAnimation, List.of());
+            ResourceMetadata paddedAnimation = animation.map(a -> new AnimationMetadataSection(a.frames(), Optional.of(width), Optional.of(height), a.defaultFrameTime(), a.interpolatedFrames()))
+                .map(a -> new ResourceMetadata.Builder().put(AnimationMetadataSection.TYPE, a).build())
+                .orElse(ResourceMetadata.EMPTY);
+            return new SpriteContents(id, padded, image, paddedAnimation);
         }
     }
 

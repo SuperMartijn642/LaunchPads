@@ -60,7 +60,7 @@ public class LaunchPadsTestMod {
         writeTests(dataPack);
 
         RegisterEvent.getBus(context.getModBusGroup()).addListener(this::registerTestFunctions);
-        AddPackFindersEvent.BUS.addListener(event -> addTests(event, dataPack));
+        AddPackFindersEvent.getBus(context.getModBusGroup()).addListener(event -> addTests(event, dataPack));
 
         if(CommonUtils.getEnvironmentSide().isClient())
             LaunchPadsClientTestMod.register();

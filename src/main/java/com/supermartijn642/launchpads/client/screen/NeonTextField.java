@@ -1,10 +1,14 @@
 package com.supermartijn642.launchpads.client.screen;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.supermartijn642.core.ClientUtils;
 import com.supermartijn642.core.gui.GuiGraphicsHelper;
+import com.supermartijn642.core.gui.widget.WidgetRenderContext;
 import com.supermartijn642.core.gui.widget.premade.TextFieldWidget;
 import com.supermartijn642.launchpads.pad.NeonColor;
-import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.Util;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.util.Mth;
 
 import java.util.function.Consumer;
 
@@ -13,13 +17,29 @@ import java.util.function.Consumer;
  */
 public class NeonTextField extends TextFieldWidget {
 
+    private static final long DOUBLE_CLICK_TIME = 250;
+
     private final NeonColor color;
     private String hint = "";
+    private long lastClickTime;
+    private boolean dragged;
+    private int dragX, dragY;
 
     public NeonTextField(int x, int y, int width, int height, String text, int maxLength, Consumer<String> changeListener, NeonColor color){
         super(x, y, width, height, text, maxLength, changeListener);
         this.color = color;
         this.setTextColors(NeonGui.INK, NeonGui.MUTED, NeonGui.MUTED);
+    }
+
+    @Override
+    public void render(WidgetRenderContext context, GuiGraphicsHelper graphics, int mouseX, int mouseY){
+        // Core Lib doesn't pass drags on to widgets, so they're followed from frame to frame
+        if(this.dragged && this.selected && (mouseX != this.dragX || mouseY != this.dragY)){
+            this.cursorPosition = this.getMousePositionIndex(mouseX);
+            this.dragX = mouseX;
+            this.dragY = mouseY;
+        }
+        super.render(context, graphics, mouseX, mouseY);
     }
 
     @Override
@@ -42,16 +62,21 @@ public class NeonTextField extends TextFieldWidget {
     }
 
     @Override
-    public boolean mousePressed(int mouseX, int mouseY, MouseButtonInfo info, boolean isDoubleClick, boolean hasBeenHandled){
+    public boolean mousePressed(int mouseX, int mouseY, int button, boolean hasBeenHandled){
         if(!hasBeenHandled && NeonGui.inside(mouseX, mouseY, this.x, this.y, this.width, this.height)){
             this.setSelected(true);
-            if(info.button() == InputConstants.MOUSE_BUTTON_RIGHT)
+            if(button == InputConstants.MOUSE_BUTTON_RIGHT)
                 this.clear();
-            else if(info.button() == InputConstants.MOUSE_BUTTON_LEFT){
+            else if(button == InputConstants.MOUSE_BUTTON_LEFT){
                 String text = this.getText();
+                boolean isDoubleClick = Util.getMillis() - this.lastClickTime < DOUBLE_CLICK_TIME;
+                this.lastClickTime = Util.getMillis();
+                this.dragged = true;
+                this.dragX = mouseX;
+                this.dragY = mouseY;
                 if(isDoubleClick){
                     // Select the word under the mouse
-                    int index = Math.clamp(this.getMousePositionIndex(mouseX, mouseY), 0, text.length());
+                    int index = Math.clamp(this.getMousePositionIndex(mouseX), 0, text.length());
                     int from = index;
                     while(from > 0 && text.charAt(from - 1) != ' ')
                         from--;
@@ -61,8 +86,8 @@ public class NeonTextField extends TextFieldWidget {
                     this.selectionPos = from;
                     this.cursorPosition = to;
                 }else{
-                    this.cursorPosition = this.getMousePositionIndex(mouseX, mouseY);
-                    if(!info.hasShiftDown())
+                    this.cursorPosition = this.getMousePositionIndex(mouseX);
+                    if(!Screen.hasShiftDown())
                         this.selectionPos = this.cursorPosition;
                 }
             }
@@ -73,30 +98,17 @@ public class NeonTextField extends TextFieldWidget {
     }
 
     @Override
-    public boolean mouseDragged(int mouseX, int mouseY, MouseButtonInfo info, double deltaX, double deltaY, boolean hasBeenHandled){
-        if(!hasBeenHandled && this.selected && info.button() == InputConstants.MOUSE_BUTTON_LEFT)
-            this.cursorPosition = this.getMousePositionIndex(mouseX, mouseY);
-        return hasBeenHandled;
+    public boolean mouseReleased(int mouseX, int mouseY, int button, boolean hasBeenHandled){
+        this.dragged = false;
+        return super.mouseReleased(mouseX, mouseY, button, hasBeenHandled);
     }
 
     /**
-     * Core Lib's version reads past the end of the text when moving left from the end (Ctrl+Left, Ctrl+Backspace).
+     * The position in the text under the mouse.
      */
-    @Override
-    protected int getEndOfWord(int fromIndex, boolean left){
-        String text = this.getText();
-        int index = Math.clamp(fromIndex, 0, text.length());
-        if(left){
-            while(index > 0 && text.charAt(index - 1) == ' ')
-                index--;
-            while(index > 0 && text.charAt(index - 1) != ' ')
-                index--;
-        }else{
-            while(index < text.length() && text.charAt(index) == ' ')
-                index++;
-            while(index < text.length() && text.charAt(index) != ' ')
-                index++;
-        }
-        return index;
+    private int getMousePositionIndex(int mouseX){
+        int offset = Mth.floor(mouseX) - this.x - 4;
+        String visible = ClientUtils.getFontRenderer().plainSubstrByWidth(this.getText().substring(this.lineScrollOffset), Math.min(offset, this.width - 8));
+        return visible.length() + this.lineScrollOffset;
     }
 }

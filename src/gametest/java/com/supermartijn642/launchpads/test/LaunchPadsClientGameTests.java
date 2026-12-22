@@ -337,7 +337,7 @@ public class LaunchPadsClientGameTests implements ClientGameTest {
 
         // The screens
         PowerMode defaultPower = PadData.defaultFor(PadType.LAUNCH_PAD).power();
-        context.runOnClient(client -> LOGGER.info("Client window hidden: {}", GLFW.glfwGetWindowAttrib(client.getWindow().handle(), GLFW.GLFW_VISIBLE) == GLFW.GLFW_FALSE));
+        context.runOnClient(client -> LOGGER.info("Client window hidden: {}", GLFW.glfwGetWindowAttrib(client.getWindow().getWindow(), GLFW.GLFW_VISIBLE) == GLFW.GLFW_FALSE));
         context.runOnClient(client -> client.options.guiScale().set(2));
         context.getInput().resizeWindow(640, 480);
         context.waitTicks(2);

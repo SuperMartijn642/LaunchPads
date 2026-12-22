@@ -5,8 +5,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.supermartijn642.launchpads.LaunchPads;
 import com.supermartijn642.launchpads.flight.Trajectory;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -14,6 +14,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -193,17 +194,16 @@ public final class TrajectoryRenderer {
             this.add(DASH, true, ribbon(from, to, direction, OUTLINE_WIDTH, DASH_SOLID, DASH_SOLID, argb(rgb, alpha * HIDDEN_ALPHA)));
         }
 
-        public void submit(SubmitNodeCollector collector, PoseStack poseStack){
-            // Geometry with the same order is drawn in no fixed order per texture, so the order keeps the glow behind the dashes and markers
-            this.quads.forEach((layer, quads) -> collector.order(layer.order()).submitCustomGeometry(
-                poseStack,
+        public void submit(MultiBufferSource.BufferSource bufferSource, PoseStack poseStack){
+            // Each layer is drawn on its own and in order, which keeps the glow behind the dashes and markers
+            this.quads.keySet().stream().sorted(Comparator.comparingInt(Layer::order)).forEach(layer -> {
                 // From 26.3 on, Forge's eyes method returns a text render type, which writes depth and makes the glow and dashes flicker
-                layer.hidden ? RenderType.textSeeThrough(layer.texture) : RenderType.EYES.apply(layer.texture),
-                (pose, buffer) -> {
-                    for(Quad quad : quads)
-                        quad.emit(pose, buffer);
-                }
-            ));
+                RenderType renderType = layer.hidden ? RenderType.textSeeThrough(layer.texture) : RenderType.EYES.apply(layer.texture);
+                VertexConsumer buffer = bufferSource.getBuffer(renderType);
+                for(Quad quad : this.quads.get(layer))
+                    quad.emit(poseStack.last(), buffer);
+                bufferSource.endBatch(renderType);
+            });
             this.quads.clear();
         }
     }

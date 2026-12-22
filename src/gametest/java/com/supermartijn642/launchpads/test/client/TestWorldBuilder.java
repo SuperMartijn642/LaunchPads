@@ -22,6 +22,7 @@ import net.minecraft.server.WorldStem;
 import net.minecraft.server.dedicated.DedicatedServer;
 import net.minecraft.server.dedicated.DedicatedServerProperties;
 import net.minecraft.server.dedicated.DedicatedServerSettings;
+import net.minecraft.server.level.progress.LoggerChunkProgressListener;
 import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.server.packs.repository.ServerPacksSource;
 import net.minecraft.Util;
@@ -63,8 +64,7 @@ public class TestWorldBuilder {
      */
     public TestSingleplayerContext create(){
         this.context.runOnClient(client -> {
-            Screen oldScreen = client.screen;
-            CreateWorldScreen.openFresh(client, () -> client.setScreen(oldScreen));
+            CreateWorldScreen.openFresh(client, client.screen);
             WorldCreationUiState creator = ((CreateWorldScreen)client.screen).getUiState();
             Holder<WorldPreset> flat = creator.getSettings().worldgenLoadContext().lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT);
             creator.setWorldType(new WorldCreationUiState.WorldTypeEntry(flat));
@@ -147,7 +147,7 @@ public class TestWorldBuilder {
         access.saveDataTag(worldStem.registries().compositeAccess(), worldStem.worldData());
 
         return MinecraftServer.spin(thread -> new DedicatedServer(
-            thread, access, packRepository, worldStem, settings, DataFixers.getDataFixer(), services
+            thread, access, packRepository, worldStem, settings, DataFixers.getDataFixer(), services, LoggerChunkProgressListener::createFromGameruleRadius
         ));
     }
 
@@ -168,9 +168,9 @@ public class TestWorldBuilder {
                 gameRules.getRule(GameRules.RULE_SPAWN_RADIUS).set(0, null);
                 LevelSettings levelSettings = new LevelSettings(
                     properties.levelName,
-                    properties.gameMode.get(),
+                    properties.gamemode,
                     properties.hardcore,
-                    properties.difficulty.get(),
+                    properties.difficulty,
                     false,
                     gameRules,
                     context.dataConfiguration()

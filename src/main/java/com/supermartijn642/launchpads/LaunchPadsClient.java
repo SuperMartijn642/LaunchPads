@@ -12,18 +12,18 @@ import com.supermartijn642.launchpads.client.PadItemModel;
 import com.supermartijn642.launchpads.client.PlayerSearchResults;
 import com.supermartijn642.launchpads.client.TrajectoryDisplay;
 import com.supermartijn642.launchpads.client.TrajectoryRenderer;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.state.LevelRenderState;
 import net.minecraft.client.renderer.texture.atlas.SpriteSources;
 import net.minecraftforge.client.event.AddGuiOverlayLayersEvent;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.gui.overlay.ForgeLayeredDraw;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.bus.BusGroup;
 
 public class LaunchPadsClient {
 
-    public static void register(){
+    public static void register(BusGroup modBusGroup){
         ClientRegistrationHandler handler = ClientRegistrationHandler.get(LaunchPads.MODID);
 
         ClientPlayerNetworkEvent.LoggingOut.BUS.addListener(e -> {
@@ -36,7 +36,7 @@ public class LaunchPadsClient {
             FlightTrails.tick();
         });
         // Hidden together with the crosshair, all layers before the sleep overlay are skipped while the HUD is hidden
-        AddGuiOverlayLayersEvent.BUS.addListener(e -> e.getLayeredDraw().addAbove(ForgeLayeredDraw.PRE_SLEEP_STACK, LaunchPads.identifier("aim_hud"), ForgeLayeredDraw.CROSSHAIR, AimHud::render));
+        AddGuiOverlayLayersEvent.getBus(modBusGroup).addListener(e -> e.getLayeredDraw().addAbove(ForgeLayeredDraw.PRE_SLEEP_STACK, LaunchPads.identifier("aim_hud"), ForgeLayeredDraw.CROSSHAIR, AimHud::render));
         SpriteSources.ID_MAPPER.put(NeonSprites.TYPE, NeonSprites.CODEC);
         handler.registerItemModelType(PadItemModel.TYPE, PadItemModel.Unbaked.CODEC);
         handler.registerBlockEntityRenderer(() -> LaunchPads.launch_pad_tile, LaunchPadRenderer::new);
@@ -46,14 +46,14 @@ public class LaunchPadsClient {
     }
 
     // Called from a mixin, as Core Lib's event comes after water has been drawn
-    public static void renderTrajectories(PoseStack poseStack, LevelRenderState state, SubmitNodeCollector collector){
+    public static void renderTrajectories(PoseStack poseStack, Camera camera){
         Minecraft minecraft = Minecraft.getInstance();
         if(minecraft.level == null)
             return;
         double time = minecraft.level.getGameTime() + minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        TrajectoryRenderer.Batch batch = new TrajectoryRenderer.Batch(state.cameraRenderState.pos, time);
+        TrajectoryRenderer.Batch batch = new TrajectoryRenderer.Batch(camera.getPosition(), time);
         TrajectoryDisplay.render(batch);
         AimArc.render(batch);
-        batch.submit(collector, poseStack);
+        batch.submit(minecraft.renderBuffers().bufferSource(), poseStack);
     }
 }
