@@ -2,6 +2,7 @@ package com.supermartijn642.launchpads.test.client;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -9,7 +10,9 @@ import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.layouts.LayoutElement;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.FogParameters;
 import net.minecraft.network.chat.Component;
+import org.lwjgl.opengl.GL11;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -99,13 +102,15 @@ public class ClientGameTestContext {
     public Path takeScreenshot(String name){
         String fileName = String.format(Locale.ROOT, "%04d_%s.png", this.screenshots++, name);
         return this.computeOnClient(client -> {
-            // Cleared, then drawn into the render target like the client does each frame
+            // Set up like the client sets it up before each frame
+            RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
             RenderTarget target = client.getMainRenderTarget();
-            target.clear();
             target.bindWrite(true);
+            RenderSystem.setShaderFog(FogParameters.NO_FOG);
+            RenderSystem.enableCull();
             client.gameRenderer.render(DeltaTracker.ONE, true);
-            target.unbindWrite();
             Path file = client.gameDirectory.toPath().resolve("screenshots").resolve(fileName);
+            target.unbindWrite();
             save(Screenshot.takeScreenshot(target), file);
             return file;
         });

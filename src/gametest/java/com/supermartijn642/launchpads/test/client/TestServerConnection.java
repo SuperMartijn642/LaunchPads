@@ -3,6 +3,7 @@ package com.supermartijn642.launchpads.test.client;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ChunkTrackingView;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
@@ -39,9 +40,11 @@ public class TestServerConnection {
         this.context.waitFor(client -> {
             int distance = client.options.getEffectiveRenderDistance();
             ChunkPos center = client.player.chunkPosition();
+            // Older versions don't send the corners of the square
+            ChunkTrackingView sent = ChunkTrackingView.of(center, distance);
             for(int x = -distance; x <= distance; x++){
                 for(int z = -distance; z <= distance; z++){
-                    if(client.level.getChunk(center.x + x, center.z + z, ChunkStatus.FULL, false) == null)
+                    if(sent.contains(center.x + x, center.z + z) && client.level.getChunk(center.x + x, center.z + z, ChunkStatus.FULL, false) == null)
                         return false;
                 }
             }

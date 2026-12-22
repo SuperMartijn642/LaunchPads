@@ -31,7 +31,7 @@ neoForge {
     }
     runs {
         // The test mod is only loaded by the test runs
-        ["client", "server", "clientData"].each {
+        ["client", "server", "data"].each {
             named(it) {
                 loadedMods = [neoForge.mods.launchpads]
             }

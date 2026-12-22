@@ -84,11 +84,6 @@ public abstract class EntityMixin implements FlightEntity {
             Flights.afterMove((Entity)(Object)this);
     }
 
-    @Inject(method = "doCheckFallDamage", at = @At("RETURN"))
-    private void doCheckFallDamage(double xa, double ya, double za, boolean onGround, CallbackInfo ci){
-        Flights.afterClientMove((Entity)(Object)this, onGround);
-    }
-
     @Inject(method = "rideTick", at = @At("TAIL"))
     private void rideTick(CallbackInfo ci){
         Flights.tick((Entity)(Object)this);

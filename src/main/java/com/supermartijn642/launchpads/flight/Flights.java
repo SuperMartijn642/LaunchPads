@@ -158,7 +158,7 @@ public final class Flights {
             return;
         // The arc ends right on top of the target, without touching it: the player would hang still for a tick before landing
         if(!entity.verticalCollisionBelow && entity instanceof Player && flight.hasJustArrived() && isTouchingGround(entity))
-            entity.setOnGroundWithMovement(true, new Vec3(0, -GROUND_DISTANCE, 0));
+            entity.setOnGroundWithMovement(true, entity.horizontalCollision, new Vec3(0, -GROUND_DISTANCE, 0));
         else if(!entity.verticalCollisionBelow)
             return;
         end(entity, EndReason.LANDED);

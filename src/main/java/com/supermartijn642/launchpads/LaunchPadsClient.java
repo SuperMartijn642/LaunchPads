@@ -12,9 +12,11 @@ import com.supermartijn642.launchpads.client.PlayerSearchResults;
 import com.supermartijn642.launchpads.client.TrajectoryDisplay;
 import com.supermartijn642.launchpads.client.TrajectoryRenderer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.item.ItemProperties;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
@@ -47,7 +49,10 @@ public class LaunchPadsClient {
         }));
         NeoForge.EVENT_BUS.addListener(LaunchPadsClient::renderTrajectories);
         eventBus.addListener((Consumer<RegisterSpriteSourceTypesEvent>)e -> e.register(NeonSprites.TYPE, NeonSprites.SOURCE_TYPE));
-        handler.registerItemModelType(PadItemModel.TYPE, PadItemModel.Unbaked.CODEC);
+        // For the overrides of the pad items' models. Mods are constructed in parallel and vanilla's map isn't thread safe
+        eventBus.addListener((Consumer<FMLClientSetupEvent>)e -> e.enqueueWork(() -> {
+            ItemProperties.registerGeneric(LaunchPads.identifier(PadItemModel.TYPE), new PadItemModel());
+        }));
         handler.registerBlockEntityRenderer(() -> LaunchPads.launch_pad_tile, LaunchPadRenderer::new);
         // The neon on the sides has transparent pixels
         handler.registerBlockModelCutoutRenderType(() -> LaunchPads.launch_pad);

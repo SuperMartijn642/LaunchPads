@@ -1,0 +1,101 @@
+{
+  "parent": "launchpads:item/advanced_launch_pad/cyan",
+  "overrides": [
+    {
+      "predicate": {
+        "launchpads:pad_color": 0.0
+      },
+      "model": "launchpads:item/advanced_launch_pad/white"
+    },
+    {
+      "predicate": {
+        "launchpads:pad_color": 0.0625
+      },
+      "model": "launchpads:item/advanced_launch_pad/orange"
+    },
+    {
+      "predicate": {
+        "launchpads:pad_color": 0.125
+      },
+      "model": "launchpads:item/advanced_launch_pad/magenta"
+    },
+    {
+      "predicate": {
+        "launchpads:pad_color": 0.1875
+      },
+      "model": "launchpads:item/advanced_launch_pad/light_blue"
+    },
+    {
+      "predicate": {
+        "launchpads:pad_color": 0.25
+      },
+      "model": "launchpads:item/advanced_launch_pad/yellow"
+    },
+    {
+      "predicate": {
+        "launchpads:pad_color": 0.3125
+      },
+      "model": "launchpads:item/advanced_launch_pad/lime"
+    },
+    {
+      "predicate": {
+        "launchpads:pad_color": 0.375
+      },
+      "model": "launchpads:item/advanced_launch_pad/pink"
+    },
+    {
+      "predicate": {
+        "launchpads:pad_color": 0.4375
+      },
+      "model": "launchpads:item/advanced_launch_pad/gray"
+    },
+    {
+      "predicate": {
+        "launchpads:pad_color": 0.5
+      },
+      "model": "launchpads:item/advanced_launch_pad/light_gray"
+    },
+    {
+      "predicate": {
+        "launchpads:pad_color": 0.5625
+      },
+      "model": "launchpads:item/advanced_launch_pad/cyan"
+    },
+    {
+      "predicate": {
+        "launchpads:pad_color": 0.625
+      },
+      "model": "launchpads:item/advanced_launch_pad/purple"
+    },
+    {
+      "predicate": {
+        "launchpads:pad_color": 0.6875
+      },
+      "model": "launchpads:item/advanced_launch_pad/blue"
+    },
+    {
+      "predicate": {
+        "launchpads:pad_color": 0.75
+      },
+      "model": "launchpads:item/advanced_launch_pad/brown"
+    },
+    {
+      "predicate": {
+        "launchpads:pad_color": 0.8125
+      },
+      "model": "launchpads:item/advanced_launch_pad/green"
+    },
+    {
+      "predicate": {
+        "launchpads:pad_color": 0.875
+      },
+      "model": "launchpads:item/advanced_launch_pad/red"
+    },
+    {
+      "predicate": {
+        "launchpads:pad_color": 0.9375
+      },
+      "model": "launchpads:item/advanced_launch_pad/black"
+    }
+  ]
+}

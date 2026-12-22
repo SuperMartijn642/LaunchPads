@@ -1,8 +1,6 @@
-// 1.21.4	2026-12-22T08:13:30.1465476	Core Lib Generators
+// 1.21.3	2026-12-22T08:42:52.2386118	Core Lib Generators
 25f9ddec437eb25c06dd7cb07052eaad005b4776 assets/launchpads/blockstates/advanced_launch_pad.json
 0fb1ed21b0e53b2522ade78339e77d0099b75e1e assets/launchpads/blockstates/launch_pad.json
-fc1b6c456d9fb5127c6aa87515e271de195c1217 assets/launchpads/items/advanced_launch_pad.json
-93a027ab17de6667a9697ccbb855aef5928aa231 assets/launchpads/items/launch_pad.json
 ceaa3fd3ab3fe853bd0b6176d04e8caae9fb8158 assets/launchpads/lang/en_us.json
 b8a1f5ffd3a4514993c9a7598f038805957511fc assets/launchpads/models/block/advanced_launch_pad/black.json
 0bb8731a5434e5a294fd1d56f894cc5461015a33 assets/launchpads/models/block/advanced_launch_pad/black_lit.json
@@ -68,6 +66,7 @@ acf7e391684afdf3727641bac60c5eb6596f7315 assets/launchpads/models/block/launch_p
 f098c777f13fd46d80dbe3af064c64aa3d5a7307 assets/launchpads/models/block/launch_pad/white_lit.json
 6690894ae23ce006252b1a1417875a6f657e21d1 assets/launchpads/models/block/launch_pad/yellow.json
 1fdfccc003a32111161c6f5d1d9b8b73b20735c8 assets/launchpads/models/block/launch_pad/yellow_lit.json
+d393cd2ca260941cfd7ba6b848dae931d97bc6ea assets/launchpads/models/item/advanced_launch_pad.json
 867ae0ceb5acc8d38588dfa0e1245cc0b2c9fd6c assets/launchpads/models/item/advanced_launch_pad/black.json
 532bd8e0111740448d429be088a46bec98f10508 assets/launchpads/models/item/advanced_launch_pad/blue.json
 36b5d700edebbd0faaee2d4b3c0d8bdbb202837a assets/launchpads/models/item/advanced_launch_pad/brown.json
@@ -84,6 +83,7 @@ a01997cc513c0883dd8157df980273de1f253836 assets/launchpads/models/item/advanced_
 127f4b38a3d6f1b8cc3a5af705fd636fc6b6bcac assets/launchpads/models/item/advanced_launch_pad/red.json
 f468ee5135bc937a0b1ae11ea403c31f37194701 assets/launchpads/models/item/advanced_launch_pad/white.json
 b73f842352712482419abda81c1c4e19c52ab196 assets/launchpads/models/item/advanced_launch_pad/yellow.json
+fbf49b2f76b722f353c925cdb2e12ae647d8b5f2 assets/launchpads/models/item/launch_pad.json
 514432d988ff8adcc6805ac07c89d78a104060d6 assets/launchpads/models/item/launch_pad/black.json
 38b293a7dd2580bb521a4290423b9250c83b811c assets/launchpads/models/item/launch_pad/blue.json
 cc010230179d7923c0eaa66eecbfb69371ffc2ea assets/launchpads/models/item/launch_pad/brown.json
