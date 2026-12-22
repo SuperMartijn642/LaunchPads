@@ -7,11 +7,9 @@ modId = "launchpads_test"
 version = "1.0.0"
 displayName = "Launch Pads Game Tests"
 
-[[mixins]]
-config = "launchpads-test.mixins.json"
-
 [[dependencies.launchpads_test]]
 modId = "launchpads"
-type = "required"
+mandatory = true
+versionRange = "*"
 ordering = "AFTER"
 side = "BOTH"

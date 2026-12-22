@@ -197,7 +197,8 @@ public final class TrajectoryRenderer {
             // Geometry with the same order is drawn in no fixed order per texture, so the order keeps the glow behind the dashes and markers
             this.quads.forEach((layer, quads) -> collector.order(layer.order()).submitCustomGeometry(
                 poseStack,
-                layer.hidden ? RenderTypes.textSeeThrough(layer.texture) : RenderTypes.eyes(layer.texture),
+                // Forge's RenderTypes#eyes returns a text render type, which writes depth and makes the glow and dashes flicker
+                layer.hidden ? RenderTypes.textSeeThrough(layer.texture) : RenderTypes.EYES.apply(layer.texture),
                 (pose, buffer) -> {
                     for(Quad quad : quads)
                         quad.emit(pose, buffer);

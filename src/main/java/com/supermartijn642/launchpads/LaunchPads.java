@@ -21,13 +21,11 @@ import com.supermartijn642.launchpads.recipe.PadUpgradeRecipe;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.slf4j.Logger;
-
-import java.util.function.Consumer;
 
 @Mod(LaunchPads.MODID)
 public class LaunchPads {
@@ -71,7 +69,7 @@ public class LaunchPads {
         };
     }
 
-    public LaunchPads(IEventBus eventBus){
+    public LaunchPads(FMLJavaModLoadingContext context){
         CHANNEL.registerMessage(PacketLaunch.class, PacketLaunch::new, PacketDirection.SERVER_TO_CLIENT, true);
         CHANNEL.registerMessage(PacketFlightEnd.class, PacketFlightEnd::new, PacketDirection.SERVER_TO_CLIENT, true);
         CHANNEL.registerMessage(PacketOpenPadScreen.class, PacketOpenPadScreen::new, PacketDirection.SERVER_TO_CLIENT, true);
@@ -86,8 +84,11 @@ public class LaunchPads {
         register();
         registerGenerators();
 
-        NeoForge.EVENT_BUS.addListener((Consumer<ServerStoppedEvent>)e -> KnownPlayers.clear());
-        eventBus.addListener(LaunchPadsTheOneProbePlugin::interModEnqueue);
+        ServerStoppedEvent.BUS.addListener(e -> KnownPlayers.clear());
+        InterModEnqueueEvent.getBus(context.getModBusGroup()).addListener(LaunchPadsTheOneProbePlugin::interModEnqueue);
+
+        if(CommonUtils.getEnvironmentSide().isClient())
+            LaunchPadsClient.register();
     }
 
     private static void register(){

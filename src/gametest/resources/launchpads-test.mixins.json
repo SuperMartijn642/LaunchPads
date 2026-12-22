@@ -3,11 +3,12 @@
   "package": "com.supermartijn642.launchpads.test.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "ConfigurationInitializationMixin",
     "DedicatedServerMixin",
-    "EarlyWindowHandoffMixin",
+    "ForgeHooksClientMixin",
+    "ForgePacketHandlerMixin",
     "InputConstantsMixin",
     "MinecraftMixin",
+    "SyncRegistriesTaskMixin",
     "WindowMixin"
   ],
   "injectors": {

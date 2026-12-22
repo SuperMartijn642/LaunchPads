@@ -1,30 +1,39 @@
 package com.supermartijn642.launchpads.test;
 
-import net.minecraft.core.Holder;
+import com.google.gson.JsonObject;
+import com.supermartijn642.core.CommonUtils;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.StructureUtils;
-import net.minecraft.gametest.framework.TestData;
-import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Rotation;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.event.RegisterGameTestsEvent;
-import net.neoforged.neoforge.registries.RegisterEvent;
+import net.minecraft.server.packs.PackLocationInfo;
+import net.minecraft.server.packs.PackSelectionConfig;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.PathPackResources;
+import net.minecraft.server.packs.repository.Pack;
+import net.minecraft.server.packs.repository.PackSource;
+import net.minecraftforge.event.AddPackFindersEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLPaths;
+import net.minecraftforge.registries.RegisterEvent;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 /**
  * Registers the server game tests. Tests are named after their class and method, structures are read from
@@ -36,29 +45,74 @@ public class LaunchPadsTestMod {
     private static final String NAMESPACE = "launchpads-test";
     private static final Class<?>[] TEST_CLASSES = {LaunchPadsGameTests.class, LaunchPadsBehaviourTests.class};
 
-    public LaunchPadsTestMod(IEventBus eventBus){
+    public LaunchPadsTestMod(FMLJavaModLoadingContext context){
         // Structures saved as snbt are only read from this folder
         String structures = System.getProperty("launchpads.testStructures");
         if(structures != null)
             StructureUtils.testStructuresSourceDir = Path.of(structures);
 
-        eventBus.addListener(RegisterEvent.class, this::registerTestFunctions);
-        eventBus.addListener(RegisterGameTestsEvent.class, this::registerTests);
+        // Forge has no event to register game tests, so they're added with a data pack
+        Path dataPack = FMLPaths.GAMEDIR.get().resolve("launchpads-test-datapack");
+        writeTests(dataPack);
+
+        RegisterEvent.getBus(context.getModBusGroup()).addListener(this::registerTestFunctions);
+        AddPackFindersEvent.BUS.addListener(event -> addTests(event, dataPack));
+
+        if(CommonUtils.getEnvironmentSide().isClient())
+            LaunchPadsClientTestMod.register();
     }
 
     private void registerTestFunctions(RegisterEvent event){
         event.register(Registries.TEST_FUNCTION, helper -> testMethods().forEach((name, method) -> helper.register(name, testFunction(method))));
     }
 
-    private void registerTests(RegisterGameTestsEvent event){
-        Holder<TestEnvironmentDefinition<?>> environment = event.registerEnvironment(Identifier.fromNamespaceAndPath(NAMESPACE, "default"));
-        testMethods().forEach((name, method) -> {
-            GameTest test = method.getAnnotation(GameTest.class);
-            TestData<Holder<TestEnvironmentDefinition<?>>> data = new TestData<>(
-                environment, Level.OVERWORLD, Identifier.parse(test.structure()), test.maxTicks(), 0, true, Rotation.NONE, false, 1, 1, false, 1
-            );
-            event.registerTest(name, new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, name), data));
-        });
+    private static void addTests(AddPackFindersEvent event, Path dataPack){
+        if(event.getPackType() != PackType.SERVER_DATA)
+            return;
+
+        Pack pack = Pack.readMetaAndCreate(
+            new PackLocationInfo(NAMESPACE, Component.literal("Launch Pads game tests"), PackSource.BUILT_IN, Optional.empty()),
+            new PathPackResources.PathResourcesSupplier(dataPack),
+            PackType.SERVER_DATA,
+            new PackSelectionConfig(true, Pack.Position.TOP, false)
+        );
+        event.addRepositorySource(packs -> packs.accept(pack));
+    }
+
+    private static void writeTests(Path dataPack){
+        Path data = dataPack.resolve("data").resolve(NAMESPACE);
+        try{
+            // Tests of an earlier run might not exist anymore
+            if(Files.exists(dataPack)){
+                try(Stream<Path> files = Files.walk(dataPack)){
+                    List<Path> paths = files.sorted(Comparator.reverseOrder()).toList();
+                    for(Path path : paths)
+                        Files.delete(path);
+                }
+            }
+            Files.createDirectories(data.resolve("test_environment"));
+            Files.createDirectories(data.resolve("test_instance"));
+
+            Files.writeString(dataPack.resolve("pack.mcmeta"), """
+                {"pack":{"description":"Launch Pads game tests","pack_format":15,"supported_formats":[15,1000],"min_format":15,"max_format":1000}}
+                """);
+            Files.writeString(data.resolve("test_environment/default.json"), """
+                {"type":"minecraft:all_of","definitions":[]}
+                """);
+            for(Map.Entry<Identifier,Method> entry : testMethods().entrySet()){
+                GameTest test = entry.getValue().getAnnotation(GameTest.class);
+                JsonObject json = new JsonObject();
+                json.addProperty("type", "minecraft:function");
+                json.addProperty("function", entry.getKey().toString());
+                json.addProperty("environment", NAMESPACE + ":default");
+                json.addProperty("structure", test.structure());
+                json.addProperty("max_ticks", test.maxTicks());
+                json.addProperty("padding", 1);
+                Files.writeString(data.resolve("test_instance/" + entry.getKey().getPath() + ".json"), json.toString());
+            }
+        }catch(IOException e){
+            throw new UncheckedIOException(e);
+        }
     }
 
     private static Map<Identifier,Method> testMethods(){

@@ -1,6 +1,7 @@
 package com.supermartijn642.launchpads;
 
 import com.supermartijn642.core.registry.ClientRegistrationHandler;
+import com.supermartijn642.core.render.RenderWorldEvent;
 import com.supermartijn642.launchpads.client.AimArc;
 import com.supermartijn642.launchpads.client.AimHud;
 import com.supermartijn642.launchpads.client.AimMode;
@@ -12,53 +13,44 @@ import com.supermartijn642.launchpads.client.PlayerSearchResults;
 import com.supermartijn642.launchpads.client.TrajectoryDisplay;
 import com.supermartijn642.launchpads.client.TrajectoryRenderer;
 import net.minecraft.client.Minecraft;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RegisterSpriteSourcesEvent;
-import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraft.client.renderer.texture.atlas.SpriteSources;
+import net.minecraftforge.client.event.AddGuiOverlayLayersEvent;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.gui.overlay.ForgeLayeredDraw;
+import net.minecraftforge.event.TickEvent;
 
-import java.util.function.Consumer;
-
-@Mod(value = LaunchPads.MODID, dist = Dist.CLIENT)
 public class LaunchPadsClient {
 
-    public LaunchPadsClient(IEventBus eventBus){
+    public static void register(){
         ClientRegistrationHandler handler = ClientRegistrationHandler.get(LaunchPads.MODID);
 
-        NeoForge.EVENT_BUS.addListener((Consumer<ClientPlayerNetworkEvent.LoggingOut>)e -> {
+        ClientPlayerNetworkEvent.LoggingOut.BUS.addListener(e -> {
             PlayerSearchResults.clear();
             AimMode.reset();
             TrajectoryDisplay.clear();
         });
-        NeoForge.EVENT_BUS.addListener((Consumer<ClientTickEvent.Post>)e -> {
+        TickEvent.ClientTickEvent.Post.BUS.addListener(e -> {
             AimMode.tick();
             FlightTrails.tick();
         });
-        eventBus.addListener((Consumer<RegisterGuiLayersEvent>)e -> e.registerAbove(VanillaGuiLayers.CROSSHAIR, LaunchPads.identifier("aim_hud"), (graphics, deltaTracker) -> {
-            // Hidden together with the crosshair
-            if(!Minecraft.getInstance().gui.hud.isHidden())
-                AimHud.render(graphics, deltaTracker);
-        }));
-        NeoForge.EVENT_BUS.addListener(LaunchPadsClient::renderTrajectories);
-        eventBus.addListener((Consumer<RegisterSpriteSourcesEvent>)e -> e.register(NeonSprites.TYPE, NeonSprites.CODEC));
+        // Hidden together with the crosshair, all layers before the sleep overlay are skipped while the HUD is hidden
+        AddGuiOverlayLayersEvent.BUS.addListener(e -> e.getLayeredDraw().addAbove(ForgeLayeredDraw.PRE_SLEEP_STACK, LaunchPads.identifier("aim_hud"), ForgeLayeredDraw.CROSSHAIR, AimHud::render));
+        RenderWorldEvent.EVENT_BUS.addListener(LaunchPadsClient::renderTrajectories);
+        SpriteSources.ID_MAPPER.put(NeonSprites.TYPE, NeonSprites.CODEC);
         handler.registerItemModelType(PadItemModel.TYPE, PadItemModel.Unbaked.CODEC);
         handler.registerBlockEntityRenderer(() -> LaunchPads.launch_pad_tile, LaunchPadRenderer::new);
     }
 
-    private static void renderTrajectories(SubmitCustomGeometryEvent event){
+    private static void renderTrajectories(RenderWorldEvent event){
         Minecraft minecraft = Minecraft.getInstance();
         if(minecraft.level == null)
             return;
         double time = minecraft.level.getGameTime() + minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        TrajectoryRenderer.Batch batch = new TrajectoryRenderer.Batch(event.getLevelRenderState().cameraRenderState.pos, time);
-        TrajectoryDisplay.render(batch);
-        AimArc.render(batch);
-        batch.submit(event.getSubmitNodeCollector(), event.getPoseStack());
+        event.submitFeatures((poseStack, output) -> {
+            TrajectoryRenderer.Batch batch = new TrajectoryRenderer.Batch(event.getLevelRenderState().cameraRenderState.pos, time);
+            TrajectoryDisplay.render(batch);
+            AimArc.render(batch);
+            batch.submit(output, poseStack);
+        });
     }
 }

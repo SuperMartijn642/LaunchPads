@@ -32,11 +32,11 @@ public class WindowMixin implements TestWindow {
     private int framebufferHeight;
 
     @ModifyArg(
-        method = "createWindow",
+        method = "createWindowStatic",
         at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/device/GpuBackend;createWindow(Ljava/lang/String;IIJ)J"),
         index = 3
     )
-    private long hideWindow(long flags){
+    private static long hideWindow(long flags){
         return Boolean.getBoolean("launchpads.hideWindow") ? flags | SDL_WINDOW_HIDDEN : flags;
     }
 

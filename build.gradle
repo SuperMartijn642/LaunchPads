@@ -1,5 +1,5 @@
 plugins {
-    id "com.supermartijn642.mod-dev.neoforge" version "1.1.0"
+    id "com.supermartijn642.mod-dev.forge" version "1.1.0"
 }
 
 repositories {
@@ -22,33 +22,23 @@ configurations {
 def gameTestStructures = file("src/gametest/resources").absolutePath
 def showClient = project.hasProperty("showClient")
 
-neoForge {
-    addModdingDependenciesTo sourceSets.gametest
-    mods {
-        "launchpads_test" {
-            sourceSet sourceSets.gametest
-        }
-    }
+minecraft {
     runs {
-        // The test mod is only loaded by the test runs
-        ["client", "server", "clientData"].each {
-            named(it) {
-                loadedMods = [neoForge.mods.launchpads]
-            }
-        }
-        gameTestServer {
-            type = "gameTestServer"
-            sourceSet = sourceSets.gametest
-            loadedMods = [neoForge.mods.launchpads, neoForge.mods.launchpads_test]
-            gameDirectory = file("build/run/gameTest")
+        register("gameTestServer") {
+            workingDir.set(file("build/run/gameTest"))
             systemProperty "launchpads.testStructures", gameTestStructures
         }
-        clientGameTest {
-            client()
-            sourceSet = sourceSets.gametest
-            loadedMods = [neoForge.mods.launchpads, neoForge.mods.launchpads_test]
-            gameDirectory = file("build/run/clientGameTest")
-            programArguments.addAll("--username", "Player0")
+        register("clientGameTest") {
+            // ForgeGradle has no template for this run, so it repeats the arguments of Forge's client run
+            mainClass.set("net.minecraftforge.bootstrap.ForgeBootstrap")
+            args "--gameDir", ".", "--launchTarget", "forge_userdev_client", "--version", "MOD_DEV",
+                    "--assetIndex", "{asset_index}", "--assetsDir", "{assets_root}"
+            args "--username", "Player0", "--mixin.config", "launchpads-test.mixins.json"
+            jvmArgs "-Djava.net.preferIPv6Addresses=system", "-XX:+UseCompactObjectHeaders", "-XX:StackShadowPages=32"
+            environment "MCP_MAPPINGS", "{mcp_mappings}"
+            client.set(true)
+            workingDir.set(file("build/run/clientGameTest"))
+            systemProperty "forge.enableGameTest", "true"
             systemProperty "launchpads.clientGameTest", "true"
             // Prints a fatal startup error instead of opening a dialog for it
             environment "CI", "true"
@@ -65,19 +55,27 @@ neoForge {
     }
 }
 
+// The test mod is only loaded by the test runs, Forge finds it by being on their classpath
+tasks.matching { it.name == "runGameTestServer" || it.name == "runClientGameTest" }.configureEach {
+    classpath sourceSets.gametest.output
+}
+
 dependencies {
     // Core library
-    implementation "curse.maven:supermartijn642s-core-lib-454372:${core_library_file}"
+    modImplementation "curse.maven:supermartijn642s-core-lib-454372:${core_library_file}"
     // Config library
-    implementation "curse.maven:supermartijn642s-config-lib-438332:${config_library_file}"
+    modImplementation "curse.maven:supermartijn642s-config-lib-438332:${config_library_file}"
 
     // Jade
-    compileOnly "curse.maven:jade-324717:${jade_file}"
+    modCompileOnly "curse.maven:jade-324717:${jade_file}"
     // The One Probe
-    compileOnly "curse.maven:the-one-probe-245211:${the_one_probe_file}"
+    modCompileOnly "curse.maven:the-one-probe-245211:${the_one_probe_file}"
     // Just Enough Items
     compileOnly "mezz.jei:jei-26.3-common-api:${just_enough_items_version}"
 //    runtimeOnly "curse.maven:jei-238222:${just_enough_items_file}"
+
+    // Jetbrains annotations
+    compileOnly "org.jetbrains:annotations:26.1.0"
 }
 
 // Every client game test starts from a fresh run directory, without FML's early loading window, which opens before any mixin applies
