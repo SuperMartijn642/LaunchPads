@@ -344,7 +344,7 @@ public class PadPreview {
             poseStack.pushPose();
             poseStack.translate(width / 2f, middleY, 0f);
             poseStack.scale(scale, -scale, -scale * depthScale);
-            poseStack.rotate(rotation);
+            poseStack.mulPose(rotation);
             poseStack.translate(-centerX, -centerY, -centerZ);
             if(state != null)
                 renderer.submit(state, poseStack, collector, new CameraRenderState());

@@ -132,7 +132,7 @@ public record ItemFilter(boolean deny, boolean matchComponents, boolean matchTag
         List<Optional<ItemStackTemplate>> slots = new ArrayList<>(this.slots);
         for(int i = 0; i < slots.size(); i++){
             if(slots.get(i).isEmpty()){
-                slots.set(i, Optional.of(ItemStackTemplate.fromNonEmptyStack(stack, 1)));
+                slots.set(i, Optional.of(ItemStackTemplate.fromNonEmptyStack(stack.copyWithCount(1))));
                 return new ItemFilter(this.deny, this.matchComponents, this.matchTags, slots);
             }
         }

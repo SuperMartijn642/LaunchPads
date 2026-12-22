@@ -19,7 +19,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipes": "launchpads:launch_pad"
+        "recipe": "launchpads:launch_pad"
       }
     },
     "recipe_condition": {

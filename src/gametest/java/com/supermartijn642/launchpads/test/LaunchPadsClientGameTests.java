@@ -37,14 +37,18 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.sdl.SDLVideo;
+import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.ServerSocket;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Properties;
 import java.util.function.Predicate;
 
 /**
@@ -83,7 +87,10 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         }
 
         context.runOnClient(client -> client.options.renderDistance().set(5));
-        try(TestDedicatedServerContext server = context.worldBuilder().createServer()){
+        // On a free port, so several test runs don't clash
+        Properties serverProperties = new Properties();
+        serverProperties.setProperty("server-port", String.valueOf(freePort()));
+        try(TestDedicatedServerContext server = context.worldBuilder().createServer(serverProperties)){
             try(TestDedicatedServerConnection connection = server.connect()){
                 connection.waitForChunksDownload();
                 context.runOnClient(client -> client.options.renderDistance().set(8));
@@ -94,6 +101,14 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
 
         if(!failures.isEmpty())
             throw new AssertionError("Player landings failed:\n" + String.join("\n", failures));
+    }
+
+    private static int freePort(){
+        try(ServerSocket socket = new ServerSocket(0)){
+            return socket.getLocalPort();
+        }catch(IOException e){
+            throw new UncheckedIOException(e);
+        }
     }
 
     /**
@@ -322,7 +337,7 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
 
         // The screens
         PowerMode defaultPower = PadData.defaultFor(PadType.LAUNCH_PAD).power();
-        context.runOnClient(client -> LOGGER.info("Client window hidden: {}", (SDLVideo.SDL_GetWindowFlags(client.getWindow().handle()) & 0x8) != 0));
+        context.runOnClient(client -> LOGGER.info("Client window hidden: {}", GLFW.glfwGetWindowAttrib(client.getWindow().handle(), GLFW.GLFW_VISIBLE) == GLFW.GLFW_FALSE));
         context.runOnClient(client -> client.options.guiScale().set(2));
         context.getInput().resizeWindow(640, 480);
         context.waitTicks(2);
