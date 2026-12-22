@@ -35,9 +35,9 @@ public final class NeonShape implements GuiElementRenderState {
     }
 
     @Override
-    public void buildVertices(VertexConsumer consumer){
+    public void buildVertices(VertexConsumer consumer, float z){
         for(int i = 0; i < this.vertices; i++)
-            consumer.addVertexWith2DPose(this.pose, this.positions[i * 2], this.positions[i * 2 + 1]).setColor(this.colors[i]);
+            consumer.addVertexWith2DPose(this.pose, this.positions[i * 2], this.positions[i * 2 + 1], z).setColor(this.colors[i]);
     }
 
     @Override

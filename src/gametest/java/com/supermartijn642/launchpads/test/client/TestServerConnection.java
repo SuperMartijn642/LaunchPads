@@ -25,7 +25,7 @@ public class TestServerConnection {
      * The client's player on the server. To be called on the server thread.
      */
     public ServerPlayer getServerPlayer(){
-        return this.server.server.getPlayerList().getPlayer(Minecraft.getInstance().getGameProfile().id());
+        return this.server.server.getPlayerList().getPlayer(Minecraft.getInstance().getGameProfile().getId());
     }
 
     /**

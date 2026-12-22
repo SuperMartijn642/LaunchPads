@@ -5,8 +5,6 @@ import com.supermartijn642.launchpads.test.mixin.KeyboardHandlerAccessor;
 import com.supermartijn642.launchpads.test.mixin.MouseHandlerAccessor;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonInfo;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.HashSet;
@@ -55,7 +53,7 @@ public class TestInput {
     }
 
     public void setCursorPos(double x, double y){
-        this.context.runOnClient(client -> ((MouseHandlerAccessor)client.mouseHandler).launchpadsTest$onMove(client.getWindow().handle(), x, y));
+        this.context.runOnClient(client -> ((MouseHandlerAccessor)client.mouseHandler).launchpadsTest$onMove(client.getWindow().getWindow(), x, y));
     }
 
     public void resizeWindow(int width, int height){
@@ -77,12 +75,12 @@ public class TestInput {
 
     private void send(InputConstants.Key key, int action){
         this.context.runOnClient(client -> {
-            long window = client.getWindow().handle();
+            long window = client.getWindow().getWindow();
             if(key.getType() == InputConstants.Type.MOUSE)
-                ((MouseHandlerAccessor)client.mouseHandler).launchpadsTest$onButton(window, new MouseButtonInfo(key.getValue(), 0), action);
+                ((MouseHandlerAccessor)client.mouseHandler).launchpadsTest$onPress(window, key.getValue(), action, 0);
             else{
                 int scancode = GLFW.glfwGetKeyScancode(key.getValue());
-                ((KeyboardHandlerAccessor)client.keyboardHandler).launchpadsTest$keyPress(window, action, new KeyEvent(key.getValue(), scancode, 0));
+                ((KeyboardHandlerAccessor)client.keyboardHandler).launchpadsTest$keyPress(window, key.getValue(), scancode, action, 0);
             }
         });
     }

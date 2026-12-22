@@ -54,15 +54,15 @@ public class LaunchPadsClient {
         handler.registerBlockModelCutoutRenderType(() -> LaunchPads.advanced_launch_pad);
     }
 
-    // Before the entities, so what's submitted here is drawn together with theirs
-    private static void renderTrajectories(RenderLevelStageEvent.AfterOpaqueBlocks event){
+    // After the entities and block entities, before the see-through blocks
+    private static void renderTrajectories(RenderLevelStageEvent.AfterBlockEntities event){
         Minecraft minecraft = Minecraft.getInstance();
         if(minecraft.level == null)
             return;
         double time = minecraft.level.getGameTime() + minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        TrajectoryRenderer.Batch batch = new TrajectoryRenderer.Batch(event.getLevelRenderState().cameraRenderState.pos, time);
+        TrajectoryRenderer.Batch batch = new TrajectoryRenderer.Batch(event.getCamera().getPosition(), time);
         TrajectoryDisplay.render(batch);
         AimArc.render(batch);
-        batch.submit(minecraft.gameRenderer.getFeatureRenderDispatcher().getSubmitNodeStorage(), event.getPoseStack());
+        batch.submit(minecraft.renderBuffers().bufferSource(), event.getPoseStack());
     }
 }

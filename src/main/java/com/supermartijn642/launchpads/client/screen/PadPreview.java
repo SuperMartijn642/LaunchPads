@@ -3,6 +3,7 @@ package com.supermartijn642.launchpads.client.screen;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.supermartijn642.core.ClientUtils;
 import com.supermartijn642.core.gui.GuiGraphicsHelper;
 import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
@@ -26,8 +27,6 @@ import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.BlockModelPart;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
-import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
-import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -333,31 +332,28 @@ public class PadPreview {
         float guiScale = (float)ClientUtils.getMinecraft().getWindow().getGuiScale();
         float depthScale = Math.min(1, MAX_DEPTH / (guiScale * scale * this.radius));
         // The pad's plate, sleeves and chevrons are drawn by its block entity renderer
-        BlockEntityRenderer<LaunchPadBlockEntity,BlockEntityRenderState> renderer = ClientUtils.getMinecraft().getBlockEntityRenderDispatcher().getRenderer(pad);
-        BlockEntityRenderState state = renderer == null ? null : renderer.createRenderState();
-        if(state != null){
-            renderer.extractRenderState(pad, state, partialTicks, Vec3.atCenterOf(pad.getBlockPos()), null);
-            state.lightCoords = 15728880;
-        }
-        GuiFeatures.submit(helper, x, y, width, height, (poseStack, collector) -> {
+        BlockEntityRenderer<LaunchPadBlockEntity> renderer = ClientUtils.getMinecraft().getBlockEntityRenderDispatcher().getRenderer(pad);
+        GuiFeatures.submit(helper, x, y, width, height, (poseStack, bufferSource) -> {
             ClientUtils.getMinecraft().gameRenderer.getLighting().setupFor(Lighting.Entry.ITEMS_3D);
             poseStack.pushPose();
             poseStack.translate(width / 2f, middleY, 0f);
             poseStack.scale(scale, -scale, -scale * depthScale);
             poseStack.mulPose(rotation);
             poseStack.translate(-centerX, -centerY, -centerZ);
-            if(state != null)
-                renderer.submit(state, poseStack, collector, new CameraRenderState());
-            collector.submitCustomGeometry(poseStack, Sheets.translucentItemSheet(), (pose, buffer) -> {
-                for(PreviewBlock block : sorted){
-                    PoseStack.Pose blockPose = pose.copy();
-                    blockPose.translate(block.x, block.y, block.z);
-                    for(int i = 0; i < block.quads.length; i++){
-                        int color = block.colors[i];
-                        buffer.putBulkData(blockPose, block.quads[i], ARGB.redFloat(color), ARGB.greenFloat(color), ARGB.blueFloat(color), ARGB.alphaFloat(color), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
-                    }
+            if(renderer != null){
+                renderer.render(pad, partialTicks, poseStack, bufferSource, 15728880, OverlayTexture.NO_OVERLAY, Vec3.atCenterOf(pad.getBlockPos()));
+                // The see-through blocks have to be drawn after the pad
+                bufferSource.endBatch();
+            }
+            VertexConsumer buffer = bufferSource.getBuffer(Sheets.translucentItemSheet());
+            for(PreviewBlock block : sorted){
+                PoseStack.Pose blockPose = poseStack.last().copy();
+                blockPose.translate(block.x, block.y, block.z);
+                for(int i = 0; i < block.quads.length; i++){
+                    int color = block.colors[i];
+                    buffer.putBulkData(blockPose, block.quads[i], ARGB.redFloat(color), ARGB.greenFloat(color), ARGB.blueFloat(color), ARGB.alphaFloat(color), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
                 }
-            });
+            }
             poseStack.popPose();
         });
         // The picture is drawn after everything else in its stratum, so the arc goes in the next one

@@ -387,7 +387,7 @@ public class LaunchPadsBehaviourTests {
     private void assertReady(GameTestHelper helper, LaunchPadBlockEntity pad, boolean ready, String when){
         this.assertValueEqual(helper, pad.isReady(), ready, "pad ready " + when);
         BlockPos pos = helper.absolutePos(PAD);
-        int signal = helper.getLevel().getBlockState(pos).getAnalogOutputSignal(helper.getLevel(), pos, Direction.NORTH);
+        int signal = helper.getLevel().getBlockState(pos).getAnalogOutputSignal(helper.getLevel(), pos);
         this.assertValueEqual(helper, signal, ready ? 15 : 0, "comparator output " + when);
     }
 
@@ -511,7 +511,7 @@ public class LaunchPadsBehaviourTests {
         LaunchPadBlockEntity pad = helper.getBlockEntity(padPos, LaunchPadBlockEntity.class);
         TargetCheck failed = pad.setTarget(0, helper.absolutePos(targetPos), 2);
         if(failed != null)
-            helper.fail("Could not set the target to %s: %s".formatted(targetPos.toShortString(), failed.status()));
+            helper.fail(Component.literal("Could not set the target to %s: %s".formatted(targetPos.toShortString(), failed.status())));
         return pad;
     }
 
@@ -523,14 +523,14 @@ public class LaunchPadsBehaviourTests {
         scheduler.until(() -> {
             if(Flights.isFlying(entity)){
                 if(!launch)
-                    helper.fail(what + " was launched");
+                    helper.fail(Component.literal(what + " was launched"));
                 next.run();
                 return true;
             }
             if(scheduler.now() - start < LAUNCH_WINDOW)
                 return false;
             if(launch)
-                helper.fail(what + " wasn't launched");
+                helper.fail(Component.literal(what + " wasn't launched"));
             entity.discard();
             next.run();
             return true;

@@ -1,7 +1,6 @@
 package com.supermartijn642.launchpads.test.mixin;
 
 import net.minecraft.client.KeyboardHandler;
-import net.minecraft.client.input.KeyEvent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
@@ -12,5 +11,5 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 public interface KeyboardHandlerAccessor {
 
     @Invoker("keyPress")
-    void launchpadsTest$keyPress(long window, int action, KeyEvent event);
+    void launchpadsTest$keyPress(long window, int key, int scancode, int action, int modifiers);
 }

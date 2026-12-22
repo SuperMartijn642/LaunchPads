@@ -10,7 +10,6 @@ import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.layouts.LayoutElement;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.network.chat.Component;
 
 import java.io.IOException;
@@ -92,7 +91,7 @@ public class ClientGameTestContext {
         }
         if(buttons.isEmpty())
             throw new AssertionError("No button '%s' on %s".formatted(text, screen.getClass().getSimpleName()));
-        buttons.getFirst().onPress(new MouseButtonInfo(0, 0));
+        buttons.getFirst().onPress();
     }
 
     /**

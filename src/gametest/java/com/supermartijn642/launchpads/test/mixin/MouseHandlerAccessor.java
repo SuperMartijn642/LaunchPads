@@ -1,7 +1,6 @@
 package com.supermartijn642.launchpads.test.mixin;
 
 import net.minecraft.client.MouseHandler;
-import net.minecraft.client.input.MouseButtonInfo;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
@@ -11,8 +10,8 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 @Mixin(MouseHandler.class)
 public interface MouseHandlerAccessor {
 
-    @Invoker("onButton")
-    void launchpadsTest$onButton(long window, MouseButtonInfo button, int action);
+    @Invoker("onPress")
+    void launchpadsTest$onPress(long window, int button, int action, int modifiers);
 
     @Invoker("onMove")
     void launchpadsTest$onMove(long window, double x, double y);

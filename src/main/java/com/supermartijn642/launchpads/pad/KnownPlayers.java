@@ -1,9 +1,9 @@
 package com.supermartijn642.launchpads.pad;
 
+import com.mojang.authlib.GameProfile;
 import com.supermartijn642.launchpads.LaunchPads;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.players.NameAndId;
 import net.minecraft.world.level.storage.LevelResource;
 
 import java.io.IOException;
@@ -43,9 +43,9 @@ public final class KnownPlayers {
         for(UUID uuid : seenBefore(server)){
             if(found.contains(uuid))
                 continue;
-            Optional<NameAndId> profile = server.services().nameToIdCache().get(uuid);
-            if(profile.isPresent() && profile.get().name().toLowerCase(Locale.ROOT).contains(query))
-                offline.add(new Entry(uuid, profile.get().name(), false));
+            Optional<GameProfile> profile = server.getProfileCache().get(uuid);
+            if(profile.isPresent() && profile.get().getName().toLowerCase(Locale.ROOT).contains(query))
+                offline.add(new Entry(uuid, profile.get().getName(), false));
         }
         offline.sort(Comparator.comparing(entry -> entry.name().toLowerCase(Locale.ROOT)));
         List<Entry> result = new ArrayList<>(online);
