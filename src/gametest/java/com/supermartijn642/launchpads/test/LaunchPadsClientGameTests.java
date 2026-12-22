@@ -37,7 +37,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.sdl.SDLVideo;
+import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -337,7 +337,7 @@ public class LaunchPadsClientGameTests implements ClientGameTest {
 
         // The screens
         PowerMode defaultPower = PadData.defaultFor(PadType.LAUNCH_PAD).power();
-        context.runOnClient(client -> LOGGER.info("Client window hidden: {}", (SDLVideo.SDL_GetWindowFlags(client.getWindow().handle()) & 0x8) != 0));
+        context.runOnClient(client -> LOGGER.info("Client window hidden: {}", GLFW.glfwGetWindowAttrib(client.getWindow().handle(), GLFW.GLFW_VISIBLE) == GLFW.GLFW_FALSE));
         context.runOnClient(client -> client.options.guiScale().set(2));
         context.getInput().resizeWindow(640, 480);
         context.waitTicks(2);

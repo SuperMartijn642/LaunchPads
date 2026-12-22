@@ -68,7 +68,7 @@ public class LaunchPadBlock extends BaseBlock implements EntityHoldingBlock, Sim
             .explosionResistance(6)
             .requiresCorrectTool()
             .sound(SoundType.NETHERITE_BLOCK)
-            .pushReaction(PushReaction.IMMOVEABLE)
+            .pushReaction(PushReaction.BLOCK)
             .noOcclusion()
             .isRedstoneConductor(false)
             .isSuffocating(false)

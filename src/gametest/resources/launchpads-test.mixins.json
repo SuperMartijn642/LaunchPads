@@ -7,7 +7,9 @@
     "ForgeHooksClientMixin",
     "ForgePacketHandlerMixin",
     "InputConstantsMixin",
+    "KeyboardHandlerAccessor",
     "MinecraftMixin",
+    "MouseHandlerAccessor",
     "SyncRegistriesTaskMixin",
     "WindowMixin"
   ],

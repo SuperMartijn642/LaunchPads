@@ -34,20 +34,16 @@ minecraft {
             args "--gameDir", ".", "--launchTarget", "forge_userdev_client", "--version", "MOD_DEV",
                     "--assetIndex", "{asset_index}", "--assetsDir", "{assets_root}"
             args "--username", "Player0", "--mixin.config", "launchpads-test.mixins.json"
-            jvmArgs "-Djava.net.preferIPv6Addresses=system", "-XX:+UseCompactObjectHeaders", "-XX:StackShadowPages=32"
+            jvmArgs "-Djava.net.preferIPv6Addresses=system", "-XX:+UseCompactObjectHeaders"
             environment "MCP_MAPPINGS", "{mcp_mappings}"
             client.set(true)
             workingDir.set(file("build/run/clientGameTest"))
             systemProperty "forge.enableGameTest", "true"
             systemProperty "launchpads.clientGameTest", "true"
-            // Prints a fatal startup error instead of opening a dialog for it
-            environment "CI", "true"
             // 'runClientGameTest' runs without a visible window or sound, '-PshowClient' shows it and '-PonlyScreens' skips the player landings
             if(!showClient){
                 systemProperty "launchpads.hideWindow", "true"
                 environment "ALSOFT_DRIVERS", "null"
-                // A window that shows up anyway doesn't take the focus
-                environment "SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0"
             }
             if(project.hasProperty("onlyScreens"))
                 systemProperty "launchpads.onlyScreens", "true"
@@ -71,7 +67,7 @@ dependencies {
     // The One Probe
     modCompileOnly "curse.maven:the-one-probe-245211:${the_one_probe_file}"
     // Just Enough Items
-    compileOnly "mezz.jei:jei-26.3-common-api:${just_enough_items_version}"
+    compileOnly "mezz.jei:jei-26.2-common-api:${just_enough_items_version}"
 //    runtimeOnly "curse.maven:jei-238222:${just_enough_items_file}"
 
     // Jetbrains annotations

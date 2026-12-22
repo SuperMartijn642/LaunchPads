@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(InputConstants.class)
 public class InputConstantsMixin {
 
-    @Inject(method = {"grabMouse", "releaseMouse"}, at = @At("HEAD"), cancellable = true)
+    @Inject(method = "grabOrReleaseMouse", at = @At("HEAD"), cancellable = true)
     private static void keepRealMouse(CallbackInfo ci){
         if(ClientTestRunner.isEnabled())
             ci.cancel();

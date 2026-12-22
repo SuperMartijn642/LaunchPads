@@ -953,7 +953,7 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
             if(template.isPresent() && template.get().item().value() == stack.getItem() && template.get().components().equals(stack.getComponentsPatch()))
                 items = items.withSlot(i, Optional.empty());
         }
-        this.setFilters(pad, filters.withItems(items.withSlot(slot, Optional.of(ItemStackTemplate.fromNonEmptyStack(stack, 1)))));
+        this.setFilters(pad, filters.withItems(items.withSlot(slot, Optional.of(ItemStackTemplate.fromNonEmptyStack(stack.copyWithCount(1))))));
         this.play(LaunchPadsSounds.SCREEN_ON);
     }
 
@@ -1093,7 +1093,7 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
             pose.translate(width / 2f, height / 2f, 0);
             pose.scale(scale, scale, scale);
             Quaternionf tilt = new Quaternionf().rotateX(-MOB_TILT);
-            pose.rotate(new Quaternionf().rotateZ((float)Math.PI).mul(tilt));
+            pose.mulPose(new Quaternionf().rotateZ((float)Math.PI).mul(tilt));
             pose.translate(0, -middle, 0);
             CameraRenderState camera = new CameraRenderState();
             camera.orientation = tilt.conjugate(new Quaternionf()).rotateY((float)Math.PI);
@@ -1179,10 +1179,10 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
             Minecraft.getInstance().gameRenderer.lighting().setupFor(Lighting.Entry.PLAYER_SKIN);
             pose.translate(width / 2f, height / 2f, 0);
             pose.scale(scale, scale, scale);
-            pose.rotate(Axis.XP.rotation(0.25f));
-            pose.rotate(Axis.YP.rotationDegrees(angle));
+            pose.mulPose(Axis.XP.rotation(0.25f));
+            pose.mulPose(Axis.YP.rotationDegrees(angle));
             pose.translate(0, -0.5f, 0);
-            collector.submitModel(model, Unit.INSTANCE, pose, skin.body().texturePath(), 15728880, OverlayTexture.NO_OVERLAY, 0);
+            collector.submitModel(model, Unit.INSTANCE, pose, skin.body().texturePath(), 15728880, OverlayTexture.NO_OVERLAY, 0, null);
         });
     }
 

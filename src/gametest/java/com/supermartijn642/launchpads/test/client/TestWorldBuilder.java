@@ -1,6 +1,6 @@
 package com.supermartijn642.launchpads.test.client;
 
-import com.mojang.authlib.services.MinecraftServicesDiscoveryService;
+import com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService;
 import com.mojang.serialization.Lifecycle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.BackupConfirmScreen;
@@ -150,7 +150,7 @@ public class TestWorldBuilder {
         Path universe = directory.resolve("server");
         DedicatedServerSettings settings = new DedicatedServerSettings(propertiesFile);
         LevelStorageSource.LevelStorageAccess access = LevelStorageSource.createDefault(universe).validateAndCreateAccess(settings.getProperties().levelName);
-        Services services = Services.create(MinecraftServicesDiscoveryService.create(Proxy.NO_PROXY), new File(universe.toString()));
+        Services services = Services.create(new YggdrasilAuthenticationService(Proxy.NO_PROXY), new File(universe.toString()));
         NotificationManager notificationManager = new NotificationManager();
         ManagementServer managementServer = JsonRpc.create(settings, notificationManager);
         PackRepository packRepository = ServerPacksSource.createPackRepository(access);
@@ -184,9 +184,9 @@ public class TestWorldBuilder {
                     false,
                     context.dataConfiguration()
                 );
-                WorldDimensions dimensions = properties.createDimensions(context.datapackWorldRegistries());
+                WorldDimensions dimensions = properties.createDimensions(context.datapackWorldgen());
                 WorldDimensions.Complete complete = dimensions.bake(datapackDimensions);
-                Lifecycle lifecycle = complete.lifecycle().add(context.datapackWorldRegistries().allRegistriesLifecycle());
+                Lifecycle lifecycle = complete.lifecycle().add(context.datapackWorldgen().allRegistriesLifecycle());
                 PrimaryLevelData levelData = new PrimaryLevelData(levelSettings, complete.specialWorldProperty(), lifecycle);
                 return new WorldLoader.DataLoadOutput<>(
                     new LevelDataAndDimensions.WorldDataAndGenSettings(levelData, new WorldGenSettings(properties.worldOptions, dimensions)),
