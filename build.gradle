@@ -72,7 +72,7 @@ dependencies {
     // The One Probe
     compileOnly "curse.maven:the-one-probe-245211:${the_one_probe_file}"
     // Just Enough Items
-    compileOnly "mezz.jei:jei-1.21.11-common-api:${just_enough_items_version}"
+    compileOnly "mezz.jei:jei-1.21.10-common-api:${just_enough_items_version}"
 //    runtimeOnly "curse.maven:jei-238222:${just_enough_items_file}"
 }
 

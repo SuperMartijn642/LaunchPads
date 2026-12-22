@@ -7,7 +7,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.StructureUtils;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.Rotation;
 import net.neoforged.bus.api.IEventBus;
@@ -50,25 +50,25 @@ public class LaunchPadsTestMod {
     }
 
     private void registerTests(RegisterGameTestsEvent event){
-        Holder<TestEnvironmentDefinition> environment = event.registerEnvironment(Identifier.fromNamespaceAndPath(NAMESPACE, "default"));
+        Holder<TestEnvironmentDefinition> environment = event.registerEnvironment(ResourceLocation.fromNamespaceAndPath(NAMESPACE, "default"));
         testMethods().forEach((name, method) -> {
             GameTest test = method.getAnnotation(GameTest.class);
             TestData<Holder<TestEnvironmentDefinition>> data = new TestData<>(
-                environment, Identifier.parse(test.structure()), test.maxTicks(), 0, true, Rotation.NONE, false, 1, 1, false
+                environment, ResourceLocation.parse(test.structure()), test.maxTicks(), 0, true, Rotation.NONE, false, 1, 1, false
             );
             event.registerTest(name, new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, name), data));
         });
     }
 
-    private static Map<Identifier,Method> testMethods(){
-        Map<Identifier,Method> methods = new LinkedHashMap<>();
+    private static Map<ResourceLocation,Method> testMethods(){
+        Map<ResourceLocation,Method> methods = new LinkedHashMap<>();
         for(Class<?> testClass : TEST_CLASSES){
             Arrays.stream(testClass.getDeclaredMethods())
                 .filter(method -> method.isAnnotationPresent(GameTest.class))
                 .sorted(Comparator.comparing(Method::getName))
                 .forEach(method -> {
                     String name = (testClass.getSimpleName() + "_" + method.getName()).replaceAll("([a-z])([A-Z])", "$1_$2").toLowerCase(Locale.ROOT);
-                    methods.put(Identifier.fromNamespaceAndPath(NAMESPACE, name), method);
+                    methods.put(ResourceLocation.fromNamespaceAndPath(NAMESPACE, name), method);
                 });
         }
         return methods;

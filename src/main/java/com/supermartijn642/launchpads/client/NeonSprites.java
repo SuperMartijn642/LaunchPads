@@ -15,14 +15,13 @@ import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.atlas.SpriteSource;
 import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
 import net.minecraft.client.resources.metadata.animation.FrameSize;
-import net.minecraft.client.resources.metadata.texture.TextureMetadataSection;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceMetadata;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.DyeColor;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.InputStream;
 import java.util.List;
@@ -39,9 +38,9 @@ import java.util.Optional;
  * off and flash shades follow the dye too. Frames smaller than {@code size} are centred in a frame of that size (the 14x14
  * plates and 8x8 chevrons, so their mipmaps stay clean). Animations are kept.
  */
-public record NeonSprites(List<Identifier> textures, String output, int size, List<Integer> neon, List<Integer> keep) implements SpriteSource {
+public record NeonSprites(List<ResourceLocation> textures, String output, int size, List<Integer> neon, List<Integer> keep) implements SpriteSource {
 
-    public static final Identifier TYPE = LaunchPads.identifier("neon_dyes");
+    public static final ResourceLocation TYPE = LaunchPads.identifier("neon_dyes");
 
     private static final Codec<Integer> HEX_COLOR = Codec.STRING.comapFlatMap(
         string -> {
@@ -56,7 +55,7 @@ public record NeonSprites(List<Identifier> textures, String output, int size, Li
         color -> String.format(Locale.ROOT, "%06x", color)
     );
     public static final MapCodec<NeonSprites> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-        Identifier.CODEC.listOf().fieldOf("textures").forGetter(NeonSprites::textures),
+        ResourceLocation.CODEC.listOf().fieldOf("textures").forGetter(NeonSprites::textures),
         Codec.STRING.fieldOf("output").forGetter(NeonSprites::output),
         Codec.intRange(1, 256).optionalFieldOf("size", 1).forGetter(NeonSprites::size),
         HEX_COLOR.listOf().fieldOf("neon").forGetter(NeonSprites::neon),
@@ -68,7 +67,7 @@ public record NeonSprites(List<Identifier> textures, String output, int size, Li
      * @param name the texture's file name, e.g. {@code lp_side}
      * @param neon whether to get only the neon pixels
      */
-    public static Identifier sprite(String name, DyeColor color, boolean neon){
+    public static ResourceLocation sprite(String name, DyeColor color, boolean neon){
         return LaunchPads.identifier("block/pad/" + color.getName() + "/" + name + (neon ? "_neon" : ""));
     }
 
@@ -77,8 +76,8 @@ public record NeonSprites(List<Identifier> textures, String output, int size, Li
         Recolor[] recolors = new Recolor[DyeColor.values().length];
         for(DyeColor color : DyeColor.values())
             recolors[color.ordinal()] = new Recolor(this.neon, this.keep, NeonColor.of(color));
-        for(Identifier texture : this.textures){
-            Identifier file = TEXTURE_ID_CONVERTER.idToFile(texture);
+        for(ResourceLocation texture : this.textures){
+            ResourceLocation file = TEXTURE_ID_CONVERTER.idToFile(texture);
             Optional<Resource> resource = resourceManager.getResource(file);
             if(resource.isEmpty()){
                 LaunchPads.LOGGER.warn("Missing pad texture: {}", file);
@@ -88,20 +87,18 @@ public record NeonSprites(List<Identifier> textures, String output, int size, Li
             for(DyeColor color : DyeColor.values()){
                 Recolor recolor = recolors[color.ordinal()];
                 for(boolean neonOnly : new boolean[]{false, true}){
-                    Identifier id = Identifier.fromNamespaceAndPath(texture.getNamespace(), this.output + "/" + color.getName() + "/" + name + (neonOnly ? "_neon" : ""));
-                    output.add(id, (DiscardableLoader)loader -> this.load(id, resource.get(), recolor, neonOnly));
+                    ResourceLocation id = ResourceLocation.fromNamespaceAndPath(texture.getNamespace(), this.output + "/" + color.getName() + "/" + name + (neonOnly ? "_neon" : ""));
+                    output.add(id, (SpriteSupplier)loader -> this.load(id, resource.get(), recolor, neonOnly));
                 }
             }
         }
     }
 
-    private @Nullable SpriteContents load(Identifier id, Resource resource, Recolor recolor, boolean neonOnly){
+    private @Nullable SpriteContents load(ResourceLocation id, Resource resource, Recolor recolor, boolean neonOnly){
         Optional<AnimationMetadataSection> animation;
-        Optional<TextureMetadataSection> textureInfo;
         try{
             ResourceMetadata metadata = resource.metadata();
             animation = metadata.getSection(AnimationMetadataSection.TYPE);
-            textureInfo = metadata.getSection(TextureMetadataSection.TYPE);
         }catch(Exception e){
             LaunchPads.LOGGER.error("Unable to read the metadata of pad texture {}", id, e);
             return null;
@@ -139,7 +136,7 @@ public record NeonSprites(List<Identifier> textures, String output, int size, Li
 
             FrameSize padded = new FrameSize(width, height);
             Optional<AnimationMetadataSection> paddedAnimation = animation.map(a -> new AnimationMetadataSection(a.frames(), Optional.of(width), Optional.of(height), a.defaultFrameTime(), a.interpolatedFrames()));
-            return new SpriteContents(id, padded, image, paddedAnimation, List.of(), textureInfo);
+            return new SpriteContents(id, padded, image, paddedAnimation, List.of());
         }
     }
 

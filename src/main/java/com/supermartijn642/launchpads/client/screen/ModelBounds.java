@@ -5,14 +5,15 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.MovingBlockRenderState;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.BlockStateModel;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.entity.state.HitboxesRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
@@ -22,8 +23,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Measures how large an entity is drawn, by collecting its models instead of drawing them. Hitboxes don't work for fitting
@@ -69,11 +73,17 @@ final class ModelBounds implements SubmitNodeCollector {
     }
 
     private void measure(ModelPart part, PoseStack poseStack){
-        part.getExtentsForGui(poseStack, point -> {
+        Set<Vector3f> points = new HashSet<>();
+        part.getExtentsForGui(poseStack, points);
+        points.forEach(point -> {
             this.minY = Math.min(this.minY, point.y());
             this.maxY = Math.max(this.maxY, point.y());
             this.radius = Math.max(this.radius, (float)Math.sqrt(point.x() * point.x() + point.z() * point.z()));
         });
+    }
+
+    @Override
+    public void submitHitbox(PoseStack poseStack, EntityRenderState renderState, HitboxesRenderState hitboxes){
     }
 
     @Override

@@ -18,7 +18,7 @@ import com.supermartijn642.launchpads.packets.*;
 import com.supermartijn642.launchpads.pad.KnownPlayers;
 import com.supermartijn642.launchpads.pad.PadType;
 import com.supermartijn642.launchpads.recipe.PadUpgradeRecipe;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
@@ -34,8 +34,8 @@ public class LaunchPads {
 
     public static final String MODID = "launchpads";
 
-    public static Identifier identifier(String path){
-        return Identifier.fromNamespaceAndPath(MODID, path);
+    public static ResourceLocation identifier(String path){
+        return ResourceLocation.fromNamespaceAndPath(MODID, path);
     }
 
     public static final Logger LOGGER = CommonUtils.getLogger(MODID);

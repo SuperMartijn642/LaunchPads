@@ -14,8 +14,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
@@ -23,13 +22,13 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.client.resources.model.MaterialSet;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Draws a pad's moving parts: the launch plate, the chevron insert on it and the telescopic piston under it. The base is the block
@@ -42,8 +41,8 @@ import org.jspecify.annotations.Nullable;
  */
 public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEntity,LaunchPadRenderer.State> {
 
-    private static final RenderType CUTOUT = RenderTypes.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS);
-    private static final RenderType TRANSLUCENT = RenderTypes.entityTranslucent(TextureAtlas.LOCATION_BLOCKS);
+    private static final RenderType CUTOUT = RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS);
+    private static final RenderType TRANSLUCENT = RenderType.entityTranslucent(TextureAtlas.LOCATION_BLOCKS);
 
     /**
      * The launch: the plate rises, holds, settles back with a small overshoot, and the neon flash fades, all in ticks
@@ -156,7 +155,7 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
     }
 
     private TextureAtlasSprite sprite(String name){
-        return this.sprites.get(new Material(TextureAtlas.LOCATION_BLOCKS, Identifier.fromNamespaceAndPath(LaunchPads.MODID, "block/" + name)));
+        return this.sprites.get(new Material(TextureAtlas.LOCATION_BLOCKS, ResourceLocation.fromNamespaceAndPath(LaunchPads.MODID, "block/" + name)));
     }
 
     private TextureAtlasSprite sprite(String name, DyeColor color, boolean neon){

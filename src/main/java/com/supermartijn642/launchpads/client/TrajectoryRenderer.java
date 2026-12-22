@@ -5,11 +5,11 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.supermartijn642.launchpads.LaunchPads;
 import com.supermartijn642.launchpads.flight.Trajectory;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -27,12 +27,12 @@ import java.util.Map;
  */
 public final class TrajectoryRenderer {
 
-    public static final Identifier DASH = LaunchPads.identifier("textures/trajectory/dash.png");
-    public static final Identifier DASH_GLOW = LaunchPads.identifier("textures/trajectory/dash_glow.png");
-    public static final Identifier MARKER = LaunchPads.identifier("textures/trajectory/marker.png");
-    public static final Identifier MARKER_GLOW = LaunchPads.identifier("textures/trajectory/marker_glow.png");
-    public static final Identifier CHEVRON = LaunchPads.identifier("textures/trajectory/chevron.png");
-    public static final Identifier CROSS = LaunchPads.identifier("textures/trajectory/cross.png");
+    public static final ResourceLocation DASH = LaunchPads.identifier("textures/trajectory/dash.png");
+    public static final ResourceLocation DASH_GLOW = LaunchPads.identifier("textures/trajectory/dash_glow.png");
+    public static final ResourceLocation MARKER = LaunchPads.identifier("textures/trajectory/marker.png");
+    public static final ResourceLocation MARKER_GLOW = LaunchPads.identifier("textures/trajectory/marker_glow.png");
+    public static final ResourceLocation CHEVRON = LaunchPads.identifier("textures/trajectory/chevron.png");
+    public static final ResourceLocation CROSS = LaunchPads.identifier("textures/trajectory/cross.png");
 
     private static final float CORE_WIDTH = 0.14f, GLOW_WIDTH = 0.5f, HIDDEN_WIDTH = 0.08f;
     private static final float HIDDEN_ALPHA = 0.35f;
@@ -87,7 +87,7 @@ public final class TrajectoryRenderer {
             return this.time;
         }
 
-        private void add(Identifier texture, boolean hidden, Quad quad){
+        private void add(ResourceLocation texture, boolean hidden, Quad quad){
             this.quads.computeIfAbsent(new Layer(texture, hidden), key -> new ArrayList<>()).add(quad);
         }
 
@@ -197,7 +197,7 @@ public final class TrajectoryRenderer {
             // Geometry with the same order is drawn in no fixed order per texture, so the order keeps the glow behind the dashes and markers
             this.quads.forEach((layer, quads) -> collector.order(layer.order()).submitCustomGeometry(
                 poseStack,
-                layer.hidden ? RenderTypes.textSeeThrough(layer.texture) : RenderTypes.eyes(layer.texture),
+                layer.hidden ? RenderType.textSeeThrough(layer.texture) : RenderType.eyes(layer.texture),
                 (pose, buffer) -> {
                     for(Quad quad : quads)
                         quad.emit(pose, buffer);
@@ -327,7 +327,7 @@ public final class TrajectoryRenderer {
         );
     }
 
-    private record Layer(Identifier texture, boolean hidden) {
+    private record Layer(ResourceLocation texture, boolean hidden) {
 
         /**
          * The glow is drawn first, then the parts behind blocks, then the dashes and markers themselves.

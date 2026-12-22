@@ -7,7 +7,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -24,7 +24,7 @@ public record ItemFilter(boolean deny, boolean matchComponents, boolean matchTag
 
     public static final int SLOTS = 9;
     public static final ItemFilter EMPTY = new ItemFilter(false, false, false, Collections.nCopies(SLOTS, Optional.empty()));
-    private static final Identifier HIDDEN_TAG = Identifier.fromNamespaceAndPath("c", "hidden_from_recipe_viewers");
+    private static final ResourceLocation HIDDEN_TAG = ResourceLocation.fromNamespaceAndPath("c", "hidden_from_recipe_viewers");
 
     private record Slot(int index, ItemStackTemplate item) {
         private static final Codec<Slot> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -109,7 +109,7 @@ public record ItemFilter(boolean deny, boolean matchComponents, boolean matchTag
     }
 
     private static boolean isMatchingTag(TagKey<Item> tag){
-        Identifier id = tag.location();
+        ResourceLocation id = tag.location();
         if(id.getNamespace().equals("c"))
             return !id.equals(HIDDEN_TAG);
         if(id.getNamespace().equals("minecraft"))

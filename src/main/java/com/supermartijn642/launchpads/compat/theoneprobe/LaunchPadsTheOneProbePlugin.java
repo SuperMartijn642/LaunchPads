@@ -4,7 +4,7 @@ import com.supermartijn642.launchpads.LaunchPads;
 import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
 import com.supermartijn642.launchpads.compat.PadInfoLines;
 import mcjty.theoneprobe.api.*;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -33,7 +33,7 @@ public class LaunchPadsTheOneProbePlugin {
         }
 
         @Override
-        public Identifier getID(){
+        public ResourceLocation getID(){
             return LaunchPads.identifier("launch_pad");
         }
 

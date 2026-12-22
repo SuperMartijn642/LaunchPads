@@ -7,9 +7,9 @@ import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.gui.render.state.GuiElementRenderState;
 import net.minecraft.client.renderer.RenderPipelines;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fc;
-import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
 
@@ -315,14 +315,15 @@ public final class NeonShape implements GuiElementRenderState {
         public void submit(GuiGraphicsHelper graphics, Matrix3x2fc pose, @Nullable ScreenRectangle scissorArea){
             if(this.vertices == 0)
                 return;
-            ScreenRectangle screenScissor = scissorArea == null ? null : scissorArea.transformMaxBounds(pose);
+            Matrix3x2f matrix = new Matrix3x2f(pose);
+            ScreenRectangle screenScissor = scissorArea == null ? null : scissorArea.transformMaxBounds(matrix);
             int x = (int)Math.floor(this.minX), y = (int)Math.floor(this.minY);
-            ScreenRectangle bounds = new ScreenRectangle(x, y, (int)Math.ceil(this.maxX) - x + 1, (int)Math.ceil(this.maxY) - y + 1).transformMaxBounds(pose);
+            ScreenRectangle bounds = new ScreenRectangle(x, y, (int)Math.ceil(this.maxX) - x + 1, (int)Math.ceil(this.maxY) - y + 1).transformMaxBounds(matrix);
             if(screenScissor != null)
                 bounds = screenScissor.intersection(bounds);
             if(bounds == null)
                 return;
-            graphics.submitGuiElement(new NeonShape(new Matrix3x2f(pose), Arrays.copyOf(this.positions, this.vertices * 2), Arrays.copyOf(this.colors, this.vertices), this.vertices, screenScissor, bounds));
+            graphics.submitGuiElement(new NeonShape(matrix, Arrays.copyOf(this.positions, this.vertices * 2), Arrays.copyOf(this.colors, this.vertices), this.vertices, screenScissor, bounds));
         }
     }
 }

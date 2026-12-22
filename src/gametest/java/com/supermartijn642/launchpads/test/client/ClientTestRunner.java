@@ -4,7 +4,6 @@ import net.minecraft.client.CloudStatus;
 import net.minecraft.client.InactivityFpsLimit;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
-import net.minecraft.client.TextureFilteringMethod;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.sounds.SoundSource;
@@ -98,8 +97,6 @@ public final class ClientTestRunner {
         options.onboardAccessibility = false;
         options.pauseOnLostFocus = false;
         options.cloudStatus().set(CloudStatus.OFF);
-        options.textureFiltering().set(TextureFilteringMethod.NONE);
-        options.chunkSectionFadeInTime().set(0D);
         options.renderDistance().set(5);
         options.inactivityFpsLimit().set(InactivityFpsLimit.MINIMIZED);
         options.getSoundSourceOptionInstance(SoundSource.MUSIC).set(0D);

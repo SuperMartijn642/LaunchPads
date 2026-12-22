@@ -11,6 +11,7 @@ import com.supermartijn642.launchpads.pad.TargetCheck;
 import com.supermartijn642.launchpads.pad.TargetMode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
@@ -220,7 +221,7 @@ public class LaunchPadsGameTests {
         scheduler.after(5, () -> this.launchSequence(helper, scheduler, pad, List.of(Items.DIRT, Items.STONE), List.of(1, 0), targets -> {
             Entity gold = this.dropItem(helper, Items.GOLD_INGOT, PAD);
             scheduler.after(40, () -> {
-                helper.assertTrue(!Flights.isFlying(gold) && gold.getBlockX() == helper.absolutePos(PAD).getX(), "An item no filter takes was launched");
+                helper.assertTrue(!Flights.isFlying(gold) && gold.getBlockX() == helper.absolutePos(PAD).getX(), Component.literal("An item no filter takes was launched"));
                 helper.succeed();
             });
         }));
@@ -244,7 +245,7 @@ public class LaunchPadsGameTests {
         }
         pad.onSignal(steps[index][0]);
         scheduler.after(2, () -> {
-            helper.assertValueEqual(pad.getData().activeTarget(), steps[index][1], "active target at signal " + steps[index][0]);
+            helper.assertValueEqual(pad.getData().activeTarget(), steps[index][1], Component.literal("active target at signal " + steps[index][0]));
             this.signalSteps(helper, scheduler, pad, steps, index + 1);
         });
     }
@@ -259,12 +260,12 @@ public class LaunchPadsGameTests {
         helper.setBlock(targetPos(1), Blocks.AIR);
         scheduler.after(45, () -> pad.onSignal(15));
         scheduler.after(47, () -> {
-            helper.assertValueEqual(pad.getData().activeTarget(), 2, "active target after the first pulse");
+            helper.assertValueEqual(pad.getData().activeTarget(), 2, Component.literal("active target after the first pulse"));
             pad.onSignal(0);
         });
         scheduler.after(49, () -> pad.onSignal(15));
         scheduler.after(51, () -> {
-            helper.assertValueEqual(pad.getData().activeTarget(), 0, "active target after the second pulse");
+            helper.assertValueEqual(pad.getData().activeTarget(), 0, Component.literal("active target after the second pulse"));
             helper.succeed();
         });
     }
@@ -278,10 +279,10 @@ public class LaunchPadsGameTests {
         LaunchPadBlockEntity pad = this.modesPad(helper, TargetMode.MANUAL, 2);
         helper.setBlock(targetPos(0), Blocks.AIR);
         scheduler.after(45, () -> {
-            helper.assertTrue(!pad.isReady(), "The pad is ready with an unusable active target");
+            helper.assertTrue(!pad.isReady(), Component.literal("The pad is ready with an unusable active target"));
             Entity item = this.dropItem(helper, Items.STONE, PAD);
             scheduler.after(20, () -> {
-                helper.assertTrue(!Flights.isFlying(item) && item.getBlockX() == helper.absolutePos(PAD).getX(), "The pad launched to an unusable target");
+                helper.assertTrue(!Flights.isFlying(item) && item.getBlockX() == helper.absolutePos(PAD).getX(), Component.literal("The pad launched to an unusable target"));
                 helper.succeed();
             });
         });
