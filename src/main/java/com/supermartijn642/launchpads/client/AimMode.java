@@ -317,7 +317,7 @@ public final class AimMode {
         }
         if(player.position().distanceTo(Vec3.atCenterOf(pad)) > entity.aimRange()){
             cancel();
-            player.sendOverlayMessage(Component.translatable("launchpads.aim.stopped.distance"));
+            player.displayClientMessage(Component.translatable("launchpads.aim.stopped.distance"), true);
             return;
         }
 
@@ -332,7 +332,7 @@ public final class AimMode {
         lastPitch = player.getXRot();
         if(idleTicks >= IDLE_TIMEOUT){
             cancel();
-            player.sendOverlayMessage(Component.translatable("launchpads.aim.stopped.idle"));
+            player.displayClientMessage(Component.translatable("launchpads.aim.stopped.idle"), true);
             return;
         }
 

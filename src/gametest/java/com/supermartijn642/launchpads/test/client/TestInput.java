@@ -61,7 +61,7 @@ public class TestInput {
     public void resizeWindow(int width, int height){
         this.context.runOnClient(client -> {
             ((TestWindow)(Object)client.getWindow()).launchpadsTest$resize(width, height);
-            client.resizeGui();
+            client.resizeDisplay();
         });
     }
 

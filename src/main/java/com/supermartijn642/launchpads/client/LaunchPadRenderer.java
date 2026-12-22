@@ -16,15 +16,15 @@ import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.sprite.SpriteGetter;
-import net.minecraft.client.resources.model.sprite.SpriteId;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.resources.model.Material;
+import net.minecraft.client.resources.model.MaterialSet;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
-import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
@@ -42,7 +42,7 @@ import org.jspecify.annotations.Nullable;
  */
 public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEntity,LaunchPadRenderer.State> {
 
-    private static final RenderType CUTOUT = RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS);
+    private static final RenderType CUTOUT = RenderTypes.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS);
     private static final RenderType TRANSLUCENT = RenderTypes.entityTranslucent(TextureAtlas.LOCATION_BLOCKS);
 
     /**
@@ -99,10 +99,10 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
         return x * x * (3 - 2 * x);
     }
 
-    private final SpriteGetter sprites;
+    private final MaterialSet sprites;
 
     public LaunchPadRenderer(BlockEntityRendererProvider.Context context){
-        this.sprites = context.sprites();
+        this.sprites = context.materials();
     }
 
     @Override
@@ -156,11 +156,11 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
     }
 
     private TextureAtlasSprite sprite(String name){
-        return this.sprites.get(new SpriteId(TextureAtlas.LOCATION_BLOCKS, Identifier.fromNamespaceAndPath(LaunchPads.MODID, "block/" + name)));
+        return this.sprites.get(new Material(TextureAtlas.LOCATION_BLOCKS, Identifier.fromNamespaceAndPath(LaunchPads.MODID, "block/" + name)));
     }
 
     private TextureAtlasSprite sprite(String name, DyeColor color, boolean neon){
-        return this.sprites.get(new SpriteId(TextureAtlas.LOCATION_BLOCKS, NeonSprites.sprite(name, color, neon)));
+        return this.sprites.get(new Material(TextureAtlas.LOCATION_BLOCKS, NeonSprites.sprite(name, color, neon)));
     }
 
     @Override
@@ -210,7 +210,7 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
             int color = ARGB.white(state.flash);
             TextureAtlasSprite flash = state.plateFlash;
             output.submitCustomGeometry(poseStack, TRANSLUCENT, (pose, buffer) ->
-                up(pose, buffer, flash, -w, PLATE_THICKNESS + 0.01f, -w, w, w, 1, 1, 15, 15, LightCoordsUtil.FULL_BRIGHT, color)
+                up(pose, buffer, flash, -w, PLATE_THICKNESS + 0.01f, -w, w, w, 1, 1, 15, 15, LightTexture.FULL_BRIGHT, color)
             );
         }
         poseStack.popPose();
@@ -264,7 +264,7 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
      */
     private static void submitTwice(PoseStack poseStack, SubmitNodeCollector output, TextureAtlasSprite sprite, TextureAtlasSprite neon, int light, Part part){
         output.submitCustomGeometry(poseStack, CUTOUT, (pose, buffer) -> part.draw(pose, buffer, sprite, light));
-        output.submitCustomGeometry(poseStack, CUTOUT, (pose, buffer) -> part.draw(pose, buffer, neon, LightCoordsUtil.FULL_BRIGHT));
+        output.submitCustomGeometry(poseStack, CUTOUT, (pose, buffer) -> part.draw(pose, buffer, neon, LightTexture.FULL_BRIGHT));
     }
 
     @FunctionalInterface

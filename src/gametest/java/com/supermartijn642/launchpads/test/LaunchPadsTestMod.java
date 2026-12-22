@@ -2,6 +2,7 @@ package com.supermartijn642.launchpads.test;
 
 import com.google.gson.JsonObject;
 import com.supermartijn642.core.CommonUtils;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.StructureUtils;
@@ -48,8 +49,11 @@ public class LaunchPadsTestMod {
     public LaunchPadsTestMod(FMLJavaModLoadingContext context){
         // Structures saved as snbt are only read from this folder
         String structures = System.getProperty("launchpads.testStructures");
-        if(structures != null)
-            StructureUtils.testStructuresSourceDir = Path.of(structures);
+        if(structures != null){
+            StructureUtils.testStructuresDir = Path.of(structures, "data", NAMESPACE, "structure");
+            // And only when the game is running in an ide, which Forge never says it is
+            SharedConstants.IS_RUNNING_IN_IDE = true;
+        }
 
         // Forge has no event to register game tests, so they're added with a data pack
         Path dataPack = FMLPaths.GAMEDIR.get().resolve("launchpads-test-datapack");
@@ -107,7 +111,6 @@ public class LaunchPadsTestMod {
                 json.addProperty("environment", NAMESPACE + ":default");
                 json.addProperty("structure", test.structure());
                 json.addProperty("max_ticks", test.maxTicks());
-                json.addProperty("padding", 1);
                 Files.writeString(data.resolve("test_instance/" + entry.getKey().getPath() + ".json"), json.toString());
             }
         }catch(IOException e){

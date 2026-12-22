@@ -15,6 +15,7 @@
   "client": [
     "client.KeyboardHandlerMixin",
     "client.KeyboardInputMixin",
+    "client.LevelRendererMixin",
     "client.MinecraftMixin",
     "client.MouseHandlerMixin"
   ],

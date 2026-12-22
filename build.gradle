@@ -34,7 +34,7 @@ minecraft {
             args "--gameDir", ".", "--launchTarget", "forge_userdev_client", "--version", "MOD_DEV",
                     "--assetIndex", "{asset_index}", "--assetsDir", "{assets_root}"
             args "--username", "Player0", "--mixin.config", "launchpads-test.mixins.json"
-            jvmArgs "-Djava.net.preferIPv6Addresses=system", "-XX:+UseCompactObjectHeaders"
+            jvmArgs "-Djava.net.preferIPv6Addresses=system"
             environment "MCP_MAPPINGS", "{mcp_mappings}"
             client.set(true)
             workingDir.set(file("build/run/clientGameTest"))
@@ -67,7 +67,7 @@ dependencies {
     // The One Probe
     modCompileOnly "curse.maven:the-one-probe-245211:${the_one_probe_file}"
     // Just Enough Items
-    compileOnly "mezz.jei:jei-26.1.2-common-api:${just_enough_items_version}"
+    compileOnly "mezz.jei:jei-1.21.11-common-api:${just_enough_items_version}"
 //    runtimeOnly "curse.maven:jei-238222:${just_enough_items_file}"
 
     // Jetbrains annotations

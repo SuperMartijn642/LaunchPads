@@ -1,6 +1,8 @@
 package com.supermartijn642.launchpads.test.client;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -99,8 +101,9 @@ public class ClientGameTestContext {
     public Path takeScreenshot(String name){
         String fileName = String.format(Locale.ROOT, "%04d_%s.png", this.screenshots++, name);
         CompletableFuture<Path> saved = this.computeOnClient(client -> {
-            client.gameRenderer.update(DeltaTracker.ONE, true);
-            client.gameRenderer.extract(DeltaTracker.ONE, true);
+            // Cleared like the client clears it before each frame
+            RenderTarget target = client.getMainRenderTarget();
+            RenderSystem.getDevice().createCommandEncoder().clearColorAndDepthTextures(target.getColorTexture(), 0, target.getDepthTexture(), 1.0);
             client.gameRenderer.render(DeltaTracker.ONE, true);
             CompletableFuture<Path> future = new CompletableFuture<>();
             Path file = client.gameDirectory.toPath().resolve("screenshots").resolve(fileName);

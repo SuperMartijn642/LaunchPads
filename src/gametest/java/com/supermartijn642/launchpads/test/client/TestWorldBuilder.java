@@ -30,17 +30,12 @@ import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.dimension.LevelStem;
-import net.minecraft.world.level.gamerules.GameRuleMap;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.WorldDimensions;
-import net.minecraft.world.level.levelgen.WorldGenSettings;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
-import net.minecraft.world.level.storage.LevelDataAndDimensions;
-import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.PrimaryLevelData;
-import net.minecraft.world.level.storage.SavedDataStorage;
 
 import java.io.File;
 import java.io.IOException;
@@ -49,7 +44,6 @@ import java.io.Writer;
 import java.net.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Optional;
 import java.util.Properties;
 
 /**
@@ -150,11 +144,10 @@ public class TestWorldBuilder {
         Services services = Services.create(new YggdrasilAuthenticationService(Proxy.NO_PROXY), new File(universe.toString()));
         PackRepository packRepository = ServerPacksSource.createPackRepository(access);
         WorldStem worldStem = loadNewWorld(settings.getProperties(), packRepository);
-        access.saveDataTag(worldStem.worldDataAndGenSettings().data());
-        saveGameRules(access, worldStem);
+        access.saveDataTag(worldStem.registries().compositeAccess(), worldStem.worldData());
 
         return MinecraftServer.spin(thread -> new DedicatedServer(
-            thread, access, packRepository, worldStem, Optional.empty(), settings, DataFixers.getDataFixer(), services
+            thread, access, packRepository, worldStem, settings, DataFixers.getDataFixer(), services
         ));
     }
 
@@ -168,37 +161,29 @@ public class TestWorldBuilder {
             config,
             context -> {
                 Registry<LevelStem> datapackDimensions = context.datapackDimensions().lookupOrThrow(Registries.LEVEL_STEM);
+                GameRules gameRules = new GameRules(context.dataConfiguration().enabledFeatures());
+                gameRules.set(GameRules.ADVANCE_TIME, false, null);
+                gameRules.set(GameRules.ADVANCE_WEATHER, false, null);
+                gameRules.set(GameRules.SPAWN_MOBS, false, null);
+                gameRules.set(GameRules.RESPAWN_RADIUS, 0, null);
                 LevelSettings levelSettings = new LevelSettings(
                     properties.levelName,
                     properties.gameMode.get(),
-                    new LevelSettings.DifficultySettings(properties.difficulty.get(), properties.hardcore, false),
+                    properties.hardcore,
+                    properties.difficulty.get(),
                     false,
+                    gameRules,
                     context.dataConfiguration()
                 );
                 WorldDimensions dimensions = properties.createDimensions(context.datapackWorldgen());
                 WorldDimensions.Complete complete = dimensions.bake(datapackDimensions);
                 Lifecycle lifecycle = complete.lifecycle().add(context.datapackWorldgen().allRegistriesLifecycle());
-                PrimaryLevelData levelData = new PrimaryLevelData(levelSettings, complete.specialWorldProperty(), lifecycle);
-                return new WorldLoader.DataLoadOutput<>(
-                    new LevelDataAndDimensions.WorldDataAndGenSettings(levelData, new WorldGenSettings(properties.worldOptions, dimensions)),
-                    complete.dimensionsRegistryAccess()
-                );
+                PrimaryLevelData levelData = new PrimaryLevelData(levelSettings, properties.worldOptions, complete.specialWorldProperty(), lifecycle);
+                return new WorldLoader.DataLoadOutput<>(levelData, complete.dimensionsRegistryAccess());
             },
             WorldStem::new,
             Util.backgroundExecutor(),
             executor
         )).get();
-    }
-
-    private static void saveGameRules(LevelStorageSource.LevelStorageAccess access, WorldStem worldStem){
-        GameRuleMap rules = GameRuleMap.of();
-        rules.set(GameRules.ADVANCE_TIME, false);
-        rules.set(GameRules.ADVANCE_WEATHER, false);
-        rules.set(GameRules.SPAWN_MOBS, false);
-        rules.set(GameRules.RESPAWN_RADIUS, 0);
-        try(SavedDataStorage storage = new SavedDataStorage(access.getLevelPath(LevelResource.DATA), DataFixers.getDataFixer(), worldStem.registries().compositeAccess())){
-            storage.set(GameRuleMap.TYPE, rules);
-            storage.saveAndJoin();
-        }
     }
 }
