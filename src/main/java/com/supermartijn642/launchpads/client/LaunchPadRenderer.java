@@ -173,7 +173,7 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
         // The underside of the plate, which is also where every sleeve ends at rest
         poseStack.translate(0.5, (state.top - PLATE_SUNK) / 16, 0.5);
         // From here on -z points at the target
-        poseStack.rotate(Axis.YP.rotationDegrees(-state.yaw));
+        poseStack.mulPose(Axis.YP.rotationDegrees(-state.yaw));
 
         // The sleeves come out one after the other, each from inside the one below it
         if(lift > 0){
@@ -182,7 +182,7 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
                 float out = Mth.clamp(SLEEVE_HALF_WIDTHS.length * lift - i, 0, 1);
                 if(out <= 0)
                     break;
-                poseStack.rotate(Axis.XP.rotationDegrees(-SLEEVE_LEANS[i] * out));
+                poseStack.mulPose(Axis.XP.rotationDegrees(-SLEEVE_LEANS[i] * out));
                 poseStack.translate(0, out * PLATE_RISE / SLEEVE_HALF_WIDTHS.length / 16, 0);
                 this.submitSleeve(state, poseStack, output, i + 1, SLEEVE_HALF_WIDTHS[i]);
                 sleeveLean += SLEEVE_LEANS[i] * out;
@@ -191,9 +191,9 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
 
         // The plate lies on the last sleeve and tilts further, but doesn't turn with the chevrons
         poseStack.translate(0, PLATE_RISE * (extension - lift) / 16, 0);
-        poseStack.rotate(Axis.XP.rotationDegrees(-(PLATE_TILT * lift - sleeveLean)));
+        poseStack.mulPose(Axis.XP.rotationDegrees(-(PLATE_TILT * lift - sleeveLean)));
         poseStack.pushPose();
-        poseStack.rotate(Axis.YP.rotationDegrees(state.yaw));
+        poseStack.mulPose(Axis.YP.rotationDegrees(state.yaw));
         float w = PLATE_HALF_WIDTH;
         // The countdown's pictures are 14 pixels high, the other plates have a border of 1 pixel
         float v0 = state.countdownStep < 0 ? 1 : 16f * state.countdownStep / COUNTDOWN_STEPS;

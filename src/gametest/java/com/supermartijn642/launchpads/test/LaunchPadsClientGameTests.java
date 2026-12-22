@@ -37,7 +37,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.sdl.SDLVideo;
+import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -337,7 +337,7 @@ public class LaunchPadsClientGameTests implements ClientGameTest {
 
         // The screens
         PowerMode defaultPower = PadData.defaultFor(PadType.LAUNCH_PAD).power();
-        context.runOnClient(client -> LOGGER.info("Client window hidden: {}", (SDLVideo.SDL_GetWindowFlags(client.getWindow().handle()) & 0x8) != 0));
+        context.runOnClient(client -> LOGGER.info("Client window hidden: {}", GLFW.glfwGetWindowAttrib(client.getWindow().handle(), GLFW.GLFW_VISIBLE) == GLFW.GLFW_FALSE));
         context.runOnClient(client -> client.options.guiScale().set(2));
         context.getInput().resizeWindow(640, 480);
         context.waitTicks(2);
@@ -426,12 +426,14 @@ public class LaunchPadsClientGameTests implements ClientGameTest {
         context.waitTicks(10);
 
         // The target that was set blinks and fades out, then the screen opens again
+        int setTick = context.computeOnClient(client -> client.player.tickCount);
         context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
         for(int i = 0; i < 5; i++){
             context.waitTicks(i == 0 ? 1 : 2);
             this.screenshot(context, "aim_set_" + i);
         }
-        if(context.computeOnClient(client -> client.gui.screen() != null))
+        // Screenshots take more ticks on a busy computer, the target takes 28 ticks to fade out
+        if(context.computeOnClient(client -> client.gui.screen() != null && client.player.tickCount - setTick < 28))
             throw new AssertionError("The screen opened before the target faded out");
         context.waitTicks(25);
         connection.waitForClientboundPackets();

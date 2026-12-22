@@ -50,14 +50,10 @@ neoForge {
             gameDirectory = file("build/run/clientGameTest")
             programArguments.addAll("--username", "Player0")
             systemProperty "launchpads.clientGameTest", "true"
-            // Prints a fatal startup error instead of opening a dialog for it
-            environment "CI", "true"
             // 'runClientGameTest' runs without a visible window or sound, '-PshowClient' shows it and '-PonlyScreens' skips the player landings
             if(!showClient){
                 systemProperty "launchpads.hideWindow", "true"
                 environment "ALSOFT_DRIVERS", "null"
-                // A window that shows up anyway doesn't take the focus
-                environment "SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0"
             }
             if(project.hasProperty("onlyScreens"))
                 systemProperty "launchpads.onlyScreens", "true"
@@ -76,7 +72,7 @@ dependencies {
     // The One Probe
     compileOnly "curse.maven:the-one-probe-245211:${the_one_probe_file}"
     // Just Enough Items
-    compileOnly "mezz.jei:jei-26.3-common-api:${just_enough_items_version}"
+    compileOnly "mezz.jei:jei-26.2-common-api:${just_enough_items_version}"
 //    runtimeOnly "curse.maven:jei-238222:${just_enough_items_file}"
 }
 

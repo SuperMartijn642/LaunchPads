@@ -7,16 +7,13 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Keeps the window of client game tests hidden, unless they're run with '-PshowClient', and lets the tests decide its size.
+ * Lets client game tests decide the size of the window.
  */
 @Mixin(Window.class)
 public class WindowMixin implements TestWindow {
-
-    private static final long SDL_WINDOW_HIDDEN = 0x8;
 
     @Shadow
     private int windowedWidth;
@@ -31,19 +28,10 @@ public class WindowMixin implements TestWindow {
     @Shadow
     private int framebufferHeight;
 
-    @ModifyArg(
-        method = "createWindow",
-        at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/device/GpuBackend;createWindow(Ljava/lang/String;IIJ)J"),
-        index = 3
-    )
-    private long hideWindow(long flags){
-        return Boolean.getBoolean("launchpads.hideWindow") ? flags | SDL_WINDOW_HIDDEN : flags;
-    }
-
     /**
      * The size and focus the system reports would undo those of the test.
      */
-    @Inject(method = {"onFocus", "onIconified", "onResize", "onFramebufferResize"}, at = @At("HEAD"), cancellable = true)
+    @Inject(method = {"onFocus", "onIconify", "onResize", "onFramebufferResize"}, at = @At("HEAD"), cancellable = true)
     private void ignoreSystemEvents(CallbackInfo ci){
         if(ClientTestRunner.isEnabled())
             ci.cancel();

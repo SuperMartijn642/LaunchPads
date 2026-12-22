@@ -102,7 +102,7 @@ public class ClientGameTestContext {
         CompletableFuture<Path> saved = this.computeOnClient(client -> {
             client.gameRenderer.update(DeltaTracker.ONE);
             client.gameRenderer.extract(DeltaTracker.ONE, true);
-            client.gameRenderer.render();
+            client.gameRenderer.render(DeltaTracker.ONE, true);
             RenderSystem.getDevice().createCommandEncoder().submit();
             CompletableFuture<Path> future = new CompletableFuture<>();
             Path file = client.gameDirectory.toPath().resolve("screenshots").resolve(fileName);

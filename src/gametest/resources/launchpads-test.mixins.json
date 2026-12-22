@@ -5,9 +5,10 @@
   "client": [
     "ConfigurationInitializationMixin",
     "DedicatedServerMixin",
-    "EarlyWindowHandoffMixin",
     "InputConstantsMixin",
+    "KeyboardHandlerAccessor",
     "MinecraftMixin",
+    "MouseHandlerAccessor",
     "WindowMixin"
   ],
   "injectors": {

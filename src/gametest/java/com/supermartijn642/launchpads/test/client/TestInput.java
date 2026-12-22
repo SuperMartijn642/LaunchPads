@@ -1,12 +1,13 @@
 package com.supermartijn642.launchpads.test.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.supermartijn642.launchpads.test.mixin.KeyboardHandlerAccessor;
+import com.supermartijn642.launchpads.test.mixin.MouseHandlerAccessor;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Options;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonInfo;
-import org.lwjgl.sdl.SDLKeyboard;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -33,7 +34,7 @@ public class TestInput {
     }
 
     public void pressKey(int keyCode){
-        InputConstants.Key key = InputConstants.Type.KEYBOARD.getOrCreate(keyCode);
+        InputConstants.Key key = InputConstants.Type.KEYSYM.getOrCreate(keyCode);
         this.hold(key);
         this.release(key);
         this.context.waitTick();
@@ -54,10 +55,7 @@ public class TestInput {
     }
 
     public void setCursorPos(double x, double y){
-        this.context.runOnClient(client -> {
-            MouseHandler mouse = client.mouseHandler;
-            mouse.onMove(client.getWindow().handle(), x, y, x - mouse.xpos(), y - mouse.ypos());
-        });
+        this.context.runOnClient(client -> ((MouseHandlerAccessor)client.mouseHandler).launchpadsTest$onMove(client.getWindow().handle(), x, y));
     }
 
     public void resizeWindow(int width, int height){
@@ -81,10 +79,10 @@ public class TestInput {
         this.context.runOnClient(client -> {
             long window = client.getWindow().handle();
             if(key.getType() == InputConstants.Type.MOUSE)
-                client.mouseHandler.onButton(window, new MouseButtonInfo(key.getValue(), 0), action);
+                ((MouseHandlerAccessor)client.mouseHandler).launchpadsTest$onButton(window, new MouseButtonInfo(key.getValue(), 0), action);
             else{
-                int keycode = SDLKeyboard.SDL_GetKeyFromScancode(key.getValue(), (short)0, false);
-                client.keyboardHandler.keyPress(window, action, new KeyEvent(key.getValue(), keycode, 0));
+                int scancode = GLFW.glfwGetKeyScancode(key.getValue());
+                ((KeyboardHandlerAccessor)client.keyboardHandler).launchpadsTest$keyPress(window, action, new KeyEvent(key.getValue(), scancode, 0));
             }
         });
     }

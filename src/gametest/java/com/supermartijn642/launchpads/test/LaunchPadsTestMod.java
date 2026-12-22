@@ -9,7 +9,6 @@ import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Rotation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -55,7 +54,7 @@ public class LaunchPadsTestMod {
         testMethods().forEach((name, method) -> {
             GameTest test = method.getAnnotation(GameTest.class);
             TestData<Holder<TestEnvironmentDefinition<?>>> data = new TestData<>(
-                environment, Level.OVERWORLD, Identifier.parse(test.structure()), test.maxTicks(), 0, true, Rotation.NONE, false, 1, 1, false, 1
+                environment, Identifier.parse(test.structure()), test.maxTicks(), 0, true, Rotation.NONE, false, 1, 1, false, 1
             );
             event.registerTest(name, new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, name), data));
         });
