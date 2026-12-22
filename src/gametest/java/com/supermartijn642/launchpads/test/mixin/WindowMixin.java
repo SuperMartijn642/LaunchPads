@@ -3,14 +3,16 @@ package com.supermartijn642.launchpads.test.mixin;
 import com.mojang.blaze3d.platform.Window;
 import com.supermartijn642.launchpads.test.client.ClientTestRunner;
 import com.supermartijn642.launchpads.test.client.TestWindow;
+import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Lets client game tests decide the size of the window.
+ * Lets client game tests decide the size of the window, and keeps it hidden, unless they're run with '-PshowClient'.
  */
 @Mixin(Window.class)
 public class WindowMixin implements TestWindow {
@@ -27,6 +29,16 @@ public class WindowMixin implements TestWindow {
     private int framebufferWidth;
     @Shadow
     private int framebufferHeight;
+
+    // The game never shows its window itself, it's visible from the start unless the hint says otherwise
+    @Inject(
+        method = "createGlfwWindow",
+        at = @At(value = "INVOKE", target = "Lorg/lwjgl/glfw/GLFW;glfwCreateWindow(IILjava/lang/CharSequence;JJ)J", remap = false)
+    )
+    private static void hideWindow(CallbackInfoReturnable<Long> callback){
+        if(Boolean.getBoolean("launchpads.hideWindow"))
+            GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_FALSE);
+    }
 
     /**
      * The size and focus the system reports would undo those of the test.

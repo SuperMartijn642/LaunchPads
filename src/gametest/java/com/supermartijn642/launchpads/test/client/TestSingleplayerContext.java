@@ -31,6 +31,6 @@ public class TestSingleplayerContext implements AutoCloseable {
         this.context.runOnClient(TestServerConnection::leaveWorld);
         this.context.waitFor(client -> this.server.server.isShutdown() && client.level == null, 1200);
         this.context.waitTicks(2);
-        this.context.runOnClient(client -> client.gui.setScreen(new TitleScreen()));
+        this.context.runOnClient(client -> client.setScreen(new TitleScreen()));
     }
 }

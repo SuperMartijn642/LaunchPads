@@ -1,7 +1,7 @@
 package com.supermartijn642.launchpads;
 
 import com.supermartijn642.core.registry.RegistrationHandler;
-import net.minecraft.advancements.triggers.PlayerTrigger;
+import net.minecraft.advancements.criterion.PlayerTrigger;
 
 /**
  * Advancement triggers.

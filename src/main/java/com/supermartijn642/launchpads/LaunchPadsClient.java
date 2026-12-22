@@ -42,7 +42,7 @@ public class LaunchPadsClient {
         });
         eventBus.addListener((Consumer<RegisterGuiLayersEvent>)e -> e.registerAbove(VanillaGuiLayers.CROSSHAIR, LaunchPads.identifier("aim_hud"), (graphics, deltaTracker) -> {
             // Hidden together with the crosshair
-            if(!Minecraft.getInstance().gui.hud.isHidden())
+            if(!Minecraft.getInstance().options.hideGui)
                 AimHud.render(graphics, deltaTracker);
         }));
         NeoForge.EVENT_BUS.addListener(LaunchPadsClient::renderTrajectories);

@@ -27,7 +27,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.chicken.Chicken;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -259,7 +259,7 @@ public class LaunchPadsClientGameTests implements ClientGameTest {
 
         // In the hand
         context.getInput().resizeWindow(1280, 720);
-        context.runOnClient(client -> client.gui.hud.getChat().clearMessages(false));
+        context.runOnClient(client -> client.gui.getChat().clearMessages(false));
         for(int slot : new int[]{6, 7, 8}){
             context.runOnClient(client -> client.player.getInventory().setSelectedSlot(slot));
             context.waitTicks(15);
@@ -313,7 +313,7 @@ public class LaunchPadsClientGameTests implements ClientGameTest {
             entity.setLaunchDelay(4);
             entity.setFilters(0, KindFilters.DEFAULT.withKind(EntityKind.ANIMALS, true));
             // It would sometimes walk off the pad during the countdown
-            Chicken spawned = EntityTypes.CHICKEN.spawn(connection.getServerLevel(), advanced.above(), EntitySpawnReason.COMMAND);
+            Chicken spawned = EntityType.CHICKEN.spawn(connection.getServerLevel(), advanced.above(), EntitySpawnReason.COMMAND);
             spawned.removeFreeWill();
             return spawned;
         });
@@ -433,18 +433,18 @@ public class LaunchPadsClientGameTests implements ClientGameTest {
             this.screenshot(context, "aim_set_" + i);
         }
         // Screenshots take more ticks on a busy computer, the target takes 28 ticks to fade out
-        if(context.computeOnClient(client -> client.gui.screen() != null && client.player.tickCount - setTick < 28))
+        if(context.computeOnClient(client -> client.screen != null && client.player.tickCount - setTick < 28))
             throw new AssertionError("The screen opened before the target faded out");
         context.waitTicks(25);
         connection.waitForClientboundPackets();
         context.waitTicks(5);
-        if(context.computeOnClient(client -> client.gui.screen() == null))
+        if(context.computeOnClient(client -> client.screen == null))
             throw new AssertionError("The screen didn't open again after setting a target");
         this.screenshot(context, "aim_reopened");
     }
 
     private void screenshot(ClientGameTestContext context, String name){
-        context.runOnClient(client -> client.gui.toastManager().clear());
+        context.runOnClient(client -> client.getToastManager().clear());
         context.waitTicks(2);
         context.takeScreenshot("launchpads_" + name);
     }
