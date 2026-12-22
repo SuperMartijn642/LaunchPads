@@ -84,7 +84,7 @@ public final class Flights {
         if(entity instanceof Projectile){
             Trajectory trajectory = Trajectory.create(entity.position(), target, apexY, Trajectory.gravityOf(entity));
             entity.setDeltaMovement(trajectory.launchVelocity());
-            entity.needsSync = true;
+            entity.hasImpulse = true;
             return true;
         }
 
@@ -204,7 +204,7 @@ public final class Flights {
                     flight.advance(entity.tickCount);
                 flight.updateDistance(entity.position());
                 if(entity instanceof ServerPlayer player)
-                    player.applyPostImpulseGraceTime(2);
+                    player.currentImpulseContextResetGraceTime = Math.max(player.currentImpulseContextResetGraceTime, 2);
             }
         }
     }

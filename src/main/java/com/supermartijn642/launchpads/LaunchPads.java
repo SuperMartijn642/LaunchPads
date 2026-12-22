@@ -19,7 +19,7 @@ import com.supermartijn642.launchpads.pad.PadType;
 import com.supermartijn642.launchpads.recipe.PadUpgradeRecipe;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
@@ -28,8 +28,8 @@ public class LaunchPads implements ModInitializer {
 
     public static final String MODID = "launchpads";
 
-    public static Identifier identifier(String path){
-        return Identifier.fromNamespaceAndPath(MODID, path);
+    public static ResourceLocation identifier(String path){
+        return ResourceLocation.fromNamespaceAndPath(MODID, path);
     }
 
     public static final Logger LOGGER = CommonUtils.getLogger(MODID);

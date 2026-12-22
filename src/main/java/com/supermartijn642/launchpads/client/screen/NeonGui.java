@@ -269,12 +269,22 @@ public final class NeonGui {
     // Panels
 
     /**
+     * A one pixel line around the area, drawn right away. The game's own {@code submitOutline} draws on top of everything.
+     */
+    public static void outline(GuiGraphics graphics, int x, int y, int width, int height, int color){
+        graphics.fill(x, y, x + width, y + 1, color);
+        graphics.fill(x, y + height - 1, x + width, y + height, color);
+        graphics.fill(x, y + 1, x + 1, y + height - 1, color);
+        graphics.fill(x + width - 1, y + 1, x + width, y + height - 1, color);
+    }
+
+    /**
      * The screen's frame: two coloured rings and a black one inside the given size, filled with the background.
      */
     public static void frame(GuiGraphics graphics, int x, int y, int width, int height, NeonColor color, boolean advanced){
-        graphics.renderOutline(x, y, width, height, advanced ? core(color) : dim(color));
-        graphics.renderOutline(x + 1, y + 1, width - 2, height - 2, advanced ? ADVANCED_TRIM : core(color));
-        graphics.renderOutline(x + 2, y + 2, width - 4, height - 4, 0xFF000000);
+        outline(graphics, x, y, width, height, advanced ? core(color) : dim(color));
+        outline(graphics, x + 1, y + 1, width - 2, height - 2, advanced ? ADVANCED_TRIM : core(color));
+        outline(graphics, x + 2, y + 2, width - 4, height - 4, 0xFF000000);
         graphics.fill(x + 3, y + 3, x + width - 3, y + height - 3, BACKGROUND);
     }
 
@@ -325,7 +335,7 @@ public final class NeonGui {
             graphics.fill(x, y, x + width, y + height, fade(core(color), hovered ? 0.22f : 0.13f));
         else if(hovered)
             graphics.fill(x, y, x + width, y + height, fade(core(color), 0.06f));
-        graphics.renderOutline(x, y, width, height, on ? hovered ? hot(color) : core(color) : hovered ? glow(color) : LINE);
+        outline(graphics, x, y, width, height, on ? hovered ? hot(color) : core(color) : hovered ? glow(color) : LINE);
     }
 
     /**
@@ -333,7 +343,7 @@ public final class NeonGui {
      */
     public static void primaryButton(GuiGraphics graphics, int x, int y, int width, int height, NeonColor color, boolean hovered){
         graphics.fill(x, y, x + width, y + height, hovered ? lerp(core(color), hot(color), 0.5f) : core(color));
-        graphics.renderOutline(x, y, width, height, hot(color));
+        outline(graphics, x, y, width, height, hot(color));
     }
 
     /**

@@ -1,1 +1,3 @@
 classTweaker v1 named
+# The newer versions' Player.applyPostImpulseGraceTime, used for flights
+accessible field net/minecraft/world/entity/player/Player currentImpulseContextResetGraceTime I

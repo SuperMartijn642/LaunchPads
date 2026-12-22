@@ -8,6 +8,7 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
@@ -20,9 +21,27 @@ public class ServerGamePacketListenerImplMixin {
     @Shadow
     public ServerPlayer player;
 
+    /**
+     * The game time until which the player isn't corrected for having moved wrongly.
+     */
+    @Unique
+    private long launchpads$graceEnd;
+
     @ModifyExpressionValue(method = "handleMovePlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/Vec3;lengthSqr()D"))
     private double playerExpectedDistance(double expected){
         return expected + allowance(this.player);
+    }
+
+    /**
+     * A flying player isn't checked for having moved wrongly, nor for two ticks after the flight. Newer versions do this with the
+     * player's grace time, which this version's check doesn't look at.
+     */
+    @ModifyExpressionValue(method = "handleMovePlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;isChangingDimension()Z"))
+    private boolean playerInFlightGrace(boolean changingDimension){
+        long time = this.player.level().getGameTime();
+        if(Flights.isFlying(this.player))
+            this.launchpads$graceEnd = time + 2;
+        return changingDimension || time < this.launchpads$graceEnd;
     }
 
     @ModifyExpressionValue(method = "handleMoveVehicle", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/Vec3;lengthSqr()D"))
