@@ -15,8 +15,8 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.AtlasSourceRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.client.rendering.v1.HudLayerRegistrationCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.IdentifiedLayer;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
@@ -37,7 +37,7 @@ public class LaunchPadsClient implements ClientModInitializer {
             AimMode.tick();
             FlightTrails.tick();
         });
-        HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, LaunchPads.identifier("aim_hud"), AimHud::render);
+        HudLayerRegistrationCallback.EVENT.register(layers -> layers.attachLayerAfter(IdentifiedLayer.CROSSHAIR, LaunchPads.identifier("aim_hud"), AimHud::render));
         // After the entities and block entities, before the see-through blocks
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(LaunchPadsClient::renderTrajectories);
         AtlasSourceRegistry.register(NeonSprites.TYPE, NeonSprites.CODEC);

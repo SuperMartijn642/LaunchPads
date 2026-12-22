@@ -118,7 +118,7 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         }
 
         ServerLevel getServerLevel(){
-            return this.getServerPlayer().level();
+            return this.getServerPlayer().serverLevel();
         }
 
         void waitForClientboundPackets(){

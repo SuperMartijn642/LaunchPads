@@ -5,12 +5,11 @@ import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import com.supermartijn642.launchpads.flight.FlightEntity;
 import com.supermartijn642.launchpads.flight.Flights;
 import com.supermartijn642.launchpads.flight.LaunchFlight;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.TeleportTransition;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -96,14 +95,14 @@ public abstract class EntityMixin implements FlightEntity {
     }
 
     @Inject(method = "saveWithoutId", at = @At("TAIL"))
-    private void saveWithoutId(ValueOutput output, CallbackInfo ci){
+    private void saveWithoutId(CompoundTag tag, CallbackInfoReturnable<CompoundTag> ci){
         if(this.launchpads$safeFlight)
-            output.putBoolean(SAFE_FLIGHT_KEY, true);
+            tag.putBoolean(SAFE_FLIGHT_KEY, true);
     }
 
     @Inject(method = "load", at = @At("TAIL"))
-    private void load(ValueInput input, CallbackInfo ci){
-        this.launchpads$safeFlight = input.getBooleanOr(SAFE_FLIGHT_KEY, false);
+    private void load(CompoundTag tag, CallbackInfo ci){
+        this.launchpads$safeFlight = tag.getBooleanOr(SAFE_FLIGHT_KEY, false);
     }
 
     @Inject(method = "teleport", at = @At("HEAD"))

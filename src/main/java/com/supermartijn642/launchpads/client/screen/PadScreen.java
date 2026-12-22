@@ -4,10 +4,11 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.supermartijn642.core.ClientUtils;
 import com.supermartijn642.core.gui.CursorType;
 import com.supermartijn642.core.gui.CursorTypes;
-import com.supermartijn642.core.gui.GuiGraphicsHelper;
 import com.supermartijn642.core.gui.widget.BlockEntityBaseWidget;
+import com.supermartijn642.core.gui.widget.MutableWidgetRenderContext;
 import com.supermartijn642.core.gui.widget.WidgetRenderContext;
 import com.supermartijn642.core.util.playerprofile.PlayerProfileCache;
 import com.supermartijn642.launchpads.LaunchPads;
@@ -40,7 +41,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -298,12 +298,12 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
      * Tooltips are kept on the screen based on their position in the window, so they have to be placed in the window rather than in this widget.
      */
     @Override
-    protected void renderTooltips(WidgetRenderContext context, GuiGraphicsHelper helper, int mouseX, int mouseY, LaunchPadBlockEntity pad){
+    protected void renderTooltips(WidgetRenderContext context, int mouseX, int mouseY, LaunchPadBlockEntity pad){
         int offsetX = context.windowWidgetXOffset(), offsetY = context.windowWidgetYOffset();
-        context.guiGraphics().pose().pushMatrix();
-        context.guiGraphics().pose().translate(-offsetX, -offsetY);
-        super.renderTooltips(context, helper, mouseX + offsetX, mouseY + offsetY, pad);
-        context.guiGraphics().pose().popMatrix();
+        context.poseStack().pushPose();
+        context.poseStack().translate(-offsetX, -offsetY, 0);
+        super.renderTooltips(context, mouseX + offsetX, mouseY + offsetY, pad);
+        context.poseStack().popPose();
     }
 
     @Override
@@ -437,7 +437,7 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
     // Rendering
 
     @Override
-    protected void render(WidgetRenderContext context, GuiGraphicsHelper helper, int mouseX, int mouseY, LaunchPadBlockEntity pad){
+    protected void render(WidgetRenderContext context, int mouseX, int mouseY, LaunchPadBlockEntity pad){
         if(this.dragging && (mouseX != this.dragX || mouseY != this.dragY)){
             this.mouseDragged(mouseX, mouseY, mouseX - this.dragX, mouseY - this.dragY, pad);
             this.dragX = mouseX;
@@ -448,23 +448,23 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
         this.regions.clear();
         this.hoveredTile = null;
         this.sliderEnabled = false;
-        GuiGraphics graphics = context.guiGraphics();
-        Font font = context.font();
+        GuiGraphics graphics = ((MutableWidgetRenderContext)context).guiGraphics();
+        Font font = ClientUtils.getFontRenderer();
         PadData data = this.data(pad);
         NeonColor color = NeonColor.of(data.color());
         this.head(graphics, font, pad, data, color);
         switch(this.page){
             case MAIN -> {
                 if(pad.getPadType().isAdvanced())
-                    this.renderAdvanced(context, helper, graphics, font, pad, data, color);
+                    this.renderAdvanced(context, graphics, font, pad, data, color);
                 else
-                    this.renderPad(context, helper, graphics, font, pad, data, color);
+                    this.renderPad(context, graphics, font, pad, data, color);
             }
             case ITEMS -> this.renderItems(graphics, font, pad, data, color);
-            case ANIMALS, MONSTERS -> this.renderMobs(context, helper, graphics, font, pad, data, color, this.page.kind);
-            case PLAYERS -> this.renderPlayers(context, helper, graphics, font, pad, data, color);
+            case ANIMALS, MONSTERS -> this.renderMobs(context, graphics, font, pad, data, color, this.page.kind);
+            case PLAYERS -> this.renderPlayers(context, graphics, font, pad, data, color);
         }
-        super.render(context, helper, mouseX, mouseY, pad);
+        super.render(context, mouseX, mouseY, pad);
     }
 
     private boolean isHovered(int x, int y, int width, int height){
@@ -505,9 +505,9 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
 
     // Main pages
 
-    private void renderPad(WidgetRenderContext context, GuiGraphicsHelper helper, GuiGraphics graphics, Font font, LaunchPadBlockEntity pad, PadData data, NeonColor color){
+    private void renderPad(WidgetRenderContext context, GuiGraphics graphics, Font font, LaunchPadBlockEntity pad, PadData data, NeonColor color){
         // The target
-        this.preview(context, helper, graphics, font, pad, data, color, 7, 53, 190, 145);
+        this.preview(context, graphics, font, pad, data, color, 7, 53, 190, 145);
         this.infoBar(graphics, font, pad, data, color, 7, 24, 190);
         this.aimRow(graphics, font, pad, data, color, 7, 201, 190);
 
@@ -532,7 +532,7 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
         this.range(graphics, font, pad.getPadType(), x, y + 63, width);
     }
 
-    private void renderAdvanced(WidgetRenderContext context, GuiGraphicsHelper helper, GuiGraphics graphics, Font font, LaunchPadBlockEntity pad, PadData data, NeonColor color){
+    private void renderAdvanced(WidgetRenderContext context, GuiGraphics graphics, Font font, LaunchPadBlockEntity pad, PadData data, NeonColor color){
         PadType type = pad.getPadType();
         int targets = Math.min(type.targets(), data.targets().size());
         this.shownTarget = Math.clamp(this.shownTarget, 0, Math.max(targets - 1, 0));
@@ -579,7 +579,7 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
         }
         x = panelX + 5;
         width = panelWidth - 10;
-        this.preview(context, helper, graphics, font, pad, data, color, x, 75, width, 70);
+        this.preview(context, graphics, font, pad, data, color, x, 75, width, 70);
         this.infoBar(graphics, font, pad, data, color, x, 46, width);
         this.aimRow(graphics, font, pad, data, color, x, 148, width);
         int index = 0;
@@ -630,9 +630,9 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
             active ? Component.translatable("launchpads.screen.active_target.tooltip") : hasTarget ? null : Component.translatable("launchpads.screen.empty_target.tooltip"))));
     }
 
-    private void preview(WidgetRenderContext context, GuiGraphicsHelper helper, GuiGraphics graphics, Font font, LaunchPadBlockEntity pad, PadData data, NeonColor color, int x, int y, int width, int height){
+    private void preview(WidgetRenderContext context, GuiGraphics graphics, Font font, LaunchPadBlockEntity pad, PadData data, NeonColor color, int x, int y, int width, int height){
         NeonGui.outline(graphics, x, y, width, height, NeonGui.LINE);
-        this.preview.render(helper, graphics, font, x + 1, y + 1, width - 2, height - 2, pad, data.target(this.shownTarget), pad.getCheck(this.shownTarget), this.isArcPending(pad, this.shownTarget), color, context.partialTicks());
+        this.preview.render(context, graphics, font, x + 1, y + 1, width - 2, height - 2, pad, data.target(this.shownTarget), pad.getCheck(this.shownTarget), this.isArcPending(pad, this.shownTarget), color, context.partialTicks());
     }
 
     /**
@@ -722,8 +722,13 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
         graphics.renderItem(this.kindIcon(kind), x + 4, y + 1);
         if(on)
             graphics.fill(x + 1, y + 1, x + 3, y + 17, NeonGui.core(color));
-        else
+        else{
+            // Above the item, which is drawn with depth
+            graphics.pose().pushPose();
+            graphics.pose().translate(0, 0, 200);
             graphics.fill(x + 4, y + 1, x + 20, y + 17, NeonGui.fade(NeonGui.BUTTON, 0.6f));
+            graphics.pose().popPose();
+        }
         Component name = Component.translatable(kind.translationKey());
         NeonGui.text(graphics, font, NeonGui.ellipsize(font, name, toggleWidth - 24), x + 22, NeonGui.middle(y, 18) + 1, on ? NeonGui.INK : NeonGui.MUTED);
         Runnable toggle = () -> this.toggleKind(pad, filters, kind);
@@ -959,7 +964,7 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
 
     // Mob pages
 
-    private void renderMobs(WidgetRenderContext context, GuiGraphicsHelper helper, GuiGraphics graphics, Font font, LaunchPadBlockEntity pad, PadData data, NeonColor color, EntityKind kind){
+    private void renderMobs(WidgetRenderContext context, GuiGraphics graphics, Font font, LaunchPadBlockEntity pad, PadData data, NeonColor color, EntityKind kind){
         KindFilters filters = data.target(this.shownTarget).filters();
         MobFilter filter = filters.mobFilter(kind);
         this.filterButtons(graphics, font, color, kind, 24, 100, 280, filter.types().isEmpty(), filter.deny(),
@@ -988,8 +993,8 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
             int x = 7 + TILE_PITCH * (i % TILE_COLUMNS), y = TILES_Y + MOB_TILE_PITCH * (i / TILE_COLUMNS);
             boolean selected = filter.types().contains(entry.id());
             boolean launched = filter.allows(entry.mob().getType());
-            this.tile(helper, graphics, color, entry.id(), x, y, MOB_TILE_PITCH - 2, 40, selected, filter.deny(), launched, overlays);
-            this.submitMob(helper, entry.mob(), x + 2, y + 2, TILE_WIDTH - 4, 40, this.angle(entry.id(), partialTicks));
+            this.tile(graphics, color, entry.id(), x, y, MOB_TILE_PITCH - 2, 40, selected, filter.deny(), launched, overlays);
+            this.submitMob(context, entry.mob(), x + 2, y + 2, TILE_WIDTH - 4, 40, this.angle(entry.id(), partialTicks));
             List<FormattedCharSequence> lines = font.split(entry.name(), TILE_WIDTH - 4);
             int textColor = selected ? NeonGui.core(color) : launched ? NeonGui.INK : NeonGui.MUTED;
             for(int line = 0; line < Math.min(lines.size(), 2); line++)
@@ -997,7 +1002,6 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
             Runnable toggle = this.toggled(() -> this.setFilters(pad, filters.withMobFilter(kind, filter.toggled(entry.id()))), !selected);
             this.regions.add(new Region(x, y, TILE_WIDTH, MOB_TILE_PITCH - 2, toggle, toggle, () -> this.tileTooltip(color, entry.name(), launched && filters.has(kind), selected)));
         }
-        helper.nextStratum();
         overlays.forEach(Runnable::run);
         this.foot(graphics, font, pad, filters, kind, filter.types().isEmpty(), 294, 200);
     }
@@ -1005,12 +1009,12 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
     /**
      * The frame and the lit background of a mob or player, with a mark once it's selected. What isn't launched is dimmed.
      */
-    private void tile(GuiGraphicsHelper helper, GuiGraphics graphics, NeonColor color, Object key, int x, int y, int height, int viewHeight, boolean selected, boolean deny, boolean launched, List<Runnable> overlays){
+    private void tile(GuiGraphics graphics, NeonColor color, Object key, int x, int y, int height, int viewHeight, boolean selected, boolean deny, boolean launched, List<Runnable> overlays){
         boolean hovered = this.isHovered(x, y, TILE_WIDTH, height);
         if(hovered)
             this.hoveredTile = key;
         NeonGui.button(graphics, x, y, TILE_WIDTH, height, color, selected, hovered);
-        NeonGui.view(helper, graphics, x + 2, y + 2, TILE_WIDTH - 4, viewHeight);
+        NeonGui.view(graphics, x + 2, y + 2, TILE_WIDTH - 4, viewHeight);
         overlays.add(() -> {
             if(!launched)
                 graphics.fill(x + 2, y + 2, x + TILE_WIDTH - 2, y + 2 + viewHeight, NeonGui.fade(NeonGui.DARK, 0.6f));
@@ -1056,7 +1060,7 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
         return catalog;
     }
 
-    private void submitMob(GuiGraphicsHelper helper, Mob mob, int x, int y, int width, int height, float angle){
+    private void submitMob(WidgetRenderContext context, Mob mob, int x, int y, int width, int height, float angle){
         EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
         EntityRenderState created;
         try{
@@ -1083,10 +1087,8 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
         // The view looks down a little, which adds some of the depth to the height
         float seenHeight = Math.max(bounds.isEmpty() ? state.boundingBoxHeight : bounds.height(), 0.1f) + 2 * radius * (float)Math.sin(MOB_TILT);
         float scale = Math.min(Math.min((height - 4) / seenHeight, (width - 4) / (2 * radius)), 32);
-        // Core Lib's picture in picture keeps a texture per tile; vanilla's entity one has a single texture, so eight tiles would
-        // all show the last mob
-        GuiFeatures.submit(helper, x, y, width, height, (pose, bufferSource) -> {
-            Minecraft.getInstance().gameRenderer.getLighting().setupFor(Lighting.Entry.ENTITY_IN_UI);
+        GuiFeatures.submit(context, x, y, width, height, (pose, bufferSource) -> {
+            Lighting.setupForEntityInInventory();
             pose.translate(width / 2f, height / 2f, 0);
             pose.scale(scale, scale, scale);
             Quaternionf tilt = new Quaternionf().rotateX(-MOB_TILT);
@@ -1118,7 +1120,7 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
 
     // Players page
 
-    private void renderPlayers(WidgetRenderContext context, GuiGraphicsHelper helper, GuiGraphics graphics, Font font, LaunchPadBlockEntity pad, PadData data, NeonColor color){
+    private void renderPlayers(WidgetRenderContext context, GuiGraphics graphics, Font font, LaunchPadBlockEntity pad, PadData data, NeonColor color){
         KindFilters filters = data.target(this.shownTarget).filters();
         PlayerFilter filter = filters.players();
         this.filterButtons(graphics, font, color, EntityKind.PLAYERS, 24, 100, 280, filter.players().isEmpty(), filter.deny(),
@@ -1153,15 +1155,14 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
             PlayerTile tile = tiles.get(index);
             int x = 7 + TILE_PITCH * (i % TILE_COLUMNS), y = TILES_Y + PLAYER_TILE_PITCH * (i / TILE_COLUMNS);
             boolean launched = filter.allows(tile.uuid());
-            this.tile(helper, graphics, color, tile.uuid(), x, y, PLAYER_TILE_PITCH - 2, 46, tile.selected(), filter.deny(), launched, overlays);
-            this.submitPlayer(helper, tile.uuid(), x + 2, y + 2, TILE_WIDTH - 4, 46, this.angle(tile.uuid(), partialTicks));
+            this.tile(graphics, color, tile.uuid(), x, y, PLAYER_TILE_PITCH - 2, 46, tile.selected(), filter.deny(), launched, overlays);
+            this.submitPlayer(context, tile.uuid(), x + 2, y + 2, TILE_WIDTH - 4, 46, this.angle(tile.uuid(), partialTicks));
             Component name = Component.literal(tile.name());
             NeonGui.centered(graphics, font, NeonGui.ellipsize(font, name, TILE_WIDTH - 4), x, TILE_WIDTH, y + 51, tile.selected() ? NeonGui.core(color) : launched ? NeonGui.INK : NeonGui.MUTED);
             NeonGui.centered(graphics, font, Component.translatable(tile.online() ? "launchpads.screen.online" : "launchpads.screen.offline"), x, TILE_WIDTH, y + 61, tile.online() ? NeonGui.OK : NeonGui.MUTED);
             Runnable toggle = this.toggled(() -> this.setFilters(pad, filters.withPlayers(filter.toggled(tile.uuid(), tile.name()))), !tile.selected());
             this.regions.add(new Region(x, y, TILE_WIDTH, PLAYER_TILE_PITCH - 2, toggle, toggle, () -> this.tileTooltip(color, name, launched && filters.has(EntityKind.PLAYERS), tile.selected())));
         }
-        helper.nextStratum();
         overlays.forEach(Runnable::run);
         this.foot(graphics, font, pad, filters, EntityKind.PLAYERS, filter.players().isEmpty(), 294, this.height(pad) - 13);
 
@@ -1170,12 +1171,12 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
             this.playerRows = Math.min(rows, MAX_PLAYER_ROWS);
     }
 
-    private void submitPlayer(GuiGraphicsHelper helper, UUID uuid, int x, int y, int width, int height, float angle){
+    private void submitPlayer(WidgetRenderContext context, UUID uuid, int x, int y, int width, int height, float angle){
         PlayerProfileCache.Skin skin = PlayerProfileCache.get(true).getSkinOrDefault(uuid);
         Model.Simple model = this.playerModel(skin.modelType() == PlayerProfileCache.Skin.ModelType.SLIM);
         float scale = (height - 4) / 2f;
-        GuiFeatures.submit(helper, x, y, width, height, (pose, bufferSource) -> {
-            Minecraft.getInstance().gameRenderer.getLighting().setupFor(Lighting.Entry.PLAYER_SKIN);
+        GuiFeatures.submit(context, x, y, width, height, (pose, bufferSource) -> {
+            Lighting.setupForEntityInInventory();
             pose.translate(width / 2f, height / 2f, 0);
             pose.scale(scale, scale, scale);
             pose.mulPose(Axis.XP.rotation(0.25f));

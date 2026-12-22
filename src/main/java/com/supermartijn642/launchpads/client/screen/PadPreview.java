@@ -5,7 +5,7 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.supermartijn642.core.ClientUtils;
-import com.supermartijn642.core.gui.GuiGraphicsHelper;
+import com.supermartijn642.core.gui.widget.WidgetRenderContext;
 import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
 import com.supermartijn642.launchpads.flight.Trajectory;
 import com.supermartijn642.launchpads.pad.NeonColor;
@@ -136,14 +136,14 @@ public class PadPreview {
      * @param serverCheck the pad's last check of the target
      * @param arcPending  whether the arc height differs from the pad's, so the client looks for blocks in the way itself
      */
-    public void render(GuiGraphicsHelper helper, GuiGraphics graphics, Font font, int x, int y, int width, int height, LaunchPadBlockEntity pad, TargetSlot slot, TargetCheck serverCheck, boolean arcPending, NeonColor color, float partialTicks){
+    public void render(WidgetRenderContext context, GuiGraphics graphics, Font font, int x, int y, int width, int height, LaunchPadBlockEntity pad, TargetSlot slot, TargetCheck serverCheck, boolean arcPending, NeonColor color, float partialTicks){
         this.viewX = x;
         this.viewY = y;
         this.viewWidth = width;
         this.viewHeight = height;
         this.flightTime = -1;
         this.check = serverCheck;
-        NeonGui.view(helper, graphics, x, y, width, height);
+        NeonGui.view(graphics, x, y, width, height);
         Level level = pad.getLevel();
         if(level == null)
             return;
@@ -200,9 +200,9 @@ public class PadPreview {
         int messageHeight = lines.isEmpty() ? 0 : lines.size() * MESSAGE_LINE + 5;
 
         this.placeCamera(padPos, target, trajectory, messageHeight == 0 ? height : height - messageHeight - 3, partialTicks);
-        this.renderBlocks(helper, x, y, width, height, pad, partialTicks);
+        this.renderBlocks(context, x, y, width, height, pad, partialTicks);
         if(target != null && trajectory != null)
-            this.renderArc(helper, graphics, padPos, target, top, trajectory, check, color);
+            this.renderArc(graphics, padPos, target, top, trajectory, check, color);
         if(!lines.isEmpty())
             renderMessage(graphics, font, x + 3, y + height - 3 - messageHeight, width - 6, messageHeight, lines);
     }
@@ -317,7 +317,7 @@ public class PadPreview {
         out[index * 2 + 1] = this.viewY + this.middleY - this.scale * this.scratch.y;
     }
 
-    private void renderBlocks(GuiGraphicsHelper helper, int x, int y, int width, int height, LaunchPadBlockEntity pad, float partialTicks){
+    private void renderBlocks(WidgetRenderContext context, int x, int y, int width, int height, LaunchPadBlockEntity pad, float partialTicks){
         if(this.blocks.isEmpty())
             return;
         // Back to front, so the see-through blocks blend right
@@ -333,8 +333,8 @@ public class PadPreview {
         float depthScale = Math.min(1, MAX_DEPTH / (guiScale * scale * this.radius));
         // The pad's plate, sleeves and chevrons are drawn by its block entity renderer
         BlockEntityRenderer<LaunchPadBlockEntity> renderer = ClientUtils.getMinecraft().getBlockEntityRenderDispatcher().getRenderer(pad);
-        GuiFeatures.submit(helper, x, y, width, height, (poseStack, bufferSource) -> {
-            ClientUtils.getMinecraft().gameRenderer.getLighting().setupFor(Lighting.Entry.ITEMS_3D);
+        GuiFeatures.submit(context, x, y, width, height, (poseStack, bufferSource) -> {
+            Lighting.setupFor3DItems();
             poseStack.pushPose();
             poseStack.translate(width / 2f, middleY, 0f);
             poseStack.scale(scale, -scale, -scale * depthScale);
@@ -356,11 +356,9 @@ public class PadPreview {
             }
             poseStack.popPose();
         });
-        // The picture is drawn after everything else in its stratum, so the arc goes in the next one
-        helper.nextStratum();
     }
 
-    private void renderArc(GuiGraphicsHelper helper, GuiGraphics graphics, BlockPos padPos, BlockPos target, double top, Trajectory trajectory, TargetCheck check, NeonColor color){
+    private void renderArc(GuiGraphics graphics, BlockPos padPos, BlockPos target, double top, Trajectory trajectory, TargetCheck check, NeonColor color){
         NeonShape.Builder shape = NeonShape.builder();
         int core = NeonGui.core(color);
         TargetCheck.Status status = check.status();
@@ -407,7 +405,7 @@ public class PadPreview {
             this.project(point.x - padPos.getX(), point.y - padPos.getY(), point.z - padPos.getZ(), cross, 0);
             shape.cross(cross[0], cross[1], 4, 2.2f, 0xFFFFFFFF);
         }
-        shape.submit(helper, graphics.pose(), new ScreenRectangle(this.viewX, this.viewY, this.viewWidth, this.viewHeight));
+        shape.submit(graphics, new ScreenRectangle(this.viewX, this.viewY, this.viewWidth, this.viewHeight));
     }
 
     private float[] arcPoints(Trajectory trajectory, BlockPos padPos, double from, double to, int count){
