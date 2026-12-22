@@ -1,8 +1,9 @@
 package com.supermartijn642.launchpads.client.screen;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.supermartijn642.core.ClientUtils;
-import com.supermartijn642.core.gui.GuiGraphicsHelper;
+import com.supermartijn642.core.gui.ScreenUtils;
 import com.supermartijn642.core.gui.widget.WidgetRenderContext;
 import com.supermartijn642.core.gui.widget.premade.TextFieldWidget;
 import com.supermartijn642.launchpads.pad.NeonColor;
@@ -32,26 +33,26 @@ public class NeonTextField extends TextFieldWidget {
     }
 
     @Override
-    public void render(WidgetRenderContext context, GuiGraphicsHelper graphics, int mouseX, int mouseY){
+    public void render(WidgetRenderContext context, int mouseX, int mouseY){
         // Core Lib doesn't pass drags on to widgets, so they're followed from frame to frame
         if(this.dragged && this.selected && (mouseX != this.dragX || mouseY != this.dragY)){
             this.cursorPosition = this.getMousePositionIndex(mouseX);
             this.dragX = mouseX;
             this.dragY = mouseY;
         }
-        super.render(context, graphics, mouseX, mouseY);
+        super.render(context, mouseX, mouseY);
     }
 
     @Override
-    protected void drawBackground(GuiGraphicsHelper graphics){
+    protected void drawBackground(PoseStack poseStack){
         int edge = this.selected ? NeonGui.core(this.color) : NeonGui.LINE;
-        graphics.submitRectangle(this.x, this.y, this.width, this.height, p -> p.color(NeonGui.DARK));
-        graphics.submitRectangle(this.x, this.y, this.width, 1, p -> p.color(edge));
-        graphics.submitRectangle(this.x, this.y + this.height - 1, this.width, 1, p -> p.color(edge));
-        graphics.submitRectangle(this.x, this.y + 1, 1, this.height - 2, p -> p.color(edge));
-        graphics.submitRectangle(this.x + this.width - 1, this.y + 1, 1, this.height - 2, p -> p.color(edge));
+        ScreenUtils.fillRect(poseStack, this.x, this.y, this.width, this.height, NeonGui.DARK);
+        ScreenUtils.fillRect(poseStack, this.x, this.y, this.width, 1, edge);
+        ScreenUtils.fillRect(poseStack, this.x, this.y + this.height - 1, this.width, 1, edge);
+        ScreenUtils.fillRect(poseStack, this.x, this.y + 1, 1, this.height - 2, edge);
+        ScreenUtils.fillRect(poseStack, this.x + this.width - 1, this.y + 1, 1, this.height - 2, edge);
         if(!this.hint.isEmpty() && this.getText().isEmpty())
-            graphics.submitText(this.hint, this.x + 4, this.y + (this.height - 8) / 2, p -> p.cutoff(this.width - 8).color(NeonGui.MUTED));
+            ScreenUtils.drawString(poseStack, ClientUtils.getFontRenderer().plainSubstrByWidth(this.hint, this.width - 8), this.x + 4, this.y + (this.height - 8) / 2, NeonGui.MUTED);
     }
 
     /**

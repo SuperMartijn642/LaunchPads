@@ -59,8 +59,8 @@ public class LaunchPadsTestMod {
         Path dataPack = FMLPaths.GAMEDIR.get().resolve("launchpads-test-datapack");
         writeTests(dataPack);
 
-        RegisterEvent.getBus(context.getModBusGroup()).addListener(this::registerTestFunctions);
-        AddPackFindersEvent.getBus(context.getModBusGroup()).addListener(event -> addTests(event, dataPack));
+        context.getModEventBus().addListener(this::registerTestFunctions);
+        context.getModEventBus().addListener((Consumer<AddPackFindersEvent>)event -> addTests(event, dataPack));
 
         if(CommonUtils.getEnvironmentSide().isClient())
             LaunchPadsClientTestMod.register();

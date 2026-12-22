@@ -18,25 +18,28 @@ import net.minecraft.client.renderer.texture.atlas.SpriteSources;
 import net.minecraftforge.client.event.AddGuiOverlayLayersEvent;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.gui.overlay.ForgeLayeredDraw;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.bus.BusGroup;
+import net.minecraftforge.eventbus.api.IEventBus;
+
+import java.util.function.Consumer;
 
 public class LaunchPadsClient {
 
-    public static void register(BusGroup modBusGroup){
+    public static void register(IEventBus eventBus){
         ClientRegistrationHandler handler = ClientRegistrationHandler.get(LaunchPads.MODID);
 
-        ClientPlayerNetworkEvent.LoggingOut.BUS.addListener(e -> {
+        MinecraftForge.EVENT_BUS.addListener((Consumer<ClientPlayerNetworkEvent.LoggingOut>)e -> {
             PlayerSearchResults.clear();
             AimMode.reset();
             TrajectoryDisplay.clear();
         });
-        TickEvent.ClientTickEvent.Post.BUS.addListener(e -> {
+        MinecraftForge.EVENT_BUS.addListener((Consumer<TickEvent.ClientTickEvent.Post>)e -> {
             AimMode.tick();
             FlightTrails.tick();
         });
         // Hidden together with the crosshair, all layers before the sleep overlay are skipped while the HUD is hidden
-        AddGuiOverlayLayersEvent.getBus(modBusGroup).addListener(e -> e.getLayeredDraw().addAbove(ForgeLayeredDraw.PRE_SLEEP_STACK, LaunchPads.identifier("aim_hud"), ForgeLayeredDraw.CROSSHAIR, AimHud::render));
+        eventBus.addListener((Consumer<AddGuiOverlayLayersEvent>)e -> e.getLayeredDraw().addAbove(ForgeLayeredDraw.PRE_SLEEP_STACK, LaunchPads.identifier("aim_hud"), ForgeLayeredDraw.CROSSHAIR, AimHud::render));
         SpriteSources.ID_MAPPER.put(NeonSprites.TYPE, NeonSprites.CODEC);
         handler.registerItemModelType(PadItemModel.TYPE, PadItemModel.Unbaked.CODEC);
         handler.registerBlockEntityRenderer(() -> LaunchPads.launch_pad_tile, LaunchPadRenderer::new);

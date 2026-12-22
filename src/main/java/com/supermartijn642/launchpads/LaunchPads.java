@@ -21,11 +21,13 @@ import com.supermartijn642.launchpads.recipe.PadUpgradeRecipe;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.slf4j.Logger;
+
+import java.util.function.Consumer;
 
 @Mod(LaunchPads.MODID)
 public class LaunchPads {
@@ -84,11 +86,11 @@ public class LaunchPads {
         register();
         registerGenerators();
 
-        ServerStoppedEvent.BUS.addListener(e -> KnownPlayers.clear());
-        InterModEnqueueEvent.getBus(context.getModBusGroup()).addListener(LaunchPadsTheOneProbePlugin::interModEnqueue);
+        MinecraftForge.EVENT_BUS.addListener((Consumer<ServerStoppedEvent>)e -> KnownPlayers.clear());
+        context.getModEventBus().addListener(LaunchPadsTheOneProbePlugin::interModEnqueue);
 
         if(CommonUtils.getEnvironmentSide().isClient())
-            LaunchPadsClient.register(context.getModBusGroup());
+            LaunchPadsClient.register(context.getModEventBus());
     }
 
     private static void register(){
