@@ -18,7 +18,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RegisterSpriteSourcesEvent;
+import net.neoforged.neoforge.client.event.RegisterSpriteSourceTypesEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.NeoForge;
@@ -46,7 +46,7 @@ public class LaunchPadsClient {
                 AimHud.render(graphics, deltaTracker);
         }));
         NeoForge.EVENT_BUS.addListener(LaunchPadsClient::renderTrajectories);
-        eventBus.addListener((Consumer<RegisterSpriteSourcesEvent>)e -> e.register(NeonSprites.TYPE, NeonSprites.CODEC));
+        eventBus.addListener((Consumer<RegisterSpriteSourceTypesEvent>)e -> e.register(NeonSprites.TYPE, NeonSprites.SOURCE_TYPE));
         handler.registerItemModelType(PadItemModel.TYPE, PadItemModel.Unbaked.CODEC);
         handler.registerBlockEntityRenderer(() -> LaunchPads.launch_pad_tile, LaunchPadRenderer::new);
         // The neon on the sides has transparent pixels

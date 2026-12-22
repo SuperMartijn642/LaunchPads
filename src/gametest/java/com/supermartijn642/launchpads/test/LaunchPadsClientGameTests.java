@@ -261,7 +261,7 @@ public class LaunchPadsClientGameTests implements ClientGameTest {
         context.getInput().resizeWindow(1280, 720);
         context.runOnClient(client -> client.gui.getChat().clearMessages(false));
         for(int slot : new int[]{6, 7, 8}){
-            context.runOnClient(client -> client.player.getInventory().setSelectedSlot(slot));
+            context.runOnClient(client -> client.player.getInventory().setSelectedHotbarSlot(slot));
             context.waitTicks(15);
             if(slot != 8)
                 this.screenshot(context, slot == 6 ? "held_pad" : "held_advanced");

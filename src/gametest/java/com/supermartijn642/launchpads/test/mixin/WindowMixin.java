@@ -29,10 +29,11 @@ public class WindowMixin implements TestWindow {
     @Shadow
     private int framebufferHeight;
 
-    // The game never shows its window itself, it's visible from the start unless the hint says otherwise
+    // The game never shows its window itself, it's visible from the start unless the hint says otherwise. NeoForge creates it
+    // within 'setupMinecraftWindow'
     @Inject(
         method = "<init>",
-        at = @At(value = "INVOKE", target = "Lorg/lwjgl/glfw/GLFW;glfwCreateWindow(IILjava/lang/CharSequence;JJ)J", remap = false)
+        at = @At(value = "INVOKE", target = "Lnet/neoforged/fml/loading/ImmediateWindowHandler;setupMinecraftWindow(Ljava/util/function/IntSupplier;Ljava/util/function/IntSupplier;Ljava/util/function/Supplier;Ljava/util/function/LongSupplier;)J", remap = false)
     )
     private void hideWindow(CallbackInfo callback){
         if(Boolean.getBoolean("launchpads.hideWindow"))

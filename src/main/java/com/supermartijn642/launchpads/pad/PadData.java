@@ -51,17 +51,32 @@ public record PadData(DyeColor color, PowerMode power, TrajectoryMode trajectory
         Codec.intRange(0, MAX_LAUNCH_DELAY).optionalFieldOf("launch_delay", 0).forGetter(PadData::launchDelay),
         RoundTripEntry.CODEC.listOf().optionalFieldOf("round_trip", List.of()).forGetter(PadData::roundTrip)
     ).apply(instance, PadData::new));
-    public static final StreamCodec<RegistryFriendlyByteBuf,PadData> STREAM_CODEC = StreamCodec.composite(
-        DyeColor.STREAM_CODEC, PadData::color,
-        PowerMode.STREAM_CODEC, PadData::power,
-        TrajectoryMode.STREAM_CODEC, PadData::trajectory,
-        TargetSlot.STREAM_CODEC.apply(ByteBufCodecs.list(4)), PadData::targets,
-        ByteBufCodecs.VAR_INT, PadData::activeTarget,
-        TargetMode.STREAM_CODEC, PadData::targetMode,
-        ByteBufCodecs.BOOL, PadData::groupLaunch,
-        ByteBufCodecs.VAR_INT, PadData::launchDelay,
-        RoundTripEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ROUND_TRIP_PLAYERS)), PadData::roundTrip,
-        PadData::new
+    private static final StreamCodec<RegistryFriendlyByteBuf,List<TargetSlot>> TARGETS_STREAM_CODEC = TargetSlot.STREAM_CODEC.apply(ByteBufCodecs.list(4));
+    private static final StreamCodec<ByteBuf,List<RoundTripEntry>> ROUND_TRIP_STREAM_CODEC = RoundTripEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ROUND_TRIP_PLAYERS));
+    // Written out, this version's composite codecs stop before nine fields
+    public static final StreamCodec<RegistryFriendlyByteBuf,PadData> STREAM_CODEC = StreamCodec.of(
+        (buffer, data) -> {
+            DyeColor.STREAM_CODEC.encode(buffer, data.color);
+            PowerMode.STREAM_CODEC.encode(buffer, data.power);
+            TrajectoryMode.STREAM_CODEC.encode(buffer, data.trajectory);
+            TARGETS_STREAM_CODEC.encode(buffer, data.targets);
+            ByteBufCodecs.VAR_INT.encode(buffer, data.activeTarget);
+            TargetMode.STREAM_CODEC.encode(buffer, data.targetMode);
+            ByteBufCodecs.BOOL.encode(buffer, data.groupLaunch);
+            ByteBufCodecs.VAR_INT.encode(buffer, data.launchDelay);
+            ROUND_TRIP_STREAM_CODEC.encode(buffer, data.roundTrip);
+        },
+        buffer -> new PadData(
+            DyeColor.STREAM_CODEC.decode(buffer),
+            PowerMode.STREAM_CODEC.decode(buffer),
+            TrajectoryMode.STREAM_CODEC.decode(buffer),
+            TARGETS_STREAM_CODEC.decode(buffer),
+            ByteBufCodecs.VAR_INT.decode(buffer),
+            TargetMode.STREAM_CODEC.decode(buffer),
+            ByteBufCodecs.BOOL.decode(buffer),
+            ByteBufCodecs.VAR_INT.decode(buffer),
+            ROUND_TRIP_STREAM_CODEC.decode(buffer)
+        )
     );
 
     public PadData {

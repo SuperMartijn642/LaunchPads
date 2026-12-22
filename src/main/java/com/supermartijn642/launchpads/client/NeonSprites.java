@@ -13,6 +13,7 @@ import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.atlas.SpriteSource;
+import net.minecraft.client.renderer.texture.atlas.SpriteSourceType;
 import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
 import net.minecraft.client.resources.metadata.animation.FrameSize;
 import net.minecraft.resources.ResourceLocation;
@@ -61,6 +62,7 @@ public record NeonSprites(List<ResourceLocation> textures, String output, int si
         HEX_COLOR.listOf().fieldOf("neon").forGetter(NeonSprites::neon),
         HEX_COLOR.listOf().optionalFieldOf("keep", List.of()).forGetter(NeonSprites::keep)
     ).apply(instance, NeonSprites::new));
+    public static final SpriteSourceType SOURCE_TYPE = new SpriteSourceType(CODEC);
 
     /**
      * The sprite of a pad texture in a dye's colours, in the block atlas.
@@ -143,8 +145,8 @@ public record NeonSprites(List<ResourceLocation> textures, String output, int si
     }
 
     @Override
-    public MapCodec<NeonSprites> codec(){
-        return CODEC;
+    public SpriteSourceType type(){
+        return SOURCE_TYPE;
     }
 
     /**

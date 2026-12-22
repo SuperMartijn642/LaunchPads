@@ -25,9 +25,9 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.renderer.block.model.BlockModelPart;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -341,14 +341,14 @@ public class PadPreview {
             poseStack.mulPose(rotation);
             poseStack.translate(-centerX, -centerY, -centerZ);
             if(renderer != null){
-                renderer.render(pad, partialTicks, poseStack, bufferSource, 15728880, OverlayTexture.NO_OVERLAY, Vec3.atCenterOf(pad.getBlockPos()));
+                renderer.render(pad, partialTicks, poseStack, bufferSource, 15728880, OverlayTexture.NO_OVERLAY);
                 // The see-through blocks have to be drawn after the pad
                 bufferSource.endBatch();
             }
             VertexConsumer buffer = bufferSource.getBuffer(Sheets.translucentItemSheet());
             for(PreviewBlock block : sorted){
                 PoseStack.Pose blockPose = poseStack.last().copy();
-                blockPose.translate(block.x, block.y, block.z);
+                blockPose.pose().translate(block.x, block.y, block.z);
                 for(int i = 0; i < block.quads.length; i++){
                     int color = block.colors[i];
                     buffer.putBulkData(blockPose, block.quads[i], ARGB.redFloat(color), ARGB.greenFloat(color), ARGB.blueFloat(color), ARGB.alphaFloat(color), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
@@ -516,7 +516,6 @@ public class PadPreview {
         BlockRenderDispatcher models = minecraft.getBlockRenderer();
         BlockColors blockColors = minecraft.getBlockColors();
         RandomSource random = RandomSource.create();
-        List<BlockModelPart> parts = new ArrayList<>();
         List<BakedQuad> quads = new ArrayList<>();
         List<PreviewBlock> blocks = new ArrayList<>();
         keys = states.keySet().iterator();
@@ -524,26 +523,26 @@ public class PadPreview {
             long key = keys.nextLong();
             BlockPos pos = BlockPos.of(key);
             BlockState state = states.get(key);
-            random.setSeed(state.getSeed(pos));
-            parts.clear();
-            models.getBlockModel(state).collectParts(random, parts);
+            long seed = state.getSeed(pos);
+            BakedModel model = models.getBlockModel(state);
             quads.clear();
-            for(BlockModelPart part : parts){
-                for(Direction direction : Direction.values()){
-                    // Leave out faces hidden by another block in the view
-                    BlockState neighbour = states.get(BlockPos.offset(key, direction));
-                    if(neighbour == null || Block.shouldRenderFace(state, neighbour, direction))
-                        quads.addAll(part.getQuads(direction));
+            for(Direction direction : Direction.values()){
+                // Leave out faces hidden by another block in the view
+                BlockState neighbour = states.get(BlockPos.offset(key, direction));
+                if(neighbour == null || Block.shouldRenderFace(state, neighbour, direction)){
+                    random.setSeed(seed);
+                    quads.addAll(model.getQuads(state, direction, random));
                 }
-                quads.addAll(part.getQuads(null));
             }
+            random.setSeed(seed);
+            quads.addAll(model.getQuads(state, null, random));
             if(quads.isEmpty())
                 continue;
 
             int alpha = alphas.get(key) << 24;
             int[] colors = new int[quads.size()];
             for(int i = 0; i < colors.length; i++){
-                int tintIndex = quads.get(i).tintIndex();
+                int tintIndex = quads.get(i).getTintIndex();
                 colors[i] = alpha | (tintIndex >= 0 ? blockColors.getColor(state, level, pos, tintIndex) & 0xFFFFFF : 0xFFFFFF);
             }
             Vec3 offset = state.getOffset(pos);
