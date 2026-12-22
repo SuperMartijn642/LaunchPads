@@ -25,7 +25,19 @@ dependencies {
 
     // Jade
     compileOnly "curse.maven:jade-324717:${jade_file}"
+    // The One Probe
+    compileOnly "curse.maven:the-one-probe-245211:${the_one_probe_file}"
     // Just Enough Items
     compileOnly "mezz.jei:jei-26.3-common-api:${just_enough_items_version}"
 //    runtimeOnly "curse.maven:jei-238222:${just_enough_items_file}"
+}
+
+// 'runClientGameTest' runs without a visible window or sound, '-PshowClient' shows it and '-PonlyScreens' skips the player landings
+loom.runs.named("clientGameTest") {
+    if(!project.hasProperty("showClient")){
+        vmArg("-Dlaunchpads.hideWindow=true")
+        environmentVariable("ALSOFT_DRIVERS", "null")
+    }
+    if(project.hasProperty("onlyScreens"))
+        vmArg("-Dlaunchpads.onlyScreens=true")
 }

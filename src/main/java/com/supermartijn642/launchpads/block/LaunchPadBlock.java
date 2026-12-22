@@ -8,6 +8,7 @@ import com.supermartijn642.launchpads.LaunchPadsTags;
 import com.supermartijn642.launchpads.pad.NeonColor;
 import com.supermartijn642.launchpads.pad.PadData;
 import com.supermartijn642.launchpads.pad.PadType;
+import com.supermartijn642.launchpads.pad.TargetSlot;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -190,12 +191,31 @@ public class LaunchPadBlock extends BaseBlock implements EntityHoldingBlock, Sim
     @Override
     public void appendItemInformation(ItemStack stack, Consumer<Component> info, boolean advanced){
         PadData data = stack.getOrDefault(LaunchPadsComponents.PAD_DATA, PadData.defaultFor(this.type)).normalized(this.type);
+        info.accept(Component.translatable(this.type.isAdvanced() ? "launchpads.tooltip.info.advanced" : "launchpads.tooltip.info").withStyle(ChatFormatting.GRAY));
+        info.accept(Component.translatable("launchpads.tooltip.range", gold(this.type.range())).withStyle(ChatFormatting.GRAY));
         if(this.type.isAdvanced())
-            info.accept(Component.translatable("launchpads.tooltip.targets", data.filledTargets()).withStyle(ChatFormatting.GRAY));
-        else
-            info.accept(Component.translatable("launchpads.tooltip.target", data.target(0).displayName()).withStyle(ChatFormatting.GRAY));
-        info.accept(Component.translatable("launchpads.tooltip.range", this.type.range()).withStyle(ChatFormatting.GRAY));
-        info.accept(Component.translatable("launchpads.tooltip.color", colorName(data.color())).withStyle(ChatFormatting.GRAY));
+            info.accept(Component.translatable("launchpads.tooltip.targets", gold(data.filledTargets()), gold(this.type.targets())).withStyle(ChatFormatting.GRAY));
+        for(int i = 0; i < this.type.targets(); i++){
+            TargetSlot slot = data.target(i);
+            if(slot.pos().isEmpty())
+                continue;
+            BlockPos pos = slot.pos().get().pos();
+            Component coordinates = gold(Component.translatable("launchpads.coordinates", pos.getX(), pos.getY(), pos.getZ()));
+            if(this.type.isAdvanced())
+                info.accept(Component.translatable("launchpads.tooltip.targets.entry", gold(i + 1), slot.displayName(), coordinates).withStyle(ChatFormatting.GRAY));
+            else
+                info.accept(Component.translatable("launchpads.tooltip.target", slot.displayName(), coordinates).withStyle(ChatFormatting.GRAY));
+        }
+        if(data.color() != NeonColor.DEFAULT)
+            info.accept(Component.translatable("launchpads.tooltip.color", gold(colorName(data.color()))).withStyle(ChatFormatting.GRAY));
+    }
+
+    private static Component gold(int number){
+        return gold(Component.literal(Integer.toString(number)));
+    }
+
+    private static Component gold(Component text){
+        return text.copy().withStyle(ChatFormatting.GOLD);
     }
 
     public static Component colorName(DyeColor color){

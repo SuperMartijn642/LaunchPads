@@ -78,13 +78,15 @@ public class PacketAim extends PadPacket {
         Player player = context.getPlayer();
         switch(this.action){
             case START -> {
-                if(this.index < 0 || this.index >= pad.getPadType().targets())
+                if(!pad.isViewer(player) || this.index < 0 || this.index >= pad.getPadType().targets())
                     return;
                 pad.closeScreen(player);
                 pad.startAiming(player);
             }
             case STOP -> pad.stopAiming(player);
             case SET -> {
+                if(!pad.isAimer(player))
+                    return;
                 pad.stopAiming(player);
                 TargetCheck failed = pad.setTarget(this.index, this.target, this.arcHeight);
                 if(failed != null)

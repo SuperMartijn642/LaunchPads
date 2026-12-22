@@ -1,6 +1,8 @@
 {
   "parent": "launchpads:block/advanced_launch_pad/base",
   "textures": {
+    "bottom": "launchpads:block/lp_bottom",
+    "shaft": "launchpads:block/lp_shaft",
     "side": "launchpads:block/pad/light_gray/adv_side",
     "side_neon": "launchpads:block/pad/light_gray/adv_side_neon",
     "top": "launchpads:block/lp_top"

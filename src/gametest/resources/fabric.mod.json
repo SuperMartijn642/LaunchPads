@@ -13,6 +13,9 @@
       "com.supermartijn642.launchpads.test.LaunchPadsClientGameTests"
     ]
   },
+  "mixins": [
+    "launchpads-test.mixins.json"
+  ],
   "depends": {
     "launchpads": "*"
   }

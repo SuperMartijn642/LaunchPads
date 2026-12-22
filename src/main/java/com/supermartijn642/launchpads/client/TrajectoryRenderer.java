@@ -48,6 +48,12 @@ public final class TrajectoryRenderer {
      * Raises flat markers above the surface, so they don't flicker with it.
      */
     private static final double SURFACE_OFFSET = 0.02;
+    private static final double OUTLINE_OFFSET = 0.01;
+    private static final float OUTLINE_WIDTH = 0.05f;
+    /**
+     * A place along the dash texture inside the dash, for lines without gaps.
+     */
+    private static final float DASH_SOLID = 0.3f;
 
     /**
      * A part of an arc between two times, in one colour.
@@ -146,6 +152,26 @@ public final class TrajectoryRenderer {
             Vec3 center = at.subtract(this.camera);
             this.add(CROSS, false, billboard(center, CROSS_SIZE, argb(rgb, 1)));
             this.add(CROSS, true, billboard(center, CROSS_SIZE, argb(rgb, HIDDEN_ALPHA)));
+        }
+
+        /**
+         * Draws the edges of a block, to point out the block the path hits.
+         */
+        public void outline(BlockPos block, int rgb){
+            Vec3 min = Vec3.atLowerCornerOf(block).subtract(OUTLINE_OFFSET, OUTLINE_OFFSET, OUTLINE_OFFSET).subtract(this.camera);
+            double size = 1 + 2 * OUTLINE_OFFSET;
+            for(int i = 0; i < 4; i++){
+                double first = (i & 1) * size, second = (i >> 1) * size;
+                this.edge(min.add(0, first, second), new Vec3(size, 0, 0), rgb);
+                this.edge(min.add(first, 0, second), new Vec3(0, size, 0), rgb);
+                this.edge(min.add(first, second, 0), new Vec3(0, 0, size), rgb);
+            }
+        }
+
+        private void edge(Vec3 from, Vec3 direction, int rgb){
+            Vec3 to = from.add(direction);
+            this.add(DASH, false, ribbon(from, to, direction, OUTLINE_WIDTH, DASH_SOLID, DASH_SOLID, argb(rgb, 1)));
+            this.add(DASH, true, ribbon(from, to, direction, OUTLINE_WIDTH, DASH_SOLID, DASH_SOLID, argb(rgb, HIDDEN_ALPHA)));
         }
 
         public void submit(SubmitNodeCollector collector, PoseStack poseStack){

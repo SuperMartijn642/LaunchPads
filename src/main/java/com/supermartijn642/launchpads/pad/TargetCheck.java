@@ -74,7 +74,10 @@ public record TargetCheck(Status status, int distance, boolean unloaded, Optiona
         return switch(this.status){
             case NO_TARGET -> Component.translatable("launchpads.status.no_target");
             case OTHER_DIMENSION -> Component.translatable("launchpads.status.other_dimension");
-            case OUT_OF_RANGE -> Component.translatable("launchpads.status.out_of_range", this.distance, type.range());
+            // Within the horizontal range it's the height that's too much
+            case OUT_OF_RANGE -> this.distance > type.range()
+                ? Component.translatable("launchpads.status.out_of_range", this.distance, type.range())
+                : Component.translatable("launchpads.status.out_of_height", type.verticalRange());
             case NOTHING_TO_LAND_ON -> Component.translatable("launchpads.status.nothing_to_land_on");
             case NO_ROOM -> Component.translatable("launchpads.status.no_room");
             case USABLE -> {

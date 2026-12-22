@@ -38,7 +38,7 @@ public final class Flights {
     private static int nextId = 1;
 
     public enum EndReason {
-        LANDED, LIQUID, TELEPORT, MOUNT, ELYTRA, TIMEOUT, SERVER
+        LANDED, LIQUID, TELEPORT, MOUNT, ELYTRA, TIMEOUT, SERVER, FLYING
     }
 
     public static @Nullable LaunchFlight get(Entity entity){
@@ -170,10 +170,14 @@ public final class Flights {
             end(entity, EndReason.LIQUID);
         else if(entity instanceof LivingEntity living && living.isFallFlying())
             end(entity, EndReason.ELYTRA);
+        else if(entity instanceof Player player && (player.isSpectator() || player.getAbilities().flying))
+            end(entity, EndReason.FLYING);
         else if(!entity.level().isClientSide()){
             if(flight.age(entity) > flight.trajectory.duration() + TIMEOUT_MARGIN)
                 end(entity, EndReason.TIMEOUT);
             else{
+                if(isClientMovedOnServer(entity))
+                    flight.advance(entity.tickCount);
                 flight.updateDistance(entity.position());
                 if(entity instanceof ServerPlayer player)
                     player.applyPostImpulseGraceTime(2);
@@ -205,7 +209,7 @@ public final class Flights {
                 landSafely(entity);
             }
             case ELYTRA -> entity.setDeltaMovement(entity.getDeltaMovement().add(flight.velocity()));
-            case LIQUID, TELEPORT, MOUNT -> {
+            case LIQUID, TELEPORT, MOUNT, FLYING -> {
                 setSafeFlight(entity, false);
                 for(Entity passenger : entity.getIndirectPassengers())
                     setSafeFlight(passenger, false);

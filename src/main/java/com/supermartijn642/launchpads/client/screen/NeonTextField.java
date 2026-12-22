@@ -1,5 +1,6 @@
 package com.supermartijn642.launchpads.client.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.supermartijn642.core.gui.GuiGraphicsHelper;
 import com.supermartijn642.core.gui.widget.premade.TextFieldWidget;
 import com.supermartijn642.launchpads.pad.NeonColor;
@@ -44,9 +45,9 @@ public class NeonTextField extends TextFieldWidget {
     public boolean mousePressed(int mouseX, int mouseY, MouseButtonInfo info, boolean isDoubleClick, boolean hasBeenHandled){
         if(!hasBeenHandled && NeonGui.inside(mouseX, mouseY, this.x, this.y, this.width, this.height)){
             this.setSelected(true);
-            if(info.button() == 1)
+            if(info.button() == InputConstants.MOUSE_BUTTON_RIGHT)
                 this.clear();
-            else if(info.button() == 0){
+            else if(info.button() == InputConstants.MOUSE_BUTTON_LEFT){
                 String text = this.getText();
                 if(isDoubleClick){
                     // Select the word under the mouse
@@ -73,7 +74,7 @@ public class NeonTextField extends TextFieldWidget {
 
     @Override
     public boolean mouseDragged(int mouseX, int mouseY, MouseButtonInfo info, double deltaX, double deltaY, boolean hasBeenHandled){
-        if(!hasBeenHandled && this.selected && info.button() == 0)
+        if(!hasBeenHandled && this.selected && info.button() == InputConstants.MOUSE_BUTTON_LEFT)
             this.cursorPosition = this.getMousePositionIndex(mouseX, mouseY);
         return hasBeenHandled;
     }

@@ -1,14 +1,16 @@
 package com.supermartijn642.launchpads.test;
 
-import com.supermartijn642.core.gui.WidgetScreen;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.supermartijn642.launchpads.LaunchPads;
+import com.supermartijn642.launchpads.LaunchPadsComponents;
 import com.supermartijn642.launchpads.block.LaunchPadBlock;
 import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
-import com.supermartijn642.launchpads.client.PadScreens;
-import com.supermartijn642.launchpads.client.screen.PadScreen;
 import com.supermartijn642.launchpads.flight.Flights;
 import com.supermartijn642.launchpads.pad.EntityKind;
 import com.supermartijn642.launchpads.pad.KindFilters;
+import com.supermartijn642.launchpads.pad.PadData;
+import com.supermartijn642.launchpads.pad.PadType;
+import com.supermartijn642.launchpads.pad.PowerMode;
 import com.supermartijn642.launchpads.pad.TargetCheck;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -17,20 +19,31 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerCon
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.chicken.Chicken;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import org.lwjgl.sdl.SDLVideo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * Client game tests: a player lands on the target in singleplayer and on a dedicated server without being kicked or pulled
@@ -40,6 +53,10 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("launchpads-test");
     private static final double LANDING_TOLERANCE = 0.5;
+    /**
+     * Skips the player landings, for a quick look at the screens: {@code gradlew runClientGameTest -PonlyScreens}
+     */
+    private static final boolean ONLY_SCREENS = Boolean.getBoolean("launchpads.onlyScreens");
 
     private record PlayerLane(LaunchPadBlock block, BlockPos pad, BlockPos target, int arc) {
 
@@ -57,8 +74,10 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
             singleplayer.getConnection().waitForChunksDownload();
             context.runOnClient(client -> client.options.renderDistance().set(8));
             context.waitTicks(20);
-            this.playerLanes(context, singleplayer.getServer(), singleplayer.getConnection(), "singleplayer", failures);
             this.screenshots(context, singleplayer.getServer(), singleplayer.getConnection());
+            if(ONLY_SCREENS)
+                return;
+            this.playerLanes(context, singleplayer.getServer(), singleplayer.getConnection(), "singleplayer", failures);
         }
 
         context.runOnClient(client -> client.options.renderDistance().set(5));
@@ -137,67 +156,231 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
     }
 
     /**
-     * Every page of the Launch Pad and Advanced Launch Pad screens, at a 320x240 GUI.
+     * Every page of the Launch Pad and Advanced Launch Pad screens at a 320x240 GUI, used with real clicks, and the pads in the
+     * world.
      */
     private void screenshots(ClientGameTestContext context, TestServerContext server, TestServerConnection connection){
-        BlockPos origin = server.computeOnServer(s -> connection.getServerPlayer().blockPosition().offset(-3, 0, 0));
+        BlockPos origin = server.computeOnServer(s -> connection.getServerPlayer().blockPosition().offset(-3, 40, 0));
         BlockPos pad = origin;
         BlockPos advanced = origin.offset(0, 0, -3);
+        BlockPos empty = origin.offset(3, 0, -3);
         server.runOnServer(s -> {
             ServerLevel level = connection.getServerLevel();
+            for(BlockPos pos : BlockPos.betweenClosed(origin.offset(-20, -1, -8), origin.offset(8, -1, 6)))
+                level.setBlockAndUpdate(pos, Blocks.GRASS_BLOCK.defaultBlockState());
             level.setBlockAndUpdate(pad, LaunchPads.launch_pad.defaultBlockState());
             level.setBlockAndUpdate(advanced, LaunchPads.advanced_launch_pad.defaultBlockState());
+            level.setBlockAndUpdate(empty, LaunchPads.launch_pad.defaultBlockState());
+            Block[] blocks = {Blocks.OAK_PLANKS, Blocks.COBBLESTONE, Blocks.HAY_BLOCK};
             for(int i = 0; i < 3; i++)
-                level.setBlockAndUpdate(origin.offset(-8 - 4 * i, 0, -3), Blocks.STONE.defaultBlockState());
+                level.setBlockAndUpdate(origin.offset(-8 - 4 * i, 0, -3), blocks[i].defaultBlockState());
             ((LaunchPadBlockEntity)level.getBlockEntity(pad)).setTarget(0, origin.offset(-8, 0, -3), 8);
             LaunchPadBlockEntity advancedPad = (LaunchPadBlockEntity)level.getBlockEntity(advanced);
             for(int i = 0; i < 3; i++)
                 advancedPad.setTarget(i, origin.offset(-8 - 4 * i, 0, -3), 4 + 8 * i);
             advancedPad.setTargetName(1, "Stone pile");
+            advancedPad.setActiveTarget(0);
+            Player player = connection.getServerPlayer();
+            Item[] items = {Items.WHEAT, Items.DIAMOND_SWORD, Items.COBBLESTONE, Items.APPLE, Items.OAK_LOG, Items.REDSTONE};
+            for(int i = 0; i < items.length; i++)
+                player.getInventory().setItem(i < 3 ? i : 6 + i, new ItemStack(items[i], i == 1 ? 1 : 12));
+            // Pads that keep their settings, for their tooltips, and one to hold
+            ItemStack advancedItem = new ItemStack(LaunchPads.advanced_launch_pad), padItem = new ItemStack(LaunchPads.launch_pad);
+            advancedItem.set(LaunchPadsComponents.PAD_DATA, advancedPad.getData());
+            padItem.set(LaunchPadsComponents.PAD_DATA, ((LaunchPadBlockEntity)level.getBlockEntity(pad)).getData());
+            player.getInventory().setItem(12, advancedItem);
+            player.getInventory().setItem(13, padItem);
+            player.getInventory().setItem(6, new ItemStack(LaunchPads.launch_pad));
+            player.getInventory().setItem(7, new ItemStack(LaunchPads.advanced_launch_pad));
         });
-        context.waitTick();
+        server.runCommand("time set noon");
+        server.runCommand(String.format(Locale.ROOT, "tp @a %d %d %d 135 35", origin.getX() + 4, origin.getY(), origin.getZ() + 2));
+        context.waitTicks(20);
         connection.waitForClientboundPackets();
 
+        // In the hand
+        context.getInput().resizeWindow(1280, 720);
+        context.runOnClient(client -> client.gui.hud.getChat().clearMessages(false));
+        for(int slot : new int[]{6, 7, 8}){
+            context.runOnClient(client -> client.player.getInventory().setSelectedSlot(slot));
+            context.waitTicks(15);
+            if(slot != 8)
+                this.screenshot(context, slot == 6 ? "held_pad" : "held_advanced");
+            if(slot == 7){
+                context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+                context.waitTicks(5);
+                this.screenshot(context, "held_third_person");
+                context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+            }
+        }
+
+        // In the world, seen without the hand and the hotbar
+        GameType gameType = server.computeOnServer(s -> connection.getServerPlayer().gameMode.getGameModeForPlayer());
+        server.runOnServer(s -> connection.getServerPlayer().setGameMode(GameType.SPECTATOR));
+        this.look(context, server, origin.getX() + 3.2, origin.getY() + 0.6, origin.getZ() + 1.2, 135, 35);
+        this.screenshot(context, "world_pads");
+        this.look(context, server, pad.getX() + 0.5, pad.getY() + 0.2, pad.getZ() + 0.5, 180, 90);
+        this.screenshot(context, "world_pad_top");
+        this.look(context, server, advanced.getX() + 0.5, advanced.getY() + 0.2, advanced.getZ() + 0.5, 180, 90);
+        this.screenshot(context, "world_advanced_top");
+        this.look(context, server, advanced.getX() + 0.5, advanced.getY() - 0.6, advanced.getZ() + 2.4, 180, 25);
+        this.screenshot(context, "world_advanced");
+        Entity chicken = server.computeOnServer(s -> {
+            LaunchPadBlockEntity entity = (LaunchPadBlockEntity)connection.getServerLevel().getBlockEntity(advanced);
+            entity.setLaunchDelay(4);
+            entity.setFilters(0, KindFilters.DEFAULT.withKind(EntityKind.ANIMALS, true));
+            // It would sometimes walk off the pad during the countdown
+            Chicken spawned = EntityTypes.CHICKEN.spawn(connection.getServerLevel(), advanced.above(), EntitySpawnReason.COMMAND);
+            spawned.removeFreeWill();
+            return spawned;
+        });
+        context.waitTicks(20);
+        this.screenshot(context, "world_countdown");
+        server.waitFor(s -> Flights.isFlying(chicken), 100);
+        this.screenshot(context, "world_launch");
+        context.waitTicks(4);
+        this.screenshot(context, "world_launch_after");
+        server.waitFor(s -> !Flights.isFlying(chicken), 200);
+        server.runOnServer(s -> {
+            chicken.discard();
+            ((LaunchPadBlockEntity)connection.getServerLevel().getBlockEntity(advanced)).setFilters(0, KindFilters.DEFAULT);
+            ServerPlayer player = connection.getServerPlayer();
+            player.setGameMode(gameType);
+            player.getAbilities().flying = false;
+            player.onUpdateAbilities();
+        });
+        server.runCommand(String.format(Locale.ROOT, "tp @a %d %d %d 135 35", origin.getX() + 4, origin.getY(), origin.getZ() + 2));
+        context.waitTicks(10);
+
+        // The screens
+        PowerMode defaultPower = PadData.defaultFor(PadType.LAUNCH_PAD).power();
+        context.runOnClient(client -> LOGGER.info("Client window hidden: {}", (SDLVideo.SDL_GetWindowFlags(client.getWindow().handle()) & 0x8) != 0));
         context.runOnClient(client -> client.options.guiScale().set(2));
         context.getInput().resizeWindow(640, 480);
         context.waitTicks(2);
-        this.screenshotPages(context, pad, "pad");
-        this.screenshotPages(context, advanced, "advanced");
+        this.openScreen(context, server, connection, empty);
+        this.screenshot(context, "empty_main");
+        this.openScreen(context, server, connection, pad);
+        this.screenshot(context, "pad_main");
+        this.click(context, InputConstants.MOUSE_BUTTON_LEFT, 316, 224, 230, 46);
+        this.expect(server, connection, pad, "players switched", entity -> entity.getData().target(0).filters().has(EntityKind.PLAYERS) != KindFilters.DEFAULT.has(EntityKind.PLAYERS));
+        this.click(context, InputConstants.MOUSE_BUTTON_LEFT, 316, 224, 250, 160);
+        this.expect(server, connection, pad, "next power mode", entity -> entity.getData().power() == defaultPower.next());
+        this.click(context, InputConstants.MOUSE_BUTTON_RIGHT, 316, 224, 250, 160);
+        this.expect(server, connection, pad, "previous power mode", entity -> entity.getData().power() == defaultPower);
+        this.screenshot(context, "pad_clicked");
+
+        this.openScreen(context, server, connection, advanced);
+        this.click(context, InputConstants.MOUSE_BUTTON_LEFT, 316, 236, 180, 32);
+        // Away from the tabs, so no tooltip covers the page
+        this.moveCursor(context, 316, 236, 200, 8);
+        this.screenshot(context, "advanced_tab_2");
+        this.click(context, InputConstants.MOUSE_BUTTON_LEFT, 316, 236, 280, 57);
+        this.screenshot(context, "advanced_rename");
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        this.click(context, InputConstants.MOUSE_BUTTON_LEFT, 316, 236, 290, 32);
+        this.screenshot(context, "advanced_tab_empty");
+        this.click(context, InputConstants.MOUSE_BUTTON_LEFT, 316, 236, 140, 32);
+        this.moveCursor(context, 316, 236, 200, 8);
+        this.screenshot(context, "advanced_main");
+
+        // Filter pages, opened with their funnel buttons
+        this.openFilter(context, 0);
+        this.screenshot(context, "players");
+        this.back(context, 294, 155);
+        this.openFilter(context, 1);
+        this.click(context, InputConstants.MOUSE_BUTTON_LEFT, 294, 213, 40, 90);
+        this.click(context, InputConstants.MOUSE_BUTTON_LEFT, 294, 213, 110, 155);
+        this.expect(server, connection, advanced, "2 animals selected", entity -> entity.getData().target(0).filters().mobFilter(EntityKind.ANIMALS).types().size() == 2);
+        this.moveCursor(context, 294, 213, 40, 90);
+        this.screenshot(context, "animals");
+        this.back(context, 294, 213);
+        this.openFilter(context, 2);
+        this.click(context, InputConstants.MOUSE_BUTTON_LEFT, 294, 213, 40, 90);
+        this.click(context, InputConstants.MOUSE_BUTTON_LEFT, 294, 213, 250, 32);
+        this.expect(server, connection, advanced, "monster deny list", entity -> entity.getData().target(0).filters().mobFilter(EntityKind.MONSTERS).deny());
+        this.click(context, InputConstants.MOUSE_BUTTON_LEFT, 294, 213, 284, 180);
+        this.screenshot(context, "monsters");
+        this.back(context, 294, 213);
+        this.openFilter(context, 3);
+        this.screenshot(context, "items_empty");
+        this.click(context, InputConstants.MOUSE_BUTTON_LEFT, 192, 218, 16, 190);
+        this.click(context, InputConstants.MOUSE_BUTTON_LEFT, 192, 218, 36, 190);
+        this.expect(server, connection, advanced, "2 items listed", entity -> entity.getData().target(0).filters().items().slots().stream().filter(Optional::isPresent).count() == 2);
+        this.screenshot(context, "items");
+        this.moveCursor(context, 192, 218, 76, 128);
+        this.screenshot(context, "tooltip_advanced");
+        this.moveCursor(context, 192, 218, 96, 128);
+        this.screenshot(context, "tooltip_pad");
+        this.back(context, 192, 218);
+        this.screenshot(context, "advanced_filtered");
+
+        // Aim mode
+        this.click(context, InputConstants.MOUSE_BUTTON_LEFT, 316, 236, 280, 157);
+        context.getInput().resizeWindow(1280, 720);
+        server.runCommand(String.format(Locale.ROOT, "tp @a %d %d %d 100 12", origin.getX() + 4, origin.getY(), origin.getZ() + 1));
+        context.waitTicks(20);
+        this.screenshot(context, "aim");
+        // Something in the way, above the line of sight
+        server.runOnServer(s -> {
+            for(BlockPos pos : BlockPos.betweenClosed(origin.offset(-2, 3, -4), origin.offset(-2, 6, 2)))
+                connection.getServerLevel().setBlockAndUpdate(pos, Blocks.GLASS.defaultBlockState());
+        });
+        context.waitTicks(20);
+        this.screenshot(context, "aim_blocked");
     }
 
-    private void screenshotPages(ClientGameTestContext context, BlockPos pos, String name){
-        context.runOnClient(client -> PadScreens.open((LaunchPadBlockEntity)client.level.getBlockEntity(pos)));
-        context.waitTicks(5);
-        context.takeScreenshot("launchpads_" + name + "_main");
-        for(String page : new String[]{"ITEMS", "ANIMALS", "MONSTERS", "PLAYERS"}){
-            context.runOnClient(client -> this.openPage(client, page));
-            context.waitTicks(5);
-            context.takeScreenshot("launchpads_" + name + "_" + page.toLowerCase(Locale.ROOT));
-        }
-        context.setScreen(() -> null);
-        context.waitTick();
+    private void screenshot(ClientGameTestContext context, String name){
+        context.runOnClient(client -> client.gui.toastManager().clear());
+        context.waitTicks(2);
+        context.takeScreenshot("launchpads_" + name);
     }
 
     /**
-     * Switches the open pad screen to one of its filter pages.
+     * Opens a pad's screen from the server, as a click on the pad does, since the server only takes changes from players it
+     * opened the screen for.
      */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private void openPage(Minecraft client, String page){
-        Screen screen = client.gui.screen();
-        if(!(screen instanceof WidgetScreen<?>))
-            throw new AssertionError("No pad screen open: " + screen);
-        try{
-            Field widgetField = WidgetScreen.class.getDeclaredField("widget");
-            widgetField.setAccessible(true);
-            Object widget = widgetField.get(screen);
-            if(!(widget instanceof PadScreen))
-                throw new AssertionError("Not a pad screen: " + widget);
-            Class<? extends Enum> pageClass = (Class<? extends Enum>)Class.forName(PadScreen.class.getName() + "$Page");
-            Method openPage = PadScreen.class.getDeclaredMethod("openPage", pageClass);
-            openPage.setAccessible(true);
-            openPage.invoke(widget, Enum.valueOf(pageClass, page));
-        }catch(ReflectiveOperationException e){
-            throw new AssertionError("Could not open the " + page + " page", e);
-        }
+    private void openScreen(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, BlockPos pos){
+        server.runOnServer(s -> ((LaunchPadBlockEntity)connection.getServerLevel().getBlockEntity(pos)).openScreen(connection.getServerPlayer()));
+        connection.waitForClientboundPackets();
+        context.waitTicks(5);
+    }
+
+    private void look(ClientGameTestContext context, TestServerContext server, double x, double y, double z, int yaw, int pitch){
+        server.runCommand(String.format(Locale.ROOT, "tp @a %.2f %.2f %.2f %d %d", x, y, z, yaw, pitch));
+        context.waitTicks(10);
+    }
+
+    /**
+     * Clicks in the open pad screen, which is centred in a 320x240 GUI at scale 2.
+     * @param width  the width of the open page
+     * @param height the height of the open page
+     */
+    private void click(ClientGameTestContext context, int button, int width, int height, int x, int y){
+        this.moveCursor(context, width, height, x, y);
+        context.getInput().pressMouse(button);
+        context.waitTicks(5);
+    }
+
+    private void moveCursor(ClientGameTestContext context, int width, int height, int x, int y){
+        context.getInput().setCursorPos(2 * ((320 - width) / 2 + x) + 1, 2 * ((240 - height) / 2 + y) + 1);
+        context.waitTicks(2);
+    }
+
+    /**
+     * Opens a filter page of the Advanced Launch Pad's screen.
+     */
+    private void openFilter(ClientGameTestContext context, int kind){
+        this.click(context, InputConstants.MOUSE_BUTTON_LEFT, 316, 236, 125 + 91 * (kind % 2) + 80, 178 + 19 * (kind / 2));
+    }
+
+    private void back(ClientGameTestContext context, int width, int height){
+        this.click(context, InputConstants.MOUSE_BUTTON_LEFT, width, height, 12, 11);
+    }
+
+    private void expect(TestServerContext server, TestServerConnection connection, BlockPos pos, String description, Predicate<LaunchPadBlockEntity> check){
+        connection.waitForServerboundPackets();
+        if(!server.computeOnServer(s -> check.test((LaunchPadBlockEntity)connection.getServerLevel().getBlockEntity(pos))))
+            throw new AssertionError("Clicking in the screen didn't work: " + description);
     }
 }

@@ -1,10 +1,12 @@
 {
   "parent": "launchpads:item/launch_pad/base",
   "textures": {
+    "bottom": "launchpads:block/lp_bottom",
     "chevrons": "launchpads:block/pad/cyan/lp_chevrons",
     "chevrons_neon": "launchpads:block/pad/cyan/lp_chevrons_neon",
     "plate": "launchpads:block/pad/cyan/lp_ring_plate",
     "plate_neon": "launchpads:block/pad/cyan/lp_ring_plate_neon",
+    "shaft": "launchpads:block/lp_shaft",
     "side": "launchpads:block/pad/cyan/lp_side",
     "side_neon": "launchpads:block/pad/cyan/lp_side_neon",
     "top": "launchpads:block/lp_top"

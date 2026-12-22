@@ -84,6 +84,8 @@ public class PacketTargetSetting extends PadPacket {
 
     @Override
     protected void handle(LaunchPadBlockEntity pad, PacketContext context){
+        if(!pad.isViewer(context.getPlayer()))
+            return;
         switch(this.setting){
             case NAME -> pad.setTargetName(this.index, this.name);
             case ARC_HEIGHT -> pad.setArcHeight(this.index, this.arcHeight);

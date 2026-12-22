@@ -31,7 +31,8 @@ public final class FlightKeys {
         if(ticksLeft <= 0)
             return keys;
         LocalPlayer player = Minecraft.getInstance().player;
-        if(player == null || !Flights.isFlying(player.getRootVehicle())){
+        // On a pad the next launch may be about to follow: still holding the key would walk the player off it
+        if(player == null || (!Flights.isFlying(player.getRootVehicle()) && Flights.findPad(player.getRootVehicle()) == null)){
             ticksLeft = 0;
             return keys;
         }

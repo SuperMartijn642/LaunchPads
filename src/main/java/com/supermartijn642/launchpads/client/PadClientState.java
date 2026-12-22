@@ -25,4 +25,8 @@ public class PadClientState {
      * The hum sound instance while it plays.
      */
     public Object hum;
+    /**
+     * Game time from which the hum may start again, so a muted hum isn't restarted every tick.
+     */
+    public long nextHum;
 }

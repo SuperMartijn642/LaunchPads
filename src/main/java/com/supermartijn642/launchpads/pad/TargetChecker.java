@@ -101,10 +101,20 @@ public final class TargetChecker {
         Double top = landingTop(level, target.pos());
         if(top == null)
             return TargetCheck.of(TargetCheck.Status.NOTHING_TO_LAND_ON, distance, Double.NaN);
+        if(hasLava(level, target.pos(), top))
+            return TargetCheck.of(TargetCheck.Status.NOTHING_TO_LAND_ON, distance, top);
         double room = slot.filters().onlyItems() ? ITEM_ROOM_HEIGHT : ROOM_HEIGHT;
         if(!hasRoom(level, target.pos(), top, BOX_WIDTH, room))
             return TargetCheck.of(TargetCheck.Status.NO_ROOM, distance, top);
         return TargetCheck.of(TargetCheck.Status.USABLE, distance, top);
+    }
+
+    /**
+     * Whether an entity landing on a target block would end up in lava: the block holds it, or it covers the block.
+     */
+    private static boolean hasLava(BlockGetter level, BlockPos target, double top){
+        return level.getFluidState(target).is(FluidTags.LAVA)
+            || level.getFluidState(BlockPos.containing(target.getX() + 0.5, top + LIFT, target.getZ() + 0.5)).is(FluidTags.LAVA);
     }
 
     /**

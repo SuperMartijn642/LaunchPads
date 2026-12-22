@@ -41,6 +41,7 @@ public final class AimArc {
                 new TrajectoryRenderer.Span(hitTime, duration, core, glow, FAINT, false)
             ));
             batch.cross(trajectory.pointAt(hitTime), bad);
+            batch.outline(aim.hit().get().pos(), bad);
         }else if(!check.isUsable())
             batch.arc(trajectory, List.of(new TrajectoryRenderer.Span(0, duration, bad, bad, 1, false)));
         else

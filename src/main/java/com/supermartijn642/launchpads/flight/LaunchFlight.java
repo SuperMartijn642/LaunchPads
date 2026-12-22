@@ -117,6 +117,22 @@ public class LaunchFlight {
         this.moveIntended = null;
     }
 
+    /**
+     * Follows the arc for a tick in which a client moved the entity, so a vehicle flies on at the right speed when the server
+     * takes over because its rider left.
+     */
+    public void advance(int tick){
+        if(tick == this.lastMoveTick)
+            return;
+        this.lastMoveTick = tick;
+        this.moves++;
+        this.velocityY -= this.trajectory.gravity();
+        if(this.moves >= this.trajectory.duration()){
+            this.velocityX = 0;
+            this.velocityZ = 0;
+        }
+    }
+
     private static boolean blocked(double intended, double actual){
         return Math.abs(intended) > 1e-7 && Math.abs(intended - actual) > 1e-5;
     }

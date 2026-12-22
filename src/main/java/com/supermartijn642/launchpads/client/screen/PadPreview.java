@@ -1,5 +1,6 @@
 package com.supermartijn642.launchpads.client.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.QuadInstance;
@@ -25,6 +26,9 @@ import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.BlockStateModelSet;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -33,7 +37,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.Util;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -47,7 +50,6 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -71,7 +73,15 @@ public class PadPreview {
      */
     private static final long IDLE_DELAY = 2000, HINT_DELAY = 600;
     private static final int AREA_RADIUS = 2;
-    private static final int AREA_ALPHA = 0xCC, PATH_ALPHA = 0x66;
+    /**
+     * How solid the blocks are: the pad and the target themselves, the ground around them, what stands on it, and the path.
+     */
+    private static final int SOLID_ALPHA = 0xFF, GROUND_ALPHA = 0xE6, ABOVE_ALPHA = 0x66, PATH_ALPHA = 0x80;
+    /**
+     * How far around the pad and the target the view always reaches, in blocks.
+     */
+    private static final float FIT_RADIUS = 1.6f;
+    private static final int MESSAGE_LINE = 10;
     private static final double PATH_MARGIN = 1, PATH_STEP = 0.5;
     private static final int MAX_PATH_SAMPLES = 2048;
     private static final int REBUILD_INTERVAL = 20;
@@ -83,7 +93,7 @@ public class PadPreview {
     /**
      * How much of the view the scene fills at zoom 1.
      */
-    private static final float FIT = 0.85f;
+    private static final float FIT = 0.92f;
     /**
      * How fast the dashes of a clear arc flow from the pad to the target, in pixels per second.
      */
@@ -111,6 +121,13 @@ public class PadPreview {
     private final Quaternionf rotation = new Quaternionf();
     private final Vector3f scratch = new Vector3f();
     private float centerX, centerY, centerZ, radius = 1, scale = 1;
+    /**
+     * The middle of what's shown, after turning.
+     */
+    private float offsetX, offsetY;
+    private float middleY;
+    private double flightTime = -1;
+    private TargetCheck check = TargetCheck.NO_TARGET;
 
     // The blocks in the view
     private List<PreviewBlock> blocks = List.of();
@@ -129,6 +146,8 @@ public class PadPreview {
         this.viewY = y;
         this.viewWidth = width;
         this.viewHeight = height;
+        this.flightTime = -1;
+        this.check = serverCheck;
         NeonGui.view(helper, graphics, x, y, width, height);
         Level level = pad.getLevel();
         if(level == null)
@@ -174,18 +193,44 @@ public class PadPreview {
             check = serverCheck.withPathHit(hit, hit.map(pos -> level.getBlockState(pos).getBlock()).orElse(Blocks.AIR));
         }
 
-        this.placeCamera(padPos, target, trajectory, partialTicks);
-        this.renderBlocks(helper, x, y, width, height);
+        this.check = check;
+        if(trajectory != null)
+            this.flightTime = trajectory.duration();
+        Component message = null;
+        if(otherDimension)
+            message = Component.translatable("launchpads.status.other_dimension");
+        else if(target != null)
+            message = message(check, pad.getPadType()).orElse(null);
+        List<FormattedCharSequence> lines = message == null ? List.of() : font.split(message, width - 14);
+        int messageHeight = lines.isEmpty() ? 0 : lines.size() * MESSAGE_LINE + 5;
+
+        this.placeCamera(padPos, target, trajectory, messageHeight == 0 ? height : height - messageHeight - 3, partialTicks);
+        this.renderBlocks(helper, x, y, width, height, pad, partialTicks);
         if(target != null && trajectory != null)
             this.renderArc(helper, graphics, padPos, target, top, trajectory, check, color);
-        this.renderTag(graphics, font, x, y, width, slot, otherDimension, trajectory, check);
-        Optional<Component> message = Optional.empty();
-        if(otherDimension)
-            message = Optional.of(Component.translatable("launchpads.status.other_dimension"));
-        else if(target != null)
-            message = message(check, pad.getPadType());
-        if(message.isPresent())
-            this.renderMessage(graphics, font, x, y, width, height, message.get());
+        if(!lines.isEmpty())
+            renderMessage(graphics, font, x + 3, y + height - 3 - messageHeight, width - 6, messageHeight, lines);
+    }
+
+    /**
+     * The flight time of the shown arc in ticks, or -1 without one.
+     */
+    public double flightTime(){
+        return this.flightTime;
+    }
+
+    /**
+     * Whether the shown target can be reached with the shown arc.
+     */
+    public boolean isReachable(){
+        return this.flightTime >= 0 && this.check.isUsable() && !this.check.hitsSomething();
+    }
+
+    /**
+     * What's shown right now, with the arc height the player is still changing.
+     */
+    public TargetCheck shownCheck(){
+        return this.check;
     }
 
     private static float defaultYaw(BlockPos padPos, @Nullable BlockPos target){
@@ -218,31 +263,46 @@ public class PadPreview {
     }
 
     /**
-     * Fits the pad, the target and the arc in the view and turns it.
+     * Turns the view, and moves and scales it so the pad, the target and the arc just fit in it as seen from there.
+     * @param height the height left above the message
      */
-    private void placeCamera(BlockPos padPos, @Nullable BlockPos target, @Nullable Trajectory trajectory, float partialTicks){
+    private void placeCamera(BlockPos padPos, @Nullable BlockPos target, @Nullable Trajectory trajectory, int height, float partialTicks){
+        float yaw = this.dragging ? this.yaw : this.previousYaw + (this.yaw - this.previousYaw) * partialTicks;
+        this.rotation.rotationX((float)Math.toRadians(this.pitch)).rotateY((float)Math.toRadians(yaw));
+
+        int tx = target == null ? 0 : target.getX() - padPos.getX();
+        int ty = target == null ? 0 : target.getY() - padPos.getY();
+        int tz = target == null ? 0 : target.getZ() - padPos.getZ();
+        this.centerX = tx / 2f + 0.5f;
+        this.centerY = ty / 2f + 0.5f;
+        this.centerZ = tz / 2f + 0.5f;
+
+        // Bounds as seen from the viewer
         float[] bounds = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
-        include(bounds, -AREA_RADIUS, -AREA_RADIUS, -AREA_RADIUS);
-        include(bounds, AREA_RADIUS + 1, AREA_RADIUS + 1, AREA_RADIUS + 1);
-        if(target != null){
-            int tx = target.getX() - padPos.getX(), ty = target.getY() - padPos.getY(), tz = target.getZ() - padPos.getZ();
-            include(bounds, tx - AREA_RADIUS, ty - AREA_RADIUS, tz - AREA_RADIUS);
-            include(bounds, tx + AREA_RADIUS + 1, ty + AREA_RADIUS + 1, tz + AREA_RADIUS + 1);
-        }
+        this.includeArea(bounds, 0, 0, 0);
+        if(target != null)
+            this.includeArea(bounds, tx, ty, tz);
         if(trajectory != null){
             for(int i = 0; i <= ARC_SAMPLES; i++){
                 Vec3 point = trajectory.pointAt(trajectory.duration() * i / ARC_SAMPLES);
-                include(bounds, (float)(point.x - padPos.getX()), (float)(point.y - padPos.getY()), (float)(point.z - padPos.getZ()));
+                this.includeTurned(bounds, (float)(point.x - padPos.getX()), (float)(point.y - padPos.getY()), (float)(point.z - padPos.getZ()));
             }
         }
-        this.centerX = (bounds[0] + bounds[3]) / 2;
-        this.centerY = (bounds[1] + bounds[4]) / 2;
-        this.centerZ = (bounds[2] + bounds[5]) / 2;
-        float dx = bounds[3] - bounds[0], dy = bounds[4] - bounds[1], dz = bounds[5] - bounds[2];
-        this.radius = Math.max((float)Math.sqrt(dx * dx + dy * dy + dz * dz) / 2, 1);
-        this.scale = FIT * Math.min(this.viewWidth, this.viewHeight) / (2 * this.radius) * this.zoom;
-        float yaw = this.dragging ? this.yaw : this.previousYaw + (this.yaw - this.previousYaw) * partialTicks;
-        this.rotation.rotationX((float)Math.toRadians(this.pitch)).rotateY((float)Math.toRadians(yaw));
+        this.offsetX = (bounds[0] + bounds[3]) / 2;
+        this.offsetY = (bounds[1] + bounds[4]) / 2;
+        this.middleY = height / 2f;
+        this.radius = Math.max(Math.max(Math.abs(bounds[2]), Math.abs(bounds[5])) + 2 * AREA_RADIUS, 1);
+        this.scale = FIT * Math.min(this.viewWidth / Math.max(bounds[3] - bounds[0], 1), height / Math.max(bounds[4] - bounds[1], 1)) * this.zoom;
+    }
+
+    private void includeArea(float[] bounds, int x, int y, int z){
+        for(int i = 0; i < 8; i++)
+            this.includeTurned(bounds, x + 0.5f + ((i & 1) == 0 ? -FIT_RADIUS : FIT_RADIUS), y + ((i & 2) == 0 ? -1 : 1.3f), z + 0.5f + ((i & 4) == 0 ? -FIT_RADIUS : FIT_RADIUS));
+    }
+
+    private void includeTurned(float[] bounds, float x, float y, float z){
+        this.rotation.transform(x - this.centerX, y - this.centerY, z - this.centerZ, this.scratch);
+        include(bounds, this.scratch.x, this.scratch.y, this.scratch.z);
     }
 
     private static void include(float[] bounds, float x, float y, float z){
@@ -259,11 +319,11 @@ public class PadPreview {
      */
     private void project(double x, double y, double z, float[] out, int index){
         this.rotation.transform((float)(x - this.centerX), (float)(y - this.centerY), (float)(z - this.centerZ), this.scratch);
-        out[index * 2] = this.viewX + this.viewWidth / 2f + this.scale * this.scratch.x;
-        out[index * 2 + 1] = this.viewY + this.viewHeight / 2f - this.scale * this.scratch.y;
+        out[index * 2] = this.viewX + this.viewWidth / 2f + this.scale * (this.scratch.x - this.offsetX);
+        out[index * 2 + 1] = this.viewY + this.middleY - this.scale * (this.scratch.y - this.offsetY);
     }
 
-    private void renderBlocks(GuiGraphicsHelper helper, int x, int y, int width, int height){
+    private void renderBlocks(GuiGraphicsHelper helper, int x, int y, int width, int height, LaunchPadBlockEntity pad, float partialTicks){
         if(this.blocks.isEmpty())
             return;
         // Back to front, so the see-through blocks blend right
@@ -274,15 +334,25 @@ public class PadPreview {
 
         Quaternionf rotation = new Quaternionf(this.rotation);
         float centerX = this.centerX, centerY = this.centerY, centerZ = this.centerZ, scale = this.scale;
+        float offsetX = this.offsetX, offsetY = this.offsetY, middleY = this.middleY;
         float guiScale = (float)ClientUtils.getMinecraft().getWindow().getGuiScale();
         float depthScale = Math.min(1, MAX_DEPTH / (guiScale * scale * this.radius));
+        // The pad's plate, sleeves and chevrons are drawn by its block entity renderer
+        BlockEntityRenderer<LaunchPadBlockEntity,BlockEntityRenderState> renderer = ClientUtils.getMinecraft().getBlockEntityRenderDispatcher().getRenderer(pad);
+        BlockEntityRenderState state = renderer == null ? null : renderer.createRenderState();
+        if(state != null){
+            renderer.extractRenderState(pad, state, partialTicks, Vec3.atCenterOf(pad.getBlockPos()), null);
+            state.lightCoords = 15728880;
+        }
         helper.submitFeatures(x, y, width, height, (poseStack, collector) -> {
             ClientUtils.getMinecraft().gameRenderer.lighting().setupFor(Lighting.Entry.ITEMS_3D);
             poseStack.pushPose();
-            poseStack.translate(width / 2f, height / 2f, 0f);
+            poseStack.translate(width / 2f - offsetX * scale, middleY + offsetY * scale, 0f);
             poseStack.scale(scale, -scale, -scale * depthScale);
             poseStack.rotate(rotation);
             poseStack.translate(-centerX, -centerY, -centerZ);
+            if(state != null)
+                renderer.submit(state, poseStack, collector, new CameraRenderState());
             collector.submitCustomGeometry(poseStack, Sheets.translucentBlockItemSheet(), (pose, buffer) -> {
                 QuadInstance instance = new QuadInstance();
                 for(PreviewBlock block : sorted){
@@ -400,67 +470,13 @@ public class PadPreview {
     }
 
     /**
-     * The tag in the top left corner: the target's block, name, position and flight time, and whether it can be reached.
-     */
-    private void renderTag(GuiGraphicsExtractor graphics, Font font, int x, int y, int width, TargetSlot slot, boolean otherDimension, @Nullable Trajectory trajectory, TargetCheck check){
-        int tagX = x + 3, tagY = y + 3, tagHeight = 10;
-        float size = 6, smallSize = 5;
-        if(slot.pos().isEmpty()){
-            Component text = Component.translatable("launchpads.target.none");
-            int tagWidth = (int)Math.ceil(NeonGui.width(font, text, size)) + 6;
-            graphics.fill(tagX, tagY, tagX + tagWidth, tagY + tagHeight, NeonGui.TAG_BACKGROUND);
-            graphics.outline(tagX, tagY, tagWidth, tagHeight, NeonGui.LINE);
-            NeonGui.text(graphics, font, text, tagX + 3, NeonGui.middle(tagY, tagHeight, size), size, NeonGui.MUTED);
-            return;
-        }
-
-        BlockPos pos = slot.pos().get().pos();
-        ItemStack icon = new ItemStack(slot.block());
-        Component position = trajectory == null || otherDimension
-            ? Component.translatable("launchpads.screen.target_coordinates", pos.getX(), pos.getY(), pos.getZ())
-            : Component.translatable("launchpads.screen.target_position", pos.getX(), pos.getY(), pos.getZ(), String.format(Locale.ROOT, "%.1f", trajectory.duration() / 20));
-        boolean reachable = !otherDimension && check.isUsable() && !check.hitsSomething();
-        String mark = reachable ? "✓" : "✗";
-        float space = NeonGui.width(font, " ", size);
-        float iconWidth = icon.isEmpty() ? 0 : 8 + space;
-        float positionWidth = NeonGui.width(font, position, smallSize);
-        float markWidth = NeonGui.width(font, mark, size);
-        float nameSpace = width - 12 - iconWidth - space - positionWidth - space - markWidth;
-        Component name = NeonGui.ellipsize(font, slot.displayName(), Math.max(nameSpace, 0), size);
-        float nameWidth = NeonGui.width(font, name, size);
-        int tagWidth = (int)Math.ceil(iconWidth + nameWidth + space + positionWidth + space + markWidth) + 6;
-        graphics.fill(tagX, tagY, tagX + tagWidth, tagY + tagHeight, NeonGui.TAG_BACKGROUND);
-        graphics.outline(tagX, tagY, tagWidth, tagHeight, NeonGui.LINE);
-
-        float cursor = tagX + 3;
-        if(!icon.isEmpty()){
-            graphics.pose().pushMatrix();
-            graphics.pose().translate(cursor, tagY + 1);
-            graphics.pose().scale(0.5f, 0.5f);
-            graphics.item(icon, 0, 0);
-            graphics.pose().popMatrix();
-            cursor += iconWidth;
-        }
-        NeonGui.text(graphics, font, name, cursor, NeonGui.middle(tagY, tagHeight, size), size, NeonGui.INK);
-        cursor += nameWidth + space;
-        NeonGui.text(graphics, font, position, cursor, NeonGui.middle(tagY, tagHeight, smallSize), smallSize, NeonGui.MUTED);
-        cursor += positionWidth + space;
-        NeonGui.text(graphics, font, mark, cursor, NeonGui.middle(tagY, tagHeight, size), size, reachable ? NeonGui.OK : NeonGui.BAD);
-    }
-
-    /**
      * The warning along the bottom of the view.
      */
-    private void renderMessage(GuiGraphicsExtractor graphics, Font font, int x, int y, int width, int height, Component message){
-        float size = 5.5f;
-        int boxX = x + 3, boxWidth = width - 6;
-        List<FormattedCharSequence> lines = font.split(message, (int)((boxWidth - 6) * 7 / size));
-        int boxHeight = lines.size() * 8 + 4;
-        int boxY = y + height - 3 - boxHeight;
-        graphics.fill(boxX, boxY, boxX + boxWidth, boxY + boxHeight, NeonGui.MESSAGE_BACKGROUND);
-        graphics.outline(boxX, boxY, boxWidth, boxHeight, NeonGui.BAD);
+    private static void renderMessage(GuiGraphicsExtractor graphics, Font font, int x, int y, int width, int height, List<FormattedCharSequence> lines){
+        graphics.fill(x, y, x + width, y + height, NeonGui.MESSAGE_BACKGROUND);
+        graphics.outline(x, y, width, height, NeonGui.BAD);
         for(int i = 0; i < lines.size(); i++)
-            NeonGui.text(graphics, font, lines.get(i), boxX + 3, NeonGui.middle(boxY + 2 + i * 8, 8, size), size, NeonGui.WARNING);
+            NeonGui.text(graphics, font, lines.get(i), x + 4, y + 4 + i * MESSAGE_LINE, NeonGui.WARNING);
     }
 
     /**
@@ -489,8 +505,11 @@ public class PadPreview {
             }
         }
         addArea(alphas, padPos);
-        if(target != null)
+        if(target != null){
             addArea(alphas, target);
+            alphas.put(target.asLong(), SOLID_ALPHA);
+        }
+        alphas.put(padPos.asLong(), SOLID_ALPHA);
 
         // Only loaded blocks with a model
         Long2ObjectOpenHashMap<BlockState> states = new Long2ObjectOpenHashMap<>();
@@ -560,7 +579,7 @@ public class PadPreview {
         for(int x = -AREA_RADIUS; x <= AREA_RADIUS; x++){
             for(int y = -AREA_RADIUS; y <= AREA_RADIUS; y++){
                 for(int z = -AREA_RADIUS; z <= AREA_RADIUS; z++)
-                    alphas.put(BlockPos.asLong(center.getX() + x, center.getY() + y, center.getZ() + z), AREA_ALPHA);
+                    alphas.put(BlockPos.asLong(center.getX() + x, center.getY() + y, center.getZ() + z), y <= 0 ? GROUND_ALPHA : ABOVE_ALPHA);
             }
         }
     }
@@ -587,7 +606,7 @@ public class PadPreview {
      * Starts turning the view with the left mouse button.
      */
     public boolean mousePressed(double mouseX, double mouseY, int button){
-        if(button != 0 || !this.isHovered(mouseX, mouseY))
+        if(button != InputConstants.MOUSE_BUTTON_LEFT || !this.isHovered(mouseX, mouseY))
             return false;
         this.dragging = true;
         this.used = true;

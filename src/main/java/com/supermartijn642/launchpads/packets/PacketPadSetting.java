@@ -9,7 +9,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 
 /**
- * Changes one of a pad's settings from its screen, or tells the server the screen closed.
+ * Changes one of a pad's settings from its screen, or tells the server the screen closed. Only players the server opened the
+ * screen for can change settings, so a protected pad stays as it is.
  */
 public class PacketPadSetting extends PadPacket {
 
@@ -50,6 +51,8 @@ public class PacketPadSetting extends PadPacket {
 
     @Override
     protected void handle(LaunchPadBlockEntity pad, PacketContext context){
+        if(this.setting != Setting.SCREEN_CLOSED && !pad.isViewer(context.getPlayer()))
+            return;
         switch(this.setting){
             case POWER -> {
                 if(this.value >= 0 && this.value < PowerMode.values().length)

@@ -24,6 +24,9 @@
     "jade": [
       "com.supermartijn642.launchpads.compat.jade.LaunchPadsJadePlugin"
     ],
+    "theoneprobe": [
+      "com.supermartijn642.launchpads.compat.theoneprobe.LaunchPadsTheOneProbePlugin"
+    ],
     "jei_mod_plugin": [
       "com.supermartijn642.launchpads.compat.jei.LaunchPadsJEIPlugin"
     ]

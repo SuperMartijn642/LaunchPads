@@ -21,6 +21,11 @@ import java.util.Map;
  */
 public class LaunchPadsModelGenerator extends ResourceGenerator {
 
+    /**
+     * The texture of the chevron insert on the plate, with '_ready' and '_off' variants.
+     */
+    public static final String CHEVRON_TEXTURE = "lp_chevrons";
+
     private final Map<String,JsonObject> models = new LinkedHashMap<>();
 
     public LaunchPadsModelGenerator(ResourceCache cache){
@@ -36,14 +41,18 @@ public class LaunchPadsModelGenerator extends ResourceGenerator {
                     String sideSprite = sprite(color, lit ? side : side + "_off");
                     this.model(blockModel(type, color, lit), "block/" + type.identifier() + "/base", Map.of(
                         "top", "block/lp_top",
+                        "shaft", "block/lp_shaft",
+                        "bottom", "block/lp_bottom",
                         "side", sideSprite,
                         "side_neon", sideSprite + "_neon"
                     ));
                 }
 
-                String sideSprite = sprite(color, side), plate = sprite(color, plateTexture(type)), chevrons = sprite(color, "lp_chevrons");
+                String sideSprite = sprite(color, side), plate = sprite(color, plateTexture(type)), chevrons = sprite(color, CHEVRON_TEXTURE);
                 this.model(itemModel(type, color), "item/" + type.identifier() + "/base", Map.of(
                     "top", "block/lp_top",
+                    "shaft", "block/lp_shaft",
+                    "bottom", "block/lp_bottom",
                     "side", sideSprite,
                     "side_neon", sideSprite + "_neon",
                     "plate", plate,

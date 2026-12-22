@@ -1,5 +1,6 @@
 package com.supermartijn642.launchpads.client;
 
+import com.supermartijn642.launchpads.LaunchPadsConfig;
 import com.supermartijn642.launchpads.LaunchPadsSounds;
 import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
 import com.supermartijn642.launchpads.pad.NeonColor;
@@ -7,6 +8,7 @@ import com.supermartijn642.launchpads.pad.TargetSlot;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -26,6 +28,7 @@ public final class PadEffects {
     private static final int SETTLE_DELAY = 4;
     private static final int SPARK_CHANCE = 40;
     private static final double HUM_RANGE = 6;
+    private static final int HUM_RETRY_TICKS = 20;
     private static final double RING_RADIUS = 6 / 16d;
     private static final float CHEVRON_EASING = 0.35f;
 
@@ -42,7 +45,9 @@ public final class PadEffects {
         }
         if(!state.settled && level.getGameTime() >= state.launchTime + SETTLE_DELAY){
             state.settled = true;
-            playSound(pad, LaunchPadsSounds.SETTLE);
+            Player player = Minecraft.getInstance().player;
+            if(player != null && player.distanceToSqr(Vec3.atCenterOf(pad.getBlockPos())) < LaunchPadsSounds.SETTLE_RANGE * LaunchPadsSounds.SETTLE_RANGE)
+                playSound(pad, LaunchPadsSounds.SETTLE);
         }
         if(pad.isReady() && level.getRandom().nextInt(SPARK_CHANCE) == 0){
             double angle = level.getRandom().nextDouble() * Math.PI * 2;
@@ -56,13 +61,15 @@ public final class PadEffects {
     public static void launch(LaunchPadBlockEntity pad, int target){
         Level level = pad.getLevel();
         PadClientState state = pad.getClientState();
+        if(target >= 0 && target < pad.getPadType().targets())
+            state.shownTarget = target;
+        if(!LaunchPadsConfig.launchAnimations.get())
+            return;
         // A plate that is still up rises from where it is
         long time = level.getGameTime();
         state.raiseTime = time - LaunchPadRenderer.RISE_TICKS * Mth.clamp(LaunchPadRenderer.extension(state, time), 0, 1);
         state.launchTime = time;
         state.settled = false;
-        if(target >= 0 && target < pad.getPadType().targets())
-            state.shownTarget = target;
 
         RandomSource random = level.getRandom();
         BlockPos pos = pad.getBlockPos();
@@ -113,7 +120,12 @@ public final class PadEffects {
     }
 
     private static void updateHum(LaunchPadBlockEntity pad, PadClientState state){
-        if(state.hum instanceof HumSound hum && !hum.isStopped())
+        long time = pad.getLevel().getGameTime();
+        if(time < state.nextHum && state.nextHum - time <= HUM_RETRY_TICKS)
+            return;
+        // The sound engine drops sounds without telling them, for example when the resource packs or the sound device change
+        SoundManager sounds = Minecraft.getInstance().getSoundManager();
+        if(state.hum instanceof HumSound hum && !hum.isStopped() && sounds.isActive(hum))
             return;
         state.hum = null;
         Player player = Minecraft.getInstance().player;
@@ -121,7 +133,8 @@ public final class PadEffects {
             return;
         HumSound hum = new HumSound(pad);
         state.hum = hum;
-        Minecraft.getInstance().getSoundManager().play(hum);
+        state.nextHum = time + HUM_RETRY_TICKS;
+        sounds.play(hum);
     }
 
     private static void playSound(LaunchPadBlockEntity pad, SoundEvent sound){

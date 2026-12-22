@@ -25,7 +25,6 @@ public class LaunchPadsConfig {
     public static final Supplier<Integer> trajectoryDistance;
     public static final Supplier<Boolean> launchAnimations;
     public static final Supplier<Boolean> flightTrails;
-    public static final Supplier<Boolean> speedLines;
     public static final Supplier<Boolean> screenBlips;
 
     static{
@@ -68,7 +67,6 @@ public class LaunchPadsConfig {
         builder.push("effects");
         launchAnimations = builder.dontSync().comment("Should pads show their launch animations (piston, flash, rings)?").define("launchAnimations", true);
         flightTrails = builder.dontSync().comment("Should flying entities leave a trail?").define("flightTrails", true);
-        speedLines = builder.dontSync().comment("Should speed lines show during a flight? Only when the render-effects library is present.").define("speedLines", true);
         builder.pop();
 
         builder.push("sounds");

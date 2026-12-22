@@ -18,9 +18,9 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Block;
@@ -101,10 +101,11 @@ public final class AimMode {
         aim = null;
         suppressAttack = minecraft.options.keyAttack.isDown();
         suppressUse = minecraft.options.keyUse.isDown();
+        // Before closing the screen, so the server knows the player is still busy with the pad
+        LaunchPads.CHANNEL.sendToServer(PacketAim.start(pad, index));
         Screen screen = minecraft.gui.screen();
         if(screen != null)
             screen.onClose();
-        LaunchPads.CHANNEL.sendToServer(PacketAim.start(pad, index));
         minecraft.getSoundManager().play(new ChargeSound());
     }
 
@@ -249,7 +250,8 @@ public final class AimMode {
             return;
         }
         if(player.position().distanceTo(Vec3.atCenterOf(pad)) > entity.aimRange()){
-            stop();
+            cancel();
+            player.sendOverlayMessage(Component.translatable("launchpads.aim.stopped.distance"));
             return;
         }
 
@@ -263,7 +265,8 @@ public final class AimMode {
         lastYaw = player.getYRot();
         lastPitch = player.getXRot();
         if(idleTicks >= IDLE_TIMEOUT){
-            stop();
+            cancel();
+            player.sendOverlayMessage(Component.translatable("launchpads.aim.stopped.idle"));
             return;
         }
 
@@ -290,7 +293,7 @@ public final class AimMode {
         Vec3 eye = player.getEyePosition();
         double reach = eye.distanceTo(Vec3.atCenterOf(padPos)) + Math.sqrt((double)type.range() * type.range() + (double)type.verticalRange() * type.verticalRange()) + 1;
         Vec3 end = eye.add(player.getViewVector(1).scale(reach));
-        BlockHitResult hitResult = level.clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.WATER, player));
+        BlockHitResult hitResult = level.clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.ANY, player));
         if(hitResult.getType() != HitResult.Type.BLOCK)
             return null;
         BlockPos target = stepDown(hitResult.getBlockPos());
@@ -328,7 +331,8 @@ public final class AimMode {
     }
 
     /**
-     * Plants and other blocks without collision aim at the block under them; water stays a target.
+     * Plants and other blocks without collision aim at the block under them; water stays a target, and so does lava, so the
+     * player sees it can't be landed on.
      */
     private static BlockPos stepDown(BlockPos pos){
         if(level == null)
@@ -336,7 +340,7 @@ public final class AimMode {
         BlockPos current = pos;
         for(int i = 0; i < MAX_STEP_DOWN; i++){
             BlockState state = level.getBlockState(current);
-            if(state.isAir() || state.getFluidState().is(FluidTags.WATER) || !state.getCollisionShape(level, current, CollisionContext.empty()).isEmpty())
+            if(state.isAir() || !state.getFluidState().isEmpty() || !state.getCollisionShape(level, current, CollisionContext.empty()).isEmpty())
                 return current;
             current = current.below();
         }

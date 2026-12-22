@@ -35,6 +35,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -388,6 +390,77 @@ public class LaunchPadsBehaviourTests {
         BlockPos pos = helper.absolutePos(PAD);
         int signal = helper.getLevel().getBlockState(pos).getAnalogOutputSignal(helper.getLevel(), pos, Direction.NORTH);
         helper.assertValueEqual(signal, ready ? 15 : 0, "comparator output " + when);
+    }
+
+    // Targets and liquids
+
+    /**
+     * Lava is no place to land.
+     */
+    @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
+    public void lavaIsNoTarget(GameTestHelper helper){
+        helper.setBlock(PAD, LaunchPads.launch_pad);
+        LaunchPadBlockEntity pad = helper.getBlockEntity(PAD, LaunchPadBlockEntity.class);
+        helper.setBlock(TARGET, Blocks.LAVA);
+        TargetCheck check = pad.setTarget(0, helper.absolutePos(TARGET), 2);
+        helper.assertTrue(check != null, "Lava was accepted as a target");
+        helper.assertTrue(!pad.getData().target(0).hasTarget(), "A refused target was stored");
+        helper.succeed();
+    }
+
+    /**
+     * A waterlogged pad isn't ready and launches nothing, until the water is gone.
+     */
+    @GameTest(structure = "launchpads-test:modes", maxTicks = 200)
+    public void waterloggedPadIsOff(GameTestHelper helper){
+        Scheduler scheduler = new Scheduler(helper);
+        LaunchPadBlockEntity pad = this.targetPad(helper, LaunchPads.launch_pad, PAD, TARGET);
+        pad.setFilters(0, NO_KINDS.withKind(EntityKind.ITEMS, true));
+        BlockState dry = helper.getBlockState(PAD);
+        helper.setBlock(PAD, dry.setValue(BlockStateProperties.WATERLOGGED, true));
+        scheduler.after(5, () -> {
+            this.assertReady(helper, pad, false, "while waterlogged");
+            helper.setBlock(PAD, dry);
+        });
+        scheduler.after(10, () -> {
+            this.assertReady(helper, pad, true, "after draining");
+            this.expect(helper, scheduler, this.dropItem(helper, Items.STONE, onPad(PAD)), true, "On a drained pad, the item", helper::succeed);
+        });
+    }
+
+    /**
+     * The first target that's set becomes the active one. Clearing it moves on to the next target, except in Manual, where the
+     * player picks the active target.
+     */
+    @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
+    public void activeTargetExists(GameTestHelper helper){
+        BlockPos second = TARGET.offset(0, 0, 2);
+        helper.setBlock(TARGET, Blocks.STONE);
+        helper.setBlock(second, Blocks.STONE);
+        helper.setBlock(PAD, LaunchPads.advanced_launch_pad);
+        LaunchPadBlockEntity pad = helper.getBlockEntity(PAD, LaunchPadBlockEntity.class);
+        helper.assertTrue(pad.setTarget(2, helper.absolutePos(TARGET), 2) == null, "Could not set target 3");
+        helper.assertValueEqual(pad.getData().activeTarget(), 2, "active target after setting only target 3");
+        helper.assertTrue(pad.setTarget(1, helper.absolutePos(second), 2) == null, "Could not set target 2");
+        helper.assertValueEqual(pad.getData().activeTarget(), 2, "active target after setting a second one");
+        pad.clearTarget(2);
+        helper.assertValueEqual(pad.getData().activeTarget(), 2, "active target after clearing target 3 in Manual");
+        helper.assertTrue(pad.setTarget(2, helper.absolutePos(TARGET), 2) == null, "Could not set target 3 again");
+        pad.setTargetMode(TargetMode.CYCLE);
+        pad.clearTarget(2);
+        helper.assertValueEqual(pad.getData().activeTarget(), 1, "active target after clearing target 3 in Pulse: next");
+        helper.succeed();
+    }
+
+    /**
+     * Only players with the pad's screen open may change it.
+     */
+    @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
+    public void onlyViewersChangeSettings(GameTestHelper helper){
+        LaunchPadBlockEntity pad = this.targetPad(helper, LaunchPads.launch_pad, PAD, TARGET);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        helper.assertTrue(!pad.isViewer(player) && !pad.isAimer(player), "A player who never opened the pad may change it");
+        helper.succeed();
     }
 
     // Item
