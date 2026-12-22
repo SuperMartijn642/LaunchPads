@@ -16,6 +16,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ServerPlayer.class)
 public class ServerPlayerMixin {
 
+    /**
+     * In this version only server players check fall damage for a position sent by their client like this, vehicles are handled
+     * in {@link ServerGamePacketListenerImplMixin}.
+     */
+    @Inject(method = "doCheckFallDamage", at = @At("RETURN"))
+    private void doCheckFallDamage(double xa, double ya, double za, boolean onGround, CallbackInfo ci){
+        Flights.afterClientMove((ServerPlayer)(Object)this, onGround);
+    }
+
     @Inject(method = "teleport(Lnet/minecraft/world/level/portal/TeleportTransition;)Lnet/minecraft/server/level/ServerPlayer;", at = @At("HEAD"))
     private void teleport(TeleportTransition transition, CallbackInfoReturnable<ServerPlayer> ci){
         Flights.end((ServerPlayer)(Object)this, Flights.EndReason.TELEPORT);

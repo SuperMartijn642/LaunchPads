@@ -28,16 +28,27 @@ dependencies {
     // The One Probe
     modCompileOnly "curse.maven:the-one-probe-245211:${the_one_probe_file}"
     // Just Enough Items
-    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${just_enough_items_version}"
+    compileOnly "mezz.jei:jei-1.21.4-common-api:${just_enough_items_version}"
 //    modRuntimeOnly "curse.maven:jei-238222:${just_enough_items_file}"
 }
 
 // 'runClientGameTest' runs without a visible window or sound, '-PshowClient' shows it and '-PonlyScreens' skips the player landings
 loom.runs.named("clientGameTest") {
+    // Fabric API has no client game test API for this version, the test mod runs the tests itself
+    vmArg("-Dlaunchpads.clientGameTest=true")
     if(!project.hasProperty("showClient")){
         vmArg("-Dlaunchpads.hideWindow=true")
         environmentVariable("ALSOFT_DRIVERS", "null")
     }
     if(project.hasProperty("onlyScreens"))
         vmArg("-Dlaunchpads.onlyScreens=true")
+}
+
+// Written after the run's folder is cleared, so the client starts without sound and the accessibility screen
+tasks.matching { it.name == "runClientGameTest" }.configureEach {
+    doFirst {
+        def options = file("build/run/clientGameTest/options.txt")
+        options.parentFile.mkdirs()
+        options.text = "soundCategory_master:0.0\nonboardAccessibility:false\npauseOnLostFocus:false\nfullscreen:false\n"
+    }
 }

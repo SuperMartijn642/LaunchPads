@@ -3,6 +3,11 @@
   "package": "com.supermartijn642.launchpads.test.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "DedicatedServerMixin",
+    "InputConstantsMixin",
+    "KeyboardHandlerAccessor",
+    "MinecraftMixin",
+    "MouseHandlerAccessor",
     "WindowMixin"
   ],
   "injectors": {

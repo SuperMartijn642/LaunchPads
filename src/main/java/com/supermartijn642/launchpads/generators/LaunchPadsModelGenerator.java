@@ -1,10 +1,13 @@
 package com.supermartijn642.launchpads.generators;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.supermartijn642.core.generator.ResourceCache;
 import com.supermartijn642.core.generator.ResourceGenerator;
 import com.supermartijn642.core.generator.ResourceType;
 import com.supermartijn642.launchpads.LaunchPads;
+import com.supermartijn642.launchpads.client.PadItemModel;
+import com.supermartijn642.launchpads.pad.NeonColor;
 import com.supermartijn642.launchpads.pad.PadType;
 import net.minecraft.world.item.DyeColor;
 
@@ -61,7 +64,28 @@ public class LaunchPadsModelGenerator extends ResourceGenerator {
                     "chevrons_neon", chevrons + "_neon"
                 ));
             }
+            this.coloredItemModel(type);
         }
+    }
+
+    /**
+     * Pad items show the pad at rest in the colour saved on the item.
+     */
+    private void coloredItemModel(PadType type){
+        JsonArray overrides = new JsonArray();
+        // In the order of their values: the last override whose value is reached is used
+        for(DyeColor color : DyeColor.values()){
+            JsonObject predicate = new JsonObject();
+            predicate.addProperty(LaunchPads.MODID + ":" + PadItemModel.TYPE, colorValue(color));
+            JsonObject override = new JsonObject();
+            override.add("predicate", predicate);
+            override.addProperty("model", LaunchPads.MODID + ":" + itemModel(type, color));
+            overrides.add(override);
+        }
+        JsonObject json = new JsonObject();
+        json.addProperty("parent", LaunchPads.MODID + ":" + itemModel(type, NeonColor.DEFAULT));
+        json.add("overrides", overrides);
+        this.add("item/" + type.identifier(), json);
     }
 
     private void model(String path, String parent, Map<String,String> textures){
@@ -70,6 +94,10 @@ public class LaunchPadsModelGenerator extends ResourceGenerator {
         JsonObject texturesJson = new JsonObject();
         textures.keySet().stream().sorted().forEach(key -> texturesJson.addProperty(key, LaunchPads.MODID + ":" + textures.get(key)));
         json.add("textures", texturesJson);
+        this.add(path, json);
+    }
+
+    private void add(String path, JsonObject json){
         this.models.put(path, json);
         this.cache.trackToBeGeneratedResource(ResourceType.ASSET, LaunchPads.MODID, "models", path, ".json");
     }
@@ -82,6 +110,13 @@ public class LaunchPadsModelGenerator extends ResourceGenerator {
     @Override
     public String getName(){
         return this.modName + " Model Generator";
+    }
+
+    /**
+     * The value of the item model property {@link PadItemModel} for a colour. Property values are clamped to 1.
+     */
+    public static float colorValue(DyeColor color){
+        return color.getId() / 16f;
     }
 
     public static String blockModel(PadType type, DyeColor color, boolean lit){

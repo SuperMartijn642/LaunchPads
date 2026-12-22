@@ -9,8 +9,8 @@
       "com.supermartijn642.launchpads.test.LaunchPadsGameTests",
       "com.supermartijn642.launchpads.test.LaunchPadsBehaviourTests"
     ],
-    "fabric-client-gametest": [
-      "com.supermartijn642.launchpads.test.LaunchPadsClientGameTests"
+    "client": [
+      "com.supermartijn642.launchpads.test.LaunchPadsClientTestMod"
     ]
   },
   "mixins": [

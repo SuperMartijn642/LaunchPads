@@ -13,6 +13,7 @@
     "ServerPlayerMixin"
   ],
   "client": [
+    "client.GuiMixin",
     "client.KeyboardHandlerMixin",
     "client.KeyboardInputMixin",
     "client.MinecraftMixin",

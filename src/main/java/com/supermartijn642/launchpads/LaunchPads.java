@@ -118,8 +118,6 @@ public class LaunchPads implements ModInitializer {
         handler.addGenerator(cache -> new LaunchPadsLanguageGenerator(MODID, cache));
         handler.addGenerator(LaunchPadsModelGenerator::new);
         handler.addGenerator(LaunchPadsBlockStateGenerator::new);
-        // A lambda, not a method reference: the generator uses client classes, which a method reference would load on servers
-        handler.addGenerator(cache -> new LaunchPadsItemInfoGenerator(cache));
         handler.addGenerator(LaunchPadsLootTableGenerator::new);
         handler.addGenerator(LaunchPadsRecipeGenerator::new);
         handler.addGenerator(LaunchPadsTagGenerator::new);
