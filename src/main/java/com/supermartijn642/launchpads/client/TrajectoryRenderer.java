@@ -95,6 +95,13 @@ public final class TrajectoryRenderer {
          * Draws an arc as the given spans. Spans should cover the arc from 0 to its duration without overlapping.
          */
         public void arc(Trajectory trajectory, List<Span> spans){
+            this.arc(trajectory, spans, 1);
+        }
+
+        /**
+         * @param width how wide the arc is, relative to its normal width
+         */
+        public void arc(Trajectory trajectory, List<Span> spans, float width){
             double duration = trajectory.duration();
             double speed = Math.sqrt(trajectory.maxSpeedSqr());
             int samples = Math.clamp((int)Math.ceil(duration * speed / STEP), MIN_SAMPLES, MAX_SAMPLES);
@@ -115,9 +122,9 @@ public final class TrajectoryRenderer {
                 double offset = span.flowing ? flow : 0;
                 float u0 = (float)(lengths[i] / DASH_LENGTH - offset), u1 = (float)(lengths[i + 1] / DASH_LENGTH - offset);
                 Vec3 a = points[i], b = points[i + 1];
-                this.add(DASH_GLOW, false, ribbon(a, b, tangent, GLOW_WIDTH, u0, u1, argb(span.glow, span.alpha)));
-                this.add(DASH, false, ribbon(a, b, tangent, CORE_WIDTH, u0, u1, argb(span.rgb, span.alpha)));
-                this.add(DASH, true, ribbon(a, b, tangent, HIDDEN_WIDTH, u0, u1, argb(span.rgb, span.alpha * HIDDEN_ALPHA)));
+                this.add(DASH_GLOW, false, ribbon(a, b, tangent, GLOW_WIDTH * width, u0, u1, argb(span.glow, span.alpha)));
+                this.add(DASH, false, ribbon(a, b, tangent, CORE_WIDTH * width, u0, u1, argb(span.rgb, span.alpha)));
+                this.add(DASH, true, ribbon(a, b, tangent, HIDDEN_WIDTH * width, u0, u1, argb(span.rgb, span.alpha * HIDDEN_ALPHA)));
             }
         }
 
@@ -130,10 +137,18 @@ public final class TrajectoryRenderer {
         }
 
         public void marker(Vec3 landing, int rgb, int glow, boolean crossed, float alpha){
+            this.marker(landing, rgb, glow, crossed, alpha, 1, true);
+        }
+
+        /**
+         * @param scale   the size relative to the normal size
+         * @param chevron whether the chevron floats above a marker that isn't crossed out
+         */
+        public void marker(Vec3 landing, int rgb, int glow, boolean crossed, float alpha, float scale, boolean chevron){
             Vec3 center = landing.add(0, SURFACE_OFFSET, 0).subtract(this.camera);
             double phase = Math.sin(this.time / PULSE_TICKS * Math.PI * 2);
             float pulse = (float)(0.8 + 0.2 * phase) * alpha;
-            float size = MARKER_SIZE * (float)(1 + 0.04 * phase);
+            float size = MARKER_SIZE * scale * (float)(1 + 0.04 * phase);
             Quad ring = flat(center, size, argb(rgb, pulse));
             this.add(MARKER_GLOW, false, flat(center, size * 1.25f, argb(glow, pulse * 0.8f)));
             this.add(MARKER, false, ring);
@@ -141,11 +156,11 @@ public final class TrajectoryRenderer {
             if(crossed){
                 this.add(CROSS, false, flat(center, size * 0.7f, argb(rgb, alpha)));
                 this.add(CROSS, true, flat(center, size * 0.7f, argb(rgb, alpha * HIDDEN_ALPHA)));
-            }else{
+            }else if(chevron){
                 double bob = 0.08 * phase;
-                Vec3 chevron = center.add(0, 0.45 + bob, 0);
-                this.add(CHEVRON, false, upright(chevron, CHEVRON_SIZE, argb(rgb, pulse)));
-                this.add(CHEVRON, true, upright(chevron, CHEVRON_SIZE, argb(rgb, pulse * HIDDEN_ALPHA)));
+                Vec3 above = center.add(0, 0.45 + bob, 0);
+                this.add(CHEVRON, false, upright(above, CHEVRON_SIZE * scale, argb(rgb, pulse)));
+                this.add(CHEVRON, true, upright(above, CHEVRON_SIZE * scale, argb(rgb, pulse * HIDDEN_ALPHA)));
             }
         }
 

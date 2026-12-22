@@ -8,6 +8,7 @@ import com.supermartijn642.launchpads.flight.Trajectory;
 import com.supermartijn642.launchpads.pad.NeonColor;
 import com.supermartijn642.launchpads.pad.PadData;
 import com.supermartijn642.launchpads.pad.TargetCheck;
+import com.supermartijn642.launchpads.pad.TargetMode;
 import com.supermartijn642.launchpads.pad.TargetSlot;
 import com.supermartijn642.launchpads.pad.TrajectoryMode;
 import net.minecraft.client.Minecraft;
@@ -33,6 +34,12 @@ public final class TrajectoryDisplay {
      * How strongly the part of an arc after a block in the way is drawn.
      */
     private static final float FAINT = 0.35f;
+    /**
+     * When a pad shows all its targets, the arc of the active one is wide, with moving dashes, and the others are thin, faint and
+     * still.
+     */
+    private static final float ACTIVE_WIDTH = 1.4f, OTHER_WIDTH = 0.6f, OTHER_ALPHA = 0.5f;
+    private static final float ACTIVE_MARKER = 1.15f, OTHER_MARKER = 0.75f;
 
     /**
      * Remembers a pad loaded on the client, called every tick from the pad.
@@ -88,30 +95,38 @@ public final class TrajectoryDisplay {
             return;
 
         NeonColor color = NeonColor.of(pad.getData().color());
-        int core = all ? shade(color, index) : color.core();
-        int glow = all ? NeonColor.blend(color.glow(), core, 0.3f) : color.glow();
+        // Sorting by filter uses all targets at once, so none of them is the active one
+        boolean hasActive = all && pad.getData().targetMode() != TargetMode.SORT_BY_FILTER;
+        boolean active = hasActive && index == pad.getData().activeTarget();
+        boolean other = hasActive && !active;
+        int core = all && !active ? shade(color, index) : color.core();
+        int glow = all && !active ? NeonColor.blend(color.glow(), core, 0.3f) : color.glow();
         int bad = NeonGui.BAD & 0xffffff;
+        float alpha = other ? OTHER_ALPHA : 1;
+        float width = active ? ACTIVE_WIDTH : other ? OTHER_WIDTH : 1;
+        float markerScale = active ? ACTIVE_MARKER : other ? OTHER_MARKER : 1;
         double duration = trajectory.duration();
         if(!check.isUsable()){
-            batch.arc(trajectory, List.of(new TrajectoryRenderer.Span(0, duration, bad, bad, 1, false)));
-            batch.marker(trajectory.target(), bad, bad, true);
+            batch.arc(trajectory, List.of(new TrajectoryRenderer.Span(0, duration, bad, bad, alpha, false)), width);
+            batch.marker(trajectory.target(), bad, bad, true, alpha, markerScale, false);
         }else if(check.pathHit().isPresent()){
             BlockPos hit = check.pathHit().get();
             double hitTime = TrajectoryRenderer.hitTime(trajectory, hit);
             batch.arc(trajectory, List.of(
-                new TrajectoryRenderer.Span(0, hitTime, bad, bad, 1, false),
-                new TrajectoryRenderer.Span(hitTime, duration, core, glow, FAINT, false)
-            ));
+                new TrajectoryRenderer.Span(0, hitTime, bad, bad, alpha, false),
+                new TrajectoryRenderer.Span(hitTime, duration, core, glow, FAINT * alpha, false)
+            ), width);
             batch.cross(trajectory.pointAt(hitTime), bad);
-            batch.marker(trajectory.target(), core, glow, false);
+            batch.marker(trajectory.target(), core, glow, false, alpha, markerScale, !other);
         }else{
-            batch.arc(trajectory, List.of(new TrajectoryRenderer.Span(0, duration, core, glow, 1, true)));
-            batch.marker(trajectory.target(), core, glow, false);
+            batch.arc(trajectory, List.of(new TrajectoryRenderer.Span(0, duration, core, glow, alpha, !other)), width);
+            batch.marker(trajectory.target(), core, glow, false, alpha, markerScale, !other);
         }
     }
 
     /**
-     * The colour of one of the Advanced Launch Pad's targets when it shows all of them: each in its own shade of the pad's colour.
+     * The colour of one of the Advanced Launch Pad's targets when it shows all of them: each in its own shade of the pad's colour,
+     * except the active one, which has the pad's colour itself.
      */
     public static int shade(NeonColor color, int index){
         return switch(index){

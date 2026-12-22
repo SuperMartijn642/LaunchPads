@@ -12,6 +12,8 @@ import com.supermartijn642.launchpads.pad.PadData;
 import com.supermartijn642.launchpads.pad.PadType;
 import com.supermartijn642.launchpads.pad.PowerMode;
 import com.supermartijn642.launchpads.pad.TargetCheck;
+import com.supermartijn642.launchpads.pad.TargetMode;
+import com.supermartijn642.launchpads.pad.TrajectoryMode;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
@@ -267,6 +269,30 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         this.screenshot(context, "world_advanced_top");
         this.look(context, server, advanced.getX() + 0.5, advanced.getY() - 0.6, advanced.getZ() + 2.4, 180, 25);
         this.screenshot(context, "world_advanced");
+        // All trajectories, with each target as the active one, and without an active one
+        server.runOnServer(s -> ((LaunchPadBlockEntity)connection.getServerLevel().getBlockEntity(advanced)).setTrajectory(TrajectoryMode.ALL));
+        this.look(context, server, advanced.getX() - 7, advanced.getY() + 5, advanced.getZ() + 13, 180, 5);
+        for(int i = 0; i < 4; i++){
+            int index = i;
+            server.runOnServer(s -> {
+                LaunchPadBlockEntity entity = (LaunchPadBlockEntity)connection.getServerLevel().getBlockEntity(advanced);
+                if(index < 3)
+                    entity.setActiveTarget(index);
+                else
+                    entity.setTargetMode(TargetMode.SORT_BY_FILTER);
+            });
+            context.waitTicks(5);
+            connection.waitForClientboundPackets();
+            context.waitTicks(2);
+            this.screenshot(context, i < 3 ? "trajectories_active_" + (i + 1) : "trajectories_sorting");
+        }
+        server.runOnServer(s -> {
+            LaunchPadBlockEntity entity = (LaunchPadBlockEntity)connection.getServerLevel().getBlockEntity(advanced);
+            entity.setTargetMode(TargetMode.MANUAL);
+            entity.setActiveTarget(0);
+            entity.setTrajectory(TrajectoryMode.OFF);
+        });
+        this.look(context, server, advanced.getX() + 0.5, advanced.getY() - 0.6, advanced.getZ() + 2.4, 180, 25);
         Entity chicken = server.computeOnServer(s -> {
             LaunchPadBlockEntity entity = (LaunchPadBlockEntity)connection.getServerLevel().getBlockEntity(advanced);
             entity.setLaunchDelay(4);
