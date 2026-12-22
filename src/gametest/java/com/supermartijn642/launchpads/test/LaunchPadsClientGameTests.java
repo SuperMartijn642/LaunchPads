@@ -441,6 +441,8 @@ public class LaunchPadsClientGameTests implements ClientGameTest {
         if(context.computeOnClient(client -> client.screen == null))
             throw new AssertionError("The screen didn't open again after setting a target");
         this.screenshot(context, "aim_reopened");
+        // An open screen takes the forward key the player landings hold
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
     }
 
     private void screenshot(ClientGameTestContext context, String name){

@@ -19,7 +19,7 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterSpriteSourcesEvent;
-import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -49,9 +49,13 @@ public class LaunchPadsClient {
         eventBus.addListener((Consumer<RegisterSpriteSourcesEvent>)e -> e.register(NeonSprites.TYPE, NeonSprites.CODEC));
         handler.registerItemModelType(PadItemModel.TYPE, PadItemModel.Unbaked.CODEC);
         handler.registerBlockEntityRenderer(() -> LaunchPads.launch_pad_tile, LaunchPadRenderer::new);
+        // The neon on the sides has transparent pixels
+        handler.registerBlockModelCutoutRenderType(() -> LaunchPads.launch_pad);
+        handler.registerBlockModelCutoutRenderType(() -> LaunchPads.advanced_launch_pad);
     }
 
-    private static void renderTrajectories(SubmitCustomGeometryEvent event){
+    // Before the entities, so what's submitted here is drawn together with theirs
+    private static void renderTrajectories(RenderLevelStageEvent.AfterOpaqueBlocks event){
         Minecraft minecraft = Minecraft.getInstance();
         if(minecraft.level == null)
             return;
@@ -59,6 +63,6 @@ public class LaunchPadsClient {
         TrajectoryRenderer.Batch batch = new TrajectoryRenderer.Batch(event.getLevelRenderState().cameraRenderState.pos, time);
         TrajectoryDisplay.render(batch);
         AimArc.render(batch);
-        batch.submit(event.getSubmitNodeCollector(), event.getPoseStack());
+        batch.submit(minecraft.gameRenderer.getFeatureRenderDispatcher().getSubmitNodeStorage(), event.getPoseStack());
     }
 }

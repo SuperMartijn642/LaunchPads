@@ -41,7 +41,7 @@ public class TestServerConnection {
             ChunkPos center = client.player.chunkPosition();
             for(int x = -distance; x <= distance; x++){
                 for(int z = -distance; z <= distance; z++){
-                    if(client.level.getChunk(center.x() + x, center.z() + z, ChunkStatus.FULL, false) == null)
+                    if(client.level.getChunk(center.x + x, center.z + z, ChunkStatus.FULL, false) == null)
                         return false;
                 }
             }

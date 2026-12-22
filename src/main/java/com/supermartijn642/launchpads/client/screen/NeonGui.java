@@ -3,7 +3,7 @@ package com.supermartijn642.launchpads.client.screen;
 import com.supermartijn642.core.gui.GuiGraphicsHelper;
 import com.supermartijn642.launchpads.pad.NeonColor;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.FormattedCharSequence;
@@ -152,7 +152,7 @@ public final class NeonGui {
             return this.rows.length;
         }
 
-        public void draw(GuiGraphicsExtractor graphics, int x, int y, int color){
+        public void draw(GuiGraphics graphics, int x, int y, int color){
             for(int row = 0; row < this.rows.length; row++){
                 String pixels = this.rows[row];
                 int start = -1;
@@ -171,7 +171,7 @@ public final class NeonGui {
         /**
          * Draws the icon in the middle of a box.
          */
-        public void drawCentered(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int color){
+        public void drawCentered(GuiGraphics graphics, int x, int y, int width, int height, int color){
             this.draw(graphics, x + (width - this.width()) / 2, y + (height - this.height()) / 2, color);
         }
     }
@@ -220,29 +220,29 @@ public final class NeonGui {
 
     // Text
 
-    public static void text(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y, int color){
-        graphics.text(font, text.getVisualOrderText(), x, y, color, false);
+    public static void text(GuiGraphics graphics, Font font, Component text, int x, int y, int color){
+        graphics.drawString(font, text.getVisualOrderText(), x, y, color, false);
     }
 
-    public static void text(GuiGraphicsExtractor graphics, Font font, FormattedCharSequence text, int x, int y, int color){
-        graphics.text(font, text, x, y, color, false);
+    public static void text(GuiGraphics graphics, Font font, FormattedCharSequence text, int x, int y, int color){
+        graphics.drawString(font, text, x, y, color, false);
     }
 
     /**
      * Draws text in the middle of the given width.
      */
-    public static void centered(GuiGraphicsExtractor graphics, Font font, Component text, int x, int width, int y, int color){
+    public static void centered(GuiGraphics graphics, Font font, Component text, int x, int width, int y, int color){
         text(graphics, font, text, x + (width - font.width(text) + 1) / 2, y, color);
     }
 
-    public static void centered(GuiGraphicsExtractor graphics, Font font, FormattedCharSequence text, int x, int width, int y, int color){
+    public static void centered(GuiGraphics graphics, Font font, FormattedCharSequence text, int x, int width, int y, int color){
         text(graphics, font, text, x + (width - font.width(text) + 1) / 2, y, color);
     }
 
     /**
      * Draws text that ends at {@code right}.
      */
-    public static void rightAligned(GuiGraphicsExtractor graphics, Font font, Component text, int right, int y, int color){
+    public static void rightAligned(GuiGraphics graphics, Font font, Component text, int right, int y, int color){
         text(graphics, font, text, right - font.width(text) + 1, y, color);
     }
 
@@ -271,17 +271,17 @@ public final class NeonGui {
     /**
      * The screen's frame: two coloured rings and a black one inside the given size, filled with the background.
      */
-    public static void frame(GuiGraphicsExtractor graphics, int x, int y, int width, int height, NeonColor color, boolean advanced){
-        graphics.outline(x, y, width, height, advanced ? core(color) : dim(color));
-        graphics.outline(x + 1, y + 1, width - 2, height - 2, advanced ? ADVANCED_TRIM : core(color));
-        graphics.outline(x + 2, y + 2, width - 4, height - 4, 0xFF000000);
+    public static void frame(GuiGraphics graphics, int x, int y, int width, int height, NeonColor color, boolean advanced){
+        graphics.renderOutline(x, y, width, height, advanced ? core(color) : dim(color));
+        graphics.renderOutline(x + 1, y + 1, width - 2, height - 2, advanced ? ADVANCED_TRIM : core(color));
+        graphics.renderOutline(x + 2, y + 2, width - 4, height - 4, 0xFF000000);
         graphics.fill(x + 3, y + 3, x + width - 3, y + height - 3, BACKGROUND);
     }
 
     /**
      * The dot in front of a screen's title.
      */
-    public static void dot(GuiGraphicsExtractor graphics, int x, int y, NeonColor color){
+    public static void dot(GuiGraphics graphics, int x, int y, NeonColor color){
         graphics.fill(x, y, x + 7, y + 7, dim(color));
         graphics.fill(x + 1, y + 1, x + 6, y + 6, core(color));
     }
@@ -289,7 +289,7 @@ public final class NeonGui {
     /**
      * The background of a 3D view: a soft light from a point above the middle.
      */
-    public static void view(GuiGraphicsHelper helper, GuiGraphicsExtractor graphics, int x, int y, int width, int height){
+    public static void view(GuiGraphicsHelper helper, GuiGraphics graphics, int x, int y, int width, int height){
         NeonShape.Builder shape = NeonShape.builder();
         int columns = 16, rows = 10;
         for(int column = 0; column < columns; column++){
@@ -319,27 +319,27 @@ public final class NeonGui {
     /**
      * A button's background: plain with a line around it, or lit when it is on.
      */
-    public static void button(GuiGraphicsExtractor graphics, int x, int y, int width, int height, NeonColor color, boolean on, boolean hovered){
+    public static void button(GuiGraphics graphics, int x, int y, int width, int height, NeonColor color, boolean on, boolean hovered){
         graphics.fill(x, y, x + width, y + height, BUTTON);
         if(on)
             graphics.fill(x, y, x + width, y + height, fade(core(color), hovered ? 0.22f : 0.13f));
         else if(hovered)
             graphics.fill(x, y, x + width, y + height, fade(core(color), 0.06f));
-        graphics.outline(x, y, width, height, on ? hovered ? hot(color) : core(color) : hovered ? glow(color) : LINE);
+        graphics.renderOutline(x, y, width, height, on ? hovered ? hot(color) : core(color) : hovered ? glow(color) : LINE);
     }
 
     /**
      * The filled button for the main action.
      */
-    public static void primaryButton(GuiGraphicsExtractor graphics, int x, int y, int width, int height, NeonColor color, boolean hovered){
+    public static void primaryButton(GuiGraphics graphics, int x, int y, int width, int height, NeonColor color, boolean hovered){
         graphics.fill(x, y, x + width, y + height, hovered ? lerp(core(color), hot(color), 0.5f) : core(color));
-        graphics.outline(x, y, width, height, hot(color));
+        graphics.renderOutline(x, y, width, height, hot(color));
     }
 
     /**
      * Darkens a control that can't be used right now.
      */
-    public static void greyOut(GuiGraphicsExtractor graphics, int x, int y, int width, int height){
+    public static void greyOut(GuiGraphics graphics, int x, int y, int width, int height){
         graphics.fill(x, y, x + width, y + height, fade(DARK, 1 - GREY_ALPHA));
     }
 
@@ -348,7 +348,7 @@ public final class NeonGui {
      * which the current one is lit.
      * @param side -1 when the mouse is on the left arrow, 1 when it's on the rest and 0 when it's somewhere else
      */
-    public static void selector(GuiGraphicsExtractor graphics, Font font, int x, int y, int width, int height, Component label, Component value, int index, int count, NeonColor color, int side){
+    public static void selector(GuiGraphics graphics, Font font, int x, int y, int width, int height, Component label, Component value, int index, int count, NeonColor color, int side){
         int extra = (height - 28) / 2;
         button(graphics, x, y, width, height, color, false, side != 0);
         centered(graphics, font, ellipsize(font, label, width - 6), x, width, y + 3 + extra, MUTED);
@@ -370,7 +370,7 @@ public final class NeonGui {
      * A slider with its name and value above the track, 18 high.
      * @param value from 0 to 1
      */
-    public static void slider(GuiGraphicsExtractor graphics, Font font, int x, int y, int width, float value, Component label, Component valueText, NeonColor color, boolean hovered){
+    public static void slider(GuiGraphics graphics, Font font, int x, int y, int width, float value, Component label, Component valueText, NeonColor color, boolean hovered){
         button(graphics, x, y, width, 18, color, false, hovered);
         int valueWidth = font.width(valueText);
         text(graphics, font, ellipsize(font, label, width - 12 - valueWidth), x + 4, y + 3, INK);
@@ -384,7 +384,7 @@ public final class NeonGui {
     /**
      * A box to tick with its name behind it, 9 high.
      */
-    public static void checkbox(GuiGraphicsExtractor graphics, Font font, int x, int y, Component label, NeonColor color, boolean on, boolean hovered){
+    public static void checkbox(GuiGraphics graphics, Font font, int x, int y, Component label, NeonColor color, boolean on, boolean hovered){
         button(graphics, x, y, 9, 9, color, on, hovered);
         if(on)
             Icon.CHECK.drawCentered(graphics, x, y, 9, 9, core(color));
@@ -394,7 +394,7 @@ public final class NeonGui {
     /**
      * An item slot, 18 by 18.
      */
-    public static void slot(GuiGraphicsExtractor graphics, int x, int y, NeonColor color, boolean on, boolean hovered){
+    public static void slot(GuiGraphics graphics, int x, int y, NeonColor color, boolean on, boolean hovered){
         button(graphics, x, y, 18, 18, color, on, hovered);
     }
 

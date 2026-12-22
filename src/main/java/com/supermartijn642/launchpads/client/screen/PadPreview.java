@@ -3,7 +3,6 @@ package com.supermartijn642.launchpads.client.screen;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.QuadInstance;
 import com.supermartijn642.core.ClientUtils;
 import com.supermartijn642.core.gui.GuiGraphicsHelper;
 import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
@@ -18,22 +17,23 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockColors;
-import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
-import net.minecraft.client.renderer.block.BlockStateModelSet;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.BlockModelPart;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.Util;
@@ -137,7 +137,7 @@ public class PadPreview {
      * @param serverCheck the pad's last check of the target
      * @param arcPending  whether the arc height differs from the pad's, so the client looks for blocks in the way itself
      */
-    public void render(GuiGraphicsHelper helper, GuiGraphicsExtractor graphics, Font font, int x, int y, int width, int height, LaunchPadBlockEntity pad, TargetSlot slot, TargetCheck serverCheck, boolean arcPending, NeonColor color, float partialTicks){
+    public void render(GuiGraphicsHelper helper, GuiGraphics graphics, Font font, int x, int y, int width, int height, LaunchPadBlockEntity pad, TargetSlot slot, TargetCheck serverCheck, boolean arcPending, NeonColor color, float partialTicks){
         this.viewX = x;
         this.viewY = y;
         this.viewWidth = width;
@@ -339,7 +339,7 @@ public class PadPreview {
             renderer.extractRenderState(pad, state, partialTicks, Vec3.atCenterOf(pad.getBlockPos()), null);
             state.lightCoords = 15728880;
         }
-        helper.submitFeatures(x, y, width, height, (poseStack, collector) -> {
+        GuiFeatures.submit(helper, x, y, width, height, (poseStack, collector) -> {
             ClientUtils.getMinecraft().gameRenderer.getLighting().setupFor(Lighting.Entry.ITEMS_3D);
             poseStack.pushPose();
             poseStack.translate(width / 2f, middleY, 0f);
@@ -349,13 +349,12 @@ public class PadPreview {
             if(state != null)
                 renderer.submit(state, poseStack, collector, new CameraRenderState());
             collector.submitCustomGeometry(poseStack, Sheets.translucentBlockItemSheet(), (pose, buffer) -> {
-                QuadInstance instance = new QuadInstance();
                 for(PreviewBlock block : sorted){
                     PoseStack.Pose blockPose = pose.copy();
                     blockPose.translate(block.x, block.y, block.z);
                     for(int i = 0; i < block.quads.length; i++){
-                        instance.setColor(block.colors[i]);
-                        buffer.putBakedQuad(blockPose, block.quads[i], instance);
+                        int color = block.colors[i];
+                        buffer.putBulkData(blockPose, block.quads[i], ARGB.redFloat(color), ARGB.greenFloat(color), ARGB.blueFloat(color), ARGB.alphaFloat(color), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
                     }
                 }
             });
@@ -365,7 +364,7 @@ public class PadPreview {
         helper.nextStratum();
     }
 
-    private void renderArc(GuiGraphicsHelper helper, GuiGraphicsExtractor graphics, BlockPos padPos, BlockPos target, double top, Trajectory trajectory, TargetCheck check, NeonColor color){
+    private void renderArc(GuiGraphicsHelper helper, GuiGraphics graphics, BlockPos padPos, BlockPos target, double top, Trajectory trajectory, TargetCheck check, NeonColor color){
         NeonShape.Builder shape = NeonShape.builder();
         int core = NeonGui.core(color);
         TargetCheck.Status status = check.status();
@@ -467,9 +466,9 @@ public class PadPreview {
     /**
      * The warning along the bottom of the view.
      */
-    private static void renderMessage(GuiGraphicsExtractor graphics, Font font, int x, int y, int width, int height, List<FormattedCharSequence> lines){
+    private static void renderMessage(GuiGraphics graphics, Font font, int x, int y, int width, int height, List<FormattedCharSequence> lines){
         graphics.fill(x, y, x + width, y + height, NeonGui.MESSAGE_BACKGROUND);
-        graphics.outline(x, y, width, height, NeonGui.BAD);
+        graphics.renderOutline(x, y, width, height, NeonGui.BAD);
         for(int i = 0; i < lines.size(); i++)
             NeonGui.text(graphics, font, lines.get(i), x + 4, y + 4 + i * MESSAGE_LINE, NeonGui.WARNING);
     }
@@ -520,10 +519,10 @@ public class PadPreview {
         }
 
         Minecraft minecraft = ClientUtils.getMinecraft();
-        BlockStateModelSet models = minecraft.getModelManager().getBlockStateModelSet();
+        BlockRenderDispatcher models = minecraft.getBlockRenderer();
         BlockColors blockColors = minecraft.getBlockColors();
         RandomSource random = RandomSource.create();
-        List<BlockStateModelPart> parts = new ArrayList<>();
+        List<BlockModelPart> parts = new ArrayList<>();
         List<BakedQuad> quads = new ArrayList<>();
         List<PreviewBlock> blocks = new ArrayList<>();
         keys = states.keySet().iterator();
@@ -533,9 +532,9 @@ public class PadPreview {
             BlockState state = states.get(key);
             random.setSeed(state.getSeed(pos));
             parts.clear();
-            models.get(state).collectParts(random, parts);
+            models.getBlockModel(state).collectParts(random, parts);
             quads.clear();
-            for(BlockStateModelPart part : parts){
+            for(BlockModelPart part : parts){
                 for(Direction direction : Direction.values()){
                     // Leave out faces hidden by another block in the view
                     BlockState neighbour = states.get(BlockPos.offset(key, direction));
@@ -547,15 +546,11 @@ public class PadPreview {
             if(quads.isEmpty())
                 continue;
 
-            List<BlockTintSource> sources = blockColors.getTintSources(state);
-            int[] tints = new int[sources.size()];
-            for(int i = 0; i < tints.length; i++)
-                tints[i] = level instanceof BlockAndTintGetter tintGetter ? sources.get(i).colorInWorld(state, tintGetter, pos) : 0xFFFFFF;
             int alpha = alphas.get(key) << 24;
             int[] colors = new int[quads.size()];
             for(int i = 0; i < colors.length; i++){
-                int tintIndex = quads.get(i).materialInfo().tintIndex();
-                colors[i] = alpha | (tintIndex >= 0 && tintIndex < tints.length ? tints[tintIndex] & 0xFFFFFF : 0xFFFFFF);
+                int tintIndex = quads.get(i).tintIndex();
+                colors[i] = alpha | (tintIndex >= 0 ? blockColors.getColor(state, level, pos, tintIndex) & 0xFFFFFF : 0xFFFFFF);
             }
             Vec3 offset = state.getOffset(pos);
             blocks.add(new PreviewBlock(

@@ -12,12 +12,12 @@ import com.supermartijn642.launchpads.pad.TargetSlot;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -154,9 +154,8 @@ public class LaunchPadBlock extends BaseBlock implements EntityHoldingBlock, Sim
     public static @Nullable DyeColor dyeColor(ItemStack stack){
         if(stack.isEmpty() || !stack.is(LaunchPadsTags.DYES))
             return null;
-        DyeColor color = stack.get(DataComponents.DYE);
-        if(color != null)
-            return color;
+        if(stack.getItem() instanceof DyeItem dye)
+            return dye.getDyeColor();
         for(DyeColor value : DyeColor.values()){
             if(stack.is(LaunchPadsTags.dyes(value)))
                 return value;

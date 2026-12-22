@@ -8,7 +8,7 @@ import com.supermartijn642.launchpads.pad.TargetCheck;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
@@ -30,7 +30,7 @@ public final class AimHud {
      */
     private static final int CONTROLS_OFFSET = 72;
 
-    public static void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker){
+    public static void render(GuiGraphics graphics, DeltaTracker deltaTracker){
         if(!AimMode.isAiming())
             return;
         LaunchPadBlockEntity pad = AimMode.padEntity();
@@ -68,19 +68,19 @@ public final class AimHud {
         ));
     }
 
-    private static void hint(GuiGraphicsExtractor graphics, Font font, int centerX, int y, Component text){
-        graphics.text(font, text, centerX - font.width(text) / 2, y, 0xFFFFFFFF, true);
+    private static void hint(GuiGraphics graphics, Font font, int centerX, int y, Component text){
+        graphics.drawString(font, text, centerX - font.width(text) / 2, y, 0xFFFFFFFF, true);
     }
 
-    private static void panel(GuiGraphicsExtractor graphics, Font font, int centerX, int y, ItemStack item, Component title, Component details, int titleColor, int detailsColor, NeonGui.Icon icon, int iconColor, int border){
+    private static void panel(GuiGraphics graphics, Font font, int centerX, int y, ItemStack item, Component title, Component details, int titleColor, int detailsColor, NeonGui.Icon icon, int iconColor, int border){
         int itemWidth = item.isEmpty() ? 0 : ICON_WIDTH;
         int iconWidth = icon == null ? 0 : icon.width() + 6;
         int width = itemWidth + Math.max(font.width(title) + iconWidth, font.width(details)) + 2 * PADDING;
         int x = centerX - width / 2;
         graphics.fill(x, y, x + width, y + PANEL_HEIGHT, PANEL_BACKGROUND);
-        graphics.outline(x, y, width, PANEL_HEIGHT, border);
+        graphics.renderOutline(x, y, width, PANEL_HEIGHT, border);
         if(!item.isEmpty())
-            graphics.item(item, x + PADDING, y + 5);
+            graphics.renderItem(item, x + PADDING, y + 5);
         NeonGui.text(graphics, font, title, x + PADDING + itemWidth, y + 5, titleColor);
         NeonGui.text(graphics, font, details, x + PADDING + itemWidth, y + 15, detailsColor);
         if(icon != null)

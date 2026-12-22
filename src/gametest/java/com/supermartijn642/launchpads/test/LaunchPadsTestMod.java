@@ -39,7 +39,7 @@ public class LaunchPadsTestMod {
         // Structures saved as snbt are only read from this folder
         String structures = System.getProperty("launchpads.testStructures");
         if(structures != null)
-            StructureUtils.testStructuresSourceDir = Path.of(structures);
+            StructureUtils.testStructuresDir = Path.of(structures, "data", NAMESPACE, "structure");
 
         eventBus.addListener(RegisterEvent.class, this::registerTestFunctions);
         eventBus.addListener(RegisterGameTestsEvent.class, this::registerTests);
@@ -50,11 +50,11 @@ public class LaunchPadsTestMod {
     }
 
     private void registerTests(RegisterGameTestsEvent event){
-        Holder<TestEnvironmentDefinition<?>> environment = event.registerEnvironment(Identifier.fromNamespaceAndPath(NAMESPACE, "default"));
+        Holder<TestEnvironmentDefinition> environment = event.registerEnvironment(Identifier.fromNamespaceAndPath(NAMESPACE, "default"));
         testMethods().forEach((name, method) -> {
             GameTest test = method.getAnnotation(GameTest.class);
-            TestData<Holder<TestEnvironmentDefinition<?>>> data = new TestData<>(
-                environment, Identifier.parse(test.structure()), test.maxTicks(), 0, true, Rotation.NONE, false, 1, 1, false, 1
+            TestData<Holder<TestEnvironmentDefinition>> data = new TestData<>(
+                environment, Identifier.parse(test.structure()), test.maxTicks(), 0, true, Rotation.NONE, false, 1, 1, false
             );
             event.registerTest(name, new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, name), data));
         });

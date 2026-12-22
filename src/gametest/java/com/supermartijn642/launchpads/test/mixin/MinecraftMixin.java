@@ -21,17 +21,21 @@ public class MinecraftMixin {
 
     @Redirect(
         method = "runTick",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/DeltaTracker$Timer;advanceGameTime(J)I")
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/DeltaTracker$Timer;advanceTime(JZ)I")
     )
-    private int oneTickPerFrame(DeltaTracker.Timer timer, long time){
-        int ticks = timer.advanceGameTime(time);
-        if(!ClientTestRunner.isEnabled())
+    private int oneTickPerFrame(DeltaTracker.Timer timer, long time, boolean advanceGameTime){
+        int ticks = timer.advanceTime(time, advanceGameTime);
+        if(!advanceGameTime || !ClientTestRunner.isEnabled())
             return ticks;
         this.launchpadsTest$ticked = ticks > 0;
         return Math.min(ticks, 1);
     }
 
-    @Inject(method = "runTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;renderFrame(Z)V"))
+    // The second error section of a frame is where its rendering starts
+    @Inject(
+        method = "runTick",
+        at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/Window;setErrorSection(Ljava/lang/String;)V", ordinal = 1)
+    )
     private void testTurn(boolean advanceGameTime, CallbackInfo ci){
         if(this.launchpadsTest$ticked){
             this.launchpadsTest$ticked = false;
