@@ -535,9 +535,7 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
         FlightEntity.Landing landing = FlightEntity.of(entity).launchpads$getLanding();
         if(landing != null && this.worldPosition.equals(landing.landedOn()) && time - landing.gameTime() < LaunchPadsConfig.chainDelayTicks.get())
             return false;
-        if(this.type.isAdvanced() && this.data.targetMode() == TargetMode.SORT_BY_FILTER)
-            return this.sortTarget(entity) >= 0;
-        return this.data.active().filters().allows(entity);
+        return this.targetFor(entity) >= 0;
     }
 
     /**
@@ -572,8 +570,26 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
             return Component.translatable("launchpads.wait.liquid");
         if(!this.ready)
             return this.checks[this.data.activeTarget()].statusText(this.type);
-        boolean allowed = this.type.isAdvanced() && this.data.targetMode() == TargetMode.SORT_BY_FILTER ? this.sortTarget(player) >= 0 : this.data.active().filters().allows(player);
-        return allowed ? null : Component.translatable("launchpads.wait.filtered");
+        return this.targetFor(player) >= 0 ? null : Component.translatable("launchpads.wait.filtered");
+    }
+
+    /**
+     * The target the pad's filters give an entity, or -1.
+     */
+    private int targetFor(Entity entity){
+        if(this.type.isAdvanced() && this.data.targetMode() == TargetMode.SORT_BY_FILTER)
+            return this.sortTarget(entity);
+        return this.data.active().filters().allows(entity) ? this.data.activeTarget() : -1;
+    }
+
+    /**
+     * Where the pad would launch an entity standing on it, or null when it wouldn't.
+     */
+    public @Nullable BlockPos nextTarget(Entity entity){
+        if(!this.ready || entity instanceof Player player && this.staysOnPad(player))
+            return null;
+        int index = this.targetFor(entity);
+        return index < 0 ? null : this.data.target(index).pos().map(GlobalPos::pos).orElse(null);
     }
 
     /**
@@ -819,13 +835,20 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
         }
         int next = filled.getFirst();
         if(next == this.data.activeTarget()){
-            player.sendOverlayMessage(Component.translatable("launchpads.action.only_target", this.data.target(next).displayName())
+            player.sendOverlayMessage(Component.translatable("launchpads.action.only_target", this.coloredName(next))
                 .append(" · ").append(this.checks[next].statusText(this.type)));
             return;
         }
         this.switchActiveTarget(next);
-        player.sendOverlayMessage(Component.translatable("launchpads.action.switched", next + 1, this.data.target(next).displayName())
+        player.sendOverlayMessage(Component.translatable("launchpads.action.switched", LaunchPadBlock.gold(next + 1), this.coloredName(next))
             .append(" · ").append(this.checks[next].statusText(this.type)));
+    }
+
+    /**
+     * The name of a target in the pad's colour.
+     */
+    public Component coloredName(int index){
+        return this.data.target(index).displayName().copy().withColor(NeonColor.of(this.data.color()).core());
     }
 
     /**
@@ -839,8 +862,8 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
             player.sendOverlayMessage(status);
         else{
             BlockPos pos = slot.pos().get().pos();
-            Component coordinates = Component.translatable("launchpads.coordinates", pos.getX(), pos.getY(), pos.getZ());
-            player.sendOverlayMessage(Component.translatable("launchpads.action.target", slot.displayName(), coordinates, status));
+            Component coordinates = LaunchPadBlock.gold(Component.translatable("launchpads.coordinates", pos.getX(), pos.getY(), pos.getZ()));
+            player.sendOverlayMessage(Component.translatable("launchpads.action.target", entity.coloredName(index), coordinates, status));
         }
         BlockPos pos = entity.worldPosition;
         entity.level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, LaunchPadsSounds.SHOW_TARGET, SoundSource.BLOCKS, 1, 1, false);

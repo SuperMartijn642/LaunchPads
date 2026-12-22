@@ -57,11 +57,13 @@ public class LaunchPadsLanguageGenerator extends LanguageGenerator {
         // Aim HUD
         this.translation("launchpads.aim.look", "Look at a block");
         this.translation("launchpads.aim.no_block", "Pick where the pad launches to");
-        this.translation("launchpads.aim.controls", "%s: set target · Scroll: arc height · %s: cancel");
+        this.translation("launchpads.aim.controls", "%s: set target · %s: arc height · %s: cancel");
+        this.translation("launchpads.aim.scroll", "Scroll");
+        this.translation("launchpads.aim.scroll_up", "Scroll up");
         this.translation("launchpads.aim.line", "%s · %s");
         this.translation("launchpads.aim.flight", "%s s");
         this.translation("launchpads.aim.details", "flight %s s · arc %s");
-        this.translation("launchpads.aim.raise_arc", "Scroll up to raise the arc");
+        this.translation("launchpads.aim.raise_arc", "%s to raise the arc");
         this.translation("launchpads.aim.stopped.distance", "Stopped picking a target: too far from the pad");
         this.translation("launchpads.aim.stopped.idle", "Stopped picking a target");
 
@@ -75,7 +77,7 @@ public class LaunchPadsLanguageGenerator extends LanguageGenerator {
         this.translation("launchpads.screen.pick.tooltip", "Closes this screen. Look at a block and press %s to launch to it");
         this.translation("launchpads.screen.clear.tooltip", "Remove the target");
         this.translation("launchpads.screen.no_target.hint", "Pick a block to launch to");
-        this.translation("launchpads.screen.power", "Power");
+        this.translation("launchpads.screen.power", "Redstone");
         this.translation("launchpads.screen.power.redstone.tooltip", "The target mode already uses the redstone signal");
         this.translation("launchpads.screen.show_trajectory", "Show trajectory");
         this.translation("launchpads.screen.show_trajectory.tooltip", "Shows the arc in the world, for everyone near the pad");

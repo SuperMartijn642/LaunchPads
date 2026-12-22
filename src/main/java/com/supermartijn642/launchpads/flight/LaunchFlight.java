@@ -6,6 +6,8 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.function.Supplier;
+
 /**
  * The launch velocity of an entity in flight. It is kept apart from the entity's own movement, has no drag and is lowered by
  * the flight's gravity after every move. Not saved: after a reload the entity just falls, with safe flight.
@@ -40,6 +42,15 @@ public class LaunchFlight {
      * contact is the pad it stood on before the launch reached it.
      */
     public boolean leftGround;
+    /**
+     * The horizontal direction the local player's held movement keys point in, of length 1, or zero without held keys. Only set
+     * on that player's client.
+     */
+    public @Nullable Supplier<Vec3> walkDirection;
+    /**
+     * The sideways launch velocity with which the entity reached the target point.
+     */
+    private @Nullable Vec3 arrivalVelocity;
 
     public LaunchFlight(int id, Trajectory trajectory, @Nullable BlockPos pad, DyeColor color, int startTick){
         this.id = id;
@@ -110,11 +121,26 @@ public class LaunchFlight {
             this.velocityZ = 0;
         this.velocityY -= this.trajectory.gravity() * this.moveFraction;
         if(this.moves >= this.trajectory.duration()){
+            this.arrivalVelocity = this.arrivalVelocity == null ? new Vec3(this.velocityX, 0, this.velocityZ) : Vec3.ZERO;
             this.velocityX = 0;
             this.velocityZ = 0;
         }
         this.moveStart = null;
         this.moveIntended = null;
+    }
+
+    /**
+     * Whether the last move brought the entity to the target point.
+     */
+    public boolean hasJustArrived(){
+        return this.arrivalVelocity != null && this.arrivalVelocity != Vec3.ZERO;
+    }
+
+    /**
+     * The sideways launch velocity of the last move, also when that move reached the target point.
+     */
+    public Vec3 landingVelocity(){
+        return this.arrivalVelocity == null ? new Vec3(this.velocityX, 0, this.velocityZ) : this.arrivalVelocity;
     }
 
     /**

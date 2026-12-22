@@ -17,6 +17,7 @@ public final class AimArc {
     private static final float FAINT = 0.35f;
 
     public static void render(TrajectoryRenderer.Batch batch){
+        renderFlash(batch);
         AimMode.Aim aim = AimMode.aim();
         LaunchPadBlockEntity pad = AimMode.padEntity();
         if(aim == null || pad == null)
@@ -41,7 +42,7 @@ public final class AimArc {
                 new TrajectoryRenderer.Span(hitTime, duration, core, glow, FAINT, false)
             ));
             batch.cross(trajectory.pointAt(hitTime), bad);
-            batch.outline(aim.hit().get().pos(), bad);
+            batch.outline(aim.hit().get().pos(), bad, 1);
         }else if(!check.isUsable())
             batch.arc(trajectory, List.of(new TrajectoryRenderer.Span(0, duration, bad, bad, 1, false)));
         else
@@ -52,6 +53,27 @@ public final class AimArc {
             batch.marker(aim.landingPoint(), bad, bad, true);
         else
             batch.marker(aim.landingPoint(), core, glow, false);
+    }
+
+    /**
+     * Draws a target that was just set: the arc, the marker and the target block's edges blink, then fade out.
+     */
+    private static void renderFlash(TrajectoryRenderer.Batch batch){
+        AimMode.Flash flash = AimMode.flash();
+        if(flash == null)
+            return;
+        double age = flash.age() + batch.time() - Math.floor(batch.time());
+        // How bright it is, from 0 to 1
+        float light = (float)(age < AimMode.FLASH_BLINK_TICKS
+            ? 0.5 + 0.5 * Math.cos(age / AimMode.FLASH_BLINK_TICKS * AimMode.FLASH_BLINKS * Math.PI * 2)
+            : Math.max(1 - (age - AimMode.FLASH_BLINK_TICKS) / AimMode.FLASH_FADE_TICKS, 0));
+        float alpha = age < AimMode.FLASH_BLINK_TICKS ? 0.25f + 0.75f * light : light;
+        int rgb = NeonColor.blend(flash.color().core(), flash.color().hot(), light);
+        int glow = NeonColor.blend(flash.color().glow(), flash.color().core(), light);
+        AimMode.Aim aim = flash.aim();
+        batch.arc(aim.trajectory(), List.of(new TrajectoryRenderer.Span(0, aim.trajectory().duration(), rgb, glow, alpha, true)));
+        batch.marker(aim.landingPoint(), rgb, glow, false, alpha);
+        batch.outline(aim.target(), rgb, alpha);
     }
 
     private AimArc(){

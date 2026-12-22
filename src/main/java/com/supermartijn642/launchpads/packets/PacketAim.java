@@ -9,12 +9,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * Aim mode: starts or stops aiming a pad's target, or sets the aimed block as the target.
+ * Aim mode: starts or stops aiming a pad's target, sets the aimed block as the target, or opens the pad's screen again once
+ * the player has seen the target they set.
  */
 public class PacketAim extends PadPacket {
 
     public enum Action {
-        START, STOP, SET
+        START, STOP, SET, REOPEN
     }
 
     private Action action;
@@ -37,6 +38,10 @@ public class PacketAim extends PadPacket {
 
     public static PacketAim stop(BlockPos pos){
         return new PacketAim(pos, Action.STOP, 0);
+    }
+
+    public static PacketAim reopen(BlockPos pos){
+        return new PacketAim(pos, Action.REOPEN, 0);
     }
 
     public static PacketAim set(BlockPos pos, int index, BlockPos target, int arcHeight){
@@ -70,7 +75,7 @@ public class PacketAim extends PadPacket {
 
     @Override
     protected double maxDistance(LaunchPadBlockEntity pad){
-        return this.action == Action.STOP ? Double.MAX_VALUE : pad.aimRange();
+        return this.action == Action.STOP || this.action == Action.REOPEN ? Double.MAX_VALUE : pad.aimRange();
     }
 
     @Override
@@ -87,14 +92,21 @@ public class PacketAim extends PadPacket {
             case SET -> {
                 if(!pad.isAimer(player))
                     return;
-                pad.stopAiming(player);
                 TargetCheck failed = pad.setTarget(this.index, this.target, this.arcHeight);
-                if(failed != null)
-                    player.sendOverlayMessage(failed.statusText(pad.getPadType()));
-                else if(player.isWithinBlockInteractionRange(pad.getBlockPos(), 1))
-                    pad.openScreen(player);
+                if(failed == null)
+                    player.sendOverlayMessage(Component.translatable("launchpads.action.target_set", pad.coloredName(this.index)));
                 else
-                    player.sendOverlayMessage(Component.translatable("launchpads.action.target_set", pad.getData().target(this.index).displayName()));
+                    player.sendOverlayMessage(failed.statusText(pad.getPadType()));
+                // Players close to the pad stay busy with it until its screen opens again
+                if(failed != null || !player.isWithinBlockInteractionRange(pad.getBlockPos(), 1))
+                    pad.stopAiming(player);
+            }
+            case REOPEN -> {
+                if(!pad.isAimer(player))
+                    return;
+                pad.stopAiming(player);
+                if(player.isWithinBlockInteractionRange(pad.getBlockPos(), 1))
+                    pad.openScreen(player);
             }
         }
     }

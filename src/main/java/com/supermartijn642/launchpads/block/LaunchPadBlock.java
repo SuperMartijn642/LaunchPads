@@ -210,11 +210,14 @@ public class LaunchPadBlock extends BaseBlock implements EntityHoldingBlock, Sim
             info.accept(Component.translatable("launchpads.tooltip.color", gold(colorName(data.color()))).withStyle(ChatFormatting.GRAY));
     }
 
-    private static Component gold(int number){
+    public static Component gold(int number){
         return gold(Component.literal(Integer.toString(number)));
     }
 
-    private static Component gold(Component text){
+    /**
+     * Marks a value or a key in a longer text.
+     */
+    public static Component gold(Component text){
         return text.copy().withStyle(ChatFormatting.GOLD);
     }
 

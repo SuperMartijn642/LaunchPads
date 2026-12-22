@@ -1,5 +1,6 @@
 package com.supermartijn642.launchpads.client;
 
+import com.supermartijn642.launchpads.block.LaunchPadBlock;
 import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
 import com.supermartijn642.launchpads.client.screen.NeonGui;
 import com.supermartijn642.launchpads.pad.NeonColor;
@@ -44,30 +45,34 @@ public final class AimHud {
 
         // Panel
         if(aim == null)
-            panel(graphics, font, centerX, panelY, ItemStack.EMPTY, Component.translatable("launchpads.aim.look"), Component.translatable("launchpads.aim.no_block"), NeonGui.MUTED, null, 0, NeonGui.core(color));
+            panel(graphics, font, centerX, panelY, ItemStack.EMPTY, Component.translatable("launchpads.aim.look"), Component.translatable("launchpads.aim.no_block"), NeonGui.INK, NeonGui.MUTED, null, 0, NeonGui.core(color));
         else{
             TargetCheck check = aim.check();
             boolean clear = check.isUsable() && !check.hitsSomething();
             Component details = clear
-                ? Component.translatable("launchpads.aim.details", String.format(Locale.ROOT, "%.1f", aim.trajectory().duration() / 20), AimMode.arcHeight())
+                ? Component.translatable("launchpads.aim.details", LaunchPadBlock.gold(Component.literal(String.format(Locale.ROOT, "%.1f", aim.trajectory().duration() / 20))), LaunchPadBlock.gold(AimMode.arcHeight()))
                 : check.statusText(pad.getPadType());
             // A blocked path can still be set as target, the others can't
             NeonGui.Icon icon = clear ? NeonGui.Icon.CHECK : check.isUsable() ? NeonGui.Icon.WARNING : NeonGui.Icon.BAD;
             int iconColor = clear ? NeonGui.OK : check.isUsable() ? NeonGui.WARNING : NeonGui.BAD;
-            panel(graphics, font, centerX, panelY, NeonGui.blockIcon(aim.block()), aim.block().getName(), details, clear ? NeonGui.MUTED : iconColor, icon, iconColor, clear ? NeonGui.core(color) : iconColor);
+            panel(graphics, font, centerX, panelY, NeonGui.blockIcon(aim.block()), aim.block().getName(), details, NeonGui.core(color), clear ? NeonGui.MUTED : iconColor, icon, iconColor, clear ? NeonGui.core(color) : iconColor);
             if(check.isUsable() && !clear)
-                hint(graphics, font, centerX, panelY + PANEL_HEIGHT + 4, Component.translatable("launchpads.aim.raise_arc"));
+                hint(graphics, font, centerX, panelY + PANEL_HEIGHT + 4, Component.translatable("launchpads.aim.raise_arc", LaunchPadBlock.gold(Component.translatable("launchpads.aim.scroll_up"))));
         }
 
-        hint(graphics, font, centerX, graphics.guiHeight() - CONTROLS_OFFSET,
-            Component.translatable("launchpads.aim.controls", minecraft.options.keyAttack.getTranslatedKeyMessage(), minecraft.options.keyUse.getTranslatedKeyMessage()));
+        hint(graphics, font, centerX, graphics.guiHeight() - CONTROLS_OFFSET, Component.translatable(
+            "launchpads.aim.controls",
+            LaunchPadBlock.gold(minecraft.options.keyAttack.getTranslatedKeyMessage()),
+            LaunchPadBlock.gold(Component.translatable("launchpads.aim.scroll")),
+            LaunchPadBlock.gold(minecraft.options.keyUse.getTranslatedKeyMessage())
+        ));
     }
 
     private static void hint(GuiGraphicsExtractor graphics, Font font, int centerX, int y, Component text){
         graphics.text(font, text, centerX - font.width(text) / 2, y, 0xFFFFFFFF, true);
     }
 
-    private static void panel(GuiGraphicsExtractor graphics, Font font, int centerX, int y, ItemStack item, Component title, Component details, int detailsColor, NeonGui.Icon icon, int iconColor, int border){
+    private static void panel(GuiGraphicsExtractor graphics, Font font, int centerX, int y, ItemStack item, Component title, Component details, int titleColor, int detailsColor, NeonGui.Icon icon, int iconColor, int border){
         int itemWidth = item.isEmpty() ? 0 : ICON_WIDTH;
         int iconWidth = icon == null ? 0 : icon.width() + 6;
         int width = itemWidth + Math.max(font.width(title) + iconWidth, font.width(details)) + 2 * PADDING;
@@ -76,7 +81,7 @@ public final class AimHud {
         graphics.outline(x, y, width, PANEL_HEIGHT, border);
         if(!item.isEmpty())
             graphics.item(item, x + PADDING, y + 5);
-        NeonGui.text(graphics, font, title, x + PADDING + itemWidth, y + 5, NeonGui.INK);
+        NeonGui.text(graphics, font, title, x + PADDING + itemWidth, y + 5, titleColor);
         NeonGui.text(graphics, font, details, x + PADDING + itemWidth, y + 15, detailsColor);
         if(icon != null)
             icon.draw(graphics, x + width - PADDING - icon.width(), y + 5, iconColor);

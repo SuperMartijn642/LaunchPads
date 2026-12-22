@@ -78,9 +78,9 @@ public class PadPreview {
      */
     private static final int SOLID_ALPHA = 0xFF, GROUND_ALPHA = 0xE6, ABOVE_ALPHA = 0x66, PATH_ALPHA = 0x80;
     /**
-     * How far around the pad and the target the view always reaches, in blocks.
+     * How far around, below and above the pad and the target the view always reaches, in blocks.
      */
-    private static final float FIT_RADIUS = 1.6f;
+    private static final float FIT_RADIUS = 1.6f, FIT_BELOW = -1, FIT_ABOVE = 1.3f;
     private static final int MESSAGE_LINE = 10;
     private static final double PATH_MARGIN = 1, PATH_STEP = 0.5;
     private static final int MAX_PATH_SAMPLES = 2048;
@@ -121,10 +121,6 @@ public class PadPreview {
     private final Quaternionf rotation = new Quaternionf();
     private final Vector3f scratch = new Vector3f();
     private float centerX, centerY, centerZ, radius = 1, scale = 1;
-    /**
-     * The middle of what's shown, after turning.
-     */
-    private float offsetX, offsetY;
     private float middleY;
     private double flightTime = -1;
     private TargetCheck check = TargetCheck.NO_TARGET;
@@ -263,7 +259,8 @@ public class PadPreview {
     }
 
     /**
-     * Turns the view, and moves and scales it so the pad, the target and the arc just fit in it as seen from there.
+     * Turns the view around the middle of the pad, the target and the arc, and scales it so they fit whichever way it's turned.
+     * The scale doesn't depend on the turn, so the view never zooms by itself while it turns.
      * @param height the height left above the message
      */
     private void placeCamera(BlockPos padPos, @Nullable BlockPos target, @Nullable Trajectory trajectory, int height, float partialTicks){
@@ -274,44 +271,42 @@ public class PadPreview {
         int ty = target == null ? 0 : target.getY() - padPos.getY();
         int tz = target == null ? 0 : target.getZ() - padPos.getZ();
         this.centerX = tx / 2f + 0.5f;
-        this.centerY = ty / 2f + 0.5f;
         this.centerZ = tz / 2f + 0.5f;
 
-        // Bounds as seen from the viewer
-        float[] bounds = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
-        this.includeArea(bounds, 0, 0, 0);
-        if(target != null)
-            this.includeArea(bounds, tx, ty, tz);
-        if(trajectory != null){
-            for(int i = 0; i <= ARC_SAMPLES; i++){
-                Vec3 point = trajectory.pointAt(trajectory.duration() * i / ARC_SAMPLES);
-                this.includeTurned(bounds, (float)(point.x - padPos.getX()), (float)(point.y - padPos.getY()), (float)(point.z - padPos.getZ()));
-            }
+        // What has to fit: distances from the vertical axis through the middle, and heights
+        int count = 4 + (trajectory == null ? 0 : ARC_SAMPLES + 1);
+        float[] distances = new float[count], heights = new float[count];
+        float areaDistance = (float)Math.sqrt(tx * tx + tz * tz) / 2 + FIT_RADIUS * (float)Math.sqrt(2);
+        for(int i = 0; i < 4; i++){
+            distances[i] = areaDistance;
+            heights[i] = ((i & 1) == 0 ? 0 : ty) + ((i & 2) == 0 ? FIT_BELOW : FIT_ABOVE);
         }
-        this.offsetX = (bounds[0] + bounds[3]) / 2;
-        this.offsetY = (bounds[1] + bounds[4]) / 2;
+        for(int i = 4; i < count; i++){
+            Vec3 point = trajectory.pointAt(trajectory.duration() * (i - 4) / ARC_SAMPLES);
+            distances[i] = (float)Math.hypot(point.x - padPos.getX() - this.centerX, point.z - padPos.getZ() - this.centerZ);
+            heights[i] = (float)(point.y - padPos.getY());
+        }
+
+        // Turned all the way around, a point covers an ellipse on the screen. Center them at the default pitch
+        float sin = (float)Math.sin(Math.toRadians(DEFAULT_PITCH)), cos = (float)Math.cos(Math.toRadians(DEFAULT_PITCH));
+        float low = Float.MAX_VALUE, high = -Float.MAX_VALUE;
+        for(int i = 0; i < count; i++){
+            low = Math.min(low, heights[i] * cos - distances[i] * sin);
+            high = Math.max(high, heights[i] * cos + distances[i] * sin);
+        }
+        this.centerY = (low + high) / 2 / cos;
+
+        // Fit them at the default pitch and seen from the side; from above, the view only cuts off corners
+        float halfWidth = 0.5f, halfHeight = 0.5f, radius = 1;
+        for(int i = 0; i < count; i++){
+            float y = Math.abs(heights[i] - this.centerY);
+            halfWidth = Math.max(halfWidth, distances[i]);
+            halfHeight = Math.max(halfHeight, Math.max(y * cos + distances[i] * sin, y));
+            radius = Math.max(radius, (float)Math.hypot(distances[i], y));
+        }
         this.middleY = height / 2f;
-        this.radius = Math.max(Math.max(Math.abs(bounds[2]), Math.abs(bounds[5])) + 2 * AREA_RADIUS, 1);
-        this.scale = FIT * Math.min(this.viewWidth / Math.max(bounds[3] - bounds[0], 1), height / Math.max(bounds[4] - bounds[1], 1)) * this.zoom;
-    }
-
-    private void includeArea(float[] bounds, int x, int y, int z){
-        for(int i = 0; i < 8; i++)
-            this.includeTurned(bounds, x + 0.5f + ((i & 1) == 0 ? -FIT_RADIUS : FIT_RADIUS), y + ((i & 2) == 0 ? -1 : 1.3f), z + 0.5f + ((i & 4) == 0 ? -FIT_RADIUS : FIT_RADIUS));
-    }
-
-    private void includeTurned(float[] bounds, float x, float y, float z){
-        this.rotation.transform(x - this.centerX, y - this.centerY, z - this.centerZ, this.scratch);
-        include(bounds, this.scratch.x, this.scratch.y, this.scratch.z);
-    }
-
-    private static void include(float[] bounds, float x, float y, float z){
-        bounds[0] = Math.min(bounds[0], x);
-        bounds[1] = Math.min(bounds[1], y);
-        bounds[2] = Math.min(bounds[2], z);
-        bounds[3] = Math.max(bounds[3], x);
-        bounds[4] = Math.max(bounds[4], y);
-        bounds[5] = Math.max(bounds[5], z);
+        this.radius = radius + 2 * AREA_RADIUS;
+        this.scale = FIT * Math.min(this.viewWidth / halfWidth, height / halfHeight) / 2 * this.zoom;
     }
 
     /**
@@ -319,8 +314,8 @@ public class PadPreview {
      */
     private void project(double x, double y, double z, float[] out, int index){
         this.rotation.transform((float)(x - this.centerX), (float)(y - this.centerY), (float)(z - this.centerZ), this.scratch);
-        out[index * 2] = this.viewX + this.viewWidth / 2f + this.scale * (this.scratch.x - this.offsetX);
-        out[index * 2 + 1] = this.viewY + this.middleY - this.scale * (this.scratch.y - this.offsetY);
+        out[index * 2] = this.viewX + this.viewWidth / 2f + this.scale * this.scratch.x;
+        out[index * 2 + 1] = this.viewY + this.middleY - this.scale * this.scratch.y;
     }
 
     private void renderBlocks(GuiGraphicsHelper helper, int x, int y, int width, int height, LaunchPadBlockEntity pad, float partialTicks){
@@ -334,7 +329,7 @@ public class PadPreview {
 
         Quaternionf rotation = new Quaternionf(this.rotation);
         float centerX = this.centerX, centerY = this.centerY, centerZ = this.centerZ, scale = this.scale;
-        float offsetX = this.offsetX, offsetY = this.offsetY, middleY = this.middleY;
+        float middleY = this.middleY;
         float guiScale = (float)ClientUtils.getMinecraft().getWindow().getGuiScale();
         float depthScale = Math.min(1, MAX_DEPTH / (guiScale * scale * this.radius));
         // The pad's plate, sleeves and chevrons are drawn by its block entity renderer
@@ -347,7 +342,7 @@ public class PadPreview {
         helper.submitFeatures(x, y, width, height, (poseStack, collector) -> {
             ClientUtils.getMinecraft().gameRenderer.lighting().setupFor(Lighting.Entry.ITEMS_3D);
             poseStack.pushPose();
-            poseStack.translate(width / 2f - offsetX * scale, middleY + offsetY * scale, 0f);
+            poseStack.translate(width / 2f, middleY, 0f);
             poseStack.scale(scale, -scale, -scale * depthScale);
             poseStack.rotate(rotation);
             poseStack.translate(-centerX, -centerY, -centerZ);

@@ -4,10 +4,11 @@ import com.supermartijn642.launchpads.flight.Flights;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Movement keys that were held when the local player was launched are ignored for a while, so walking onto a pad doesn't steer
- * the flight. A key that is let go and pressed again counts.
+ * the flight. A key that is let go and pressed again counts, and all of them count again on landing.
  */
 public final class FlightKeys {
 
@@ -15,24 +16,34 @@ public final class FlightKeys {
 
     private static boolean forward, backward, left, right;
     private static int ticksLeft;
+    private static Vec3 launchedFrom = Vec3.ZERO;
+    /**
+     * The keys that are really held, including ignored ones.
+     */
+    private static Input held = Input.EMPTY;
 
-    public static void capture(Input keys){
+    /**
+     * @param start where the player was launched from
+     */
+    public static void capture(Input keys, Vec3 start){
         forward = keys.forward();
         backward = keys.backward();
         left = keys.left();
         right = keys.right();
         ticksLeft = IGNORE_TICKS;
+        launchedFrom = start;
     }
 
     /**
      * @return the keys with the ignored ones released
      */
     public static Input filter(Input keys){
+        held = keys;
         if(ticksLeft <= 0)
             return keys;
         LocalPlayer player = Minecraft.getInstance().player;
-        // On a pad the next launch may be about to follow: still holding the key would walk the player off it
-        if(player == null || (!Flights.isFlying(player.getRootVehicle()) && Flights.findPad(player.getRootVehicle()) == null)){
+        // On a pad that launches the player on, still holding the key would walk them off it
+        if(player == null || (!Flights.isFlying(player.getRootVehicle()) && !Flights.launchesOn(player.getRootVehicle(), launchedFrom))){
             ticksLeft = 0;
             return keys;
         }
@@ -42,5 +53,18 @@ public final class FlightKeys {
         left &= keys.left();
         right &= keys.right();
         return new Input(keys.forward() && !forward, keys.backward() && !backward, keys.left() && !left, keys.right() && !right, keys.jump(), keys.shift(), keys.sprint());
+    }
+
+    /**
+     * The horizontal direction the held keys move a player in, of length 1, or zero without held keys.
+     */
+    public static Vec3 heldDirection(LocalPlayer player){
+        int ahead = (held.forward() ? 1 : 0) - (held.backward() ? 1 : 0);
+        int aside = (held.left() ? 1 : 0) - (held.right() ? 1 : 0);
+        if(ahead == 0 && aside == 0)
+            return Vec3.ZERO;
+        double yaw = Math.toRadians(player.getYRot());
+        double sin = Math.sin(yaw), cos = Math.cos(yaw);
+        return new Vec3(aside * cos - ahead * sin, 0, ahead * cos + aside * sin).normalize();
     }
 }

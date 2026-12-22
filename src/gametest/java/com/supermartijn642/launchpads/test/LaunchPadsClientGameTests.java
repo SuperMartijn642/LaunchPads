@@ -153,6 +153,48 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
             if(horizontal > LANDING_TOLERANCE || vertical > LANDING_TOLERANCE || desync > 0.1)
                 failures.add(result);
         }
+        this.walkOn(context, server, connection, side, lanes.get(4), failures);
+    }
+
+    /**
+     * Lands with the forward key held since before the launch: the player walks on without standing still first.
+     */
+    private void walkOn(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String side, PlayerLane lane, List<String> failures){
+        server.runOnServer(s -> {
+            for(int i = 1; i <= 10; i++)
+                connection.getServerLevel().setBlockAndUpdate(lane.target().east(i), Blocks.STONE.defaultBlockState());
+        });
+        server.runCommand(String.format(Locale.ROOT, "tp @a %.1f %d %.1f -90 0", lane.pad().getX() + 0.5, lane.pad().getY() + 1, lane.pad().getZ() + 0.5));
+        // Late enough to still be on the pad when it launches
+        context.waitTicks(4);
+        if(context.computeOnClient(client -> Flights.isFlying(client.player)))
+            throw new AssertionError("Launched before the forward key was held");
+        context.getInput().holdKey(options -> options.keyUp);
+        context.waitFor(client -> Flights.isFlying(client.player), 100);
+        double before = 0;
+        while(context.computeOnClient(client -> Flights.isFlying(client.player))){
+            before = context.computeOnClient(client -> client.player.getX());
+            context.waitTick();
+        }
+        StringBuilder steps = new StringBuilder();
+        double slowest = Double.MAX_VALUE;
+        for(int i = 0; i < 6; i++){
+            double x = context.computeOnClient(client -> client.player.getX());
+            steps.append(String.format(Locale.ROOT, " %.2f", x - before));
+            // The first is the landing itself, which only covers the rest of the arc
+            if(i > 0)
+                slowest = Math.min(slowest, x - before);
+            before = x;
+            context.waitTick();
+        }
+        context.getInput().releaseKey(options -> options.keyUp);
+        context.waitTicks(10);
+        connection.waitForServerboundPackets();
+        double desync = server.computeOnServer(s -> connection.getServerPlayer().position()).distanceTo(context.computeOnClient(client -> client.player.position()));
+        String result = "%s: walking on after landing moved%s blocks per tick, client %.2f from the server".formatted(side, steps, desync);
+        LOGGER.info(result);
+        if(slowest < 0.18 || desync > 0.1)
+            failures.add(result);
     }
 
     /**
@@ -269,6 +311,14 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         this.click(context, InputConstants.MOUSE_BUTTON_RIGHT, 316, 224, 250, 160);
         this.expect(server, connection, pad, "previous power mode", entity -> entity.getData().power() == defaultPower);
         this.screenshot(context, "pad_clicked");
+        // Turned by dragging: the scale stays the same
+        this.moveCursor(context, 316, 224, 60, 80);
+        context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        for(int i = 1; i <= 3; i++){
+            this.moveCursor(context, 316, 224, 60 + 25 * i, 80 + 5 * i);
+            this.screenshot(context, "pad_dragged_" + i);
+        }
+        context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
 
         this.openScreen(context, server, connection, advanced);
         this.click(context, InputConstants.MOUSE_BUTTON_LEFT, 316, 236, 180, 32);
@@ -328,6 +378,26 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         });
         context.waitTicks(20);
         this.screenshot(context, "aim_blocked");
+        server.runOnServer(s -> {
+            for(BlockPos pos : BlockPos.betweenClosed(origin.offset(-2, 3, -4), origin.offset(-2, 6, 2)))
+                connection.getServerLevel().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        });
+        context.waitTicks(10);
+
+        // The target that was set blinks and fades out, then the screen opens again
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        for(int i = 0; i < 5; i++){
+            context.waitTicks(i == 0 ? 1 : 2);
+            this.screenshot(context, "aim_set_" + i);
+        }
+        if(context.computeOnClient(client -> client.gui.screen() != null))
+            throw new AssertionError("The screen opened before the target faded out");
+        context.waitTicks(25);
+        connection.waitForClientboundPackets();
+        context.waitTicks(5);
+        if(context.computeOnClient(client -> client.gui.screen() == null))
+            throw new AssertionError("The screen didn't open again after setting a target");
+        this.screenshot(context, "aim_reopened");
     }
 
     private void screenshot(ClientGameTestContext context, String name){

@@ -126,17 +126,21 @@ public final class TrajectoryRenderer {
          * marker shows a target that can't be landed on.
          */
         public void marker(Vec3 landing, int rgb, int glow, boolean crossed){
+            this.marker(landing, rgb, glow, crossed, 1);
+        }
+
+        public void marker(Vec3 landing, int rgb, int glow, boolean crossed, float alpha){
             Vec3 center = landing.add(0, SURFACE_OFFSET, 0).subtract(this.camera);
             double phase = Math.sin(this.time / PULSE_TICKS * Math.PI * 2);
-            float pulse = (float)(0.8 + 0.2 * phase);
+            float pulse = (float)(0.8 + 0.2 * phase) * alpha;
             float size = MARKER_SIZE * (float)(1 + 0.04 * phase);
             Quad ring = flat(center, size, argb(rgb, pulse));
             this.add(MARKER_GLOW, false, flat(center, size * 1.25f, argb(glow, pulse * 0.8f)));
             this.add(MARKER, false, ring);
             this.add(MARKER, true, flat(center, size, argb(rgb, pulse * HIDDEN_ALPHA)));
             if(crossed){
-                this.add(CROSS, false, flat(center, size * 0.7f, argb(rgb, 1)));
-                this.add(CROSS, true, flat(center, size * 0.7f, argb(rgb, HIDDEN_ALPHA)));
+                this.add(CROSS, false, flat(center, size * 0.7f, argb(rgb, alpha)));
+                this.add(CROSS, true, flat(center, size * 0.7f, argb(rgb, alpha * HIDDEN_ALPHA)));
             }else{
                 double bob = 0.08 * phase;
                 Vec3 chevron = center.add(0, 0.45 + bob, 0);
@@ -155,23 +159,23 @@ public final class TrajectoryRenderer {
         }
 
         /**
-         * Draws the edges of a block, to point out the block the path hits.
+         * Draws the edges of a block, to point it out.
          */
-        public void outline(BlockPos block, int rgb){
+        public void outline(BlockPos block, int rgb, float alpha){
             Vec3 min = Vec3.atLowerCornerOf(block).subtract(OUTLINE_OFFSET, OUTLINE_OFFSET, OUTLINE_OFFSET).subtract(this.camera);
             double size = 1 + 2 * OUTLINE_OFFSET;
             for(int i = 0; i < 4; i++){
                 double first = (i & 1) * size, second = (i >> 1) * size;
-                this.edge(min.add(0, first, second), new Vec3(size, 0, 0), rgb);
-                this.edge(min.add(first, 0, second), new Vec3(0, size, 0), rgb);
-                this.edge(min.add(first, second, 0), new Vec3(0, 0, size), rgb);
+                this.edge(min.add(0, first, second), new Vec3(size, 0, 0), rgb, alpha);
+                this.edge(min.add(first, 0, second), new Vec3(0, size, 0), rgb, alpha);
+                this.edge(min.add(first, second, 0), new Vec3(0, 0, size), rgb, alpha);
             }
         }
 
-        private void edge(Vec3 from, Vec3 direction, int rgb){
+        private void edge(Vec3 from, Vec3 direction, int rgb, float alpha){
             Vec3 to = from.add(direction);
-            this.add(DASH, false, ribbon(from, to, direction, OUTLINE_WIDTH, DASH_SOLID, DASH_SOLID, argb(rgb, 1)));
-            this.add(DASH, true, ribbon(from, to, direction, OUTLINE_WIDTH, DASH_SOLID, DASH_SOLID, argb(rgb, HIDDEN_ALPHA)));
+            this.add(DASH, false, ribbon(from, to, direction, OUTLINE_WIDTH, DASH_SOLID, DASH_SOLID, argb(rgb, alpha)));
+            this.add(DASH, true, ribbon(from, to, direction, OUTLINE_WIDTH, DASH_SOLID, DASH_SOLID, argb(rgb, alpha * HIDDEN_ALPHA)));
         }
 
         public void submit(SubmitNodeCollector collector, PoseStack poseStack){

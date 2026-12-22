@@ -4,6 +4,7 @@ import com.supermartijn642.launchpads.LaunchPads;
 import com.supermartijn642.launchpads.LaunchPadsConfig;
 import com.supermartijn642.launchpads.LaunchPadsTriggers;
 import com.supermartijn642.launchpads.block.LaunchPadBlock;
+import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
 import com.supermartijn642.launchpads.packets.PacketFlightEnd;
 import com.supermartijn642.launchpads.packets.PacketLaunch;
 import net.minecraft.core.BlockPos;
@@ -11,6 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.DyeColor;
@@ -34,6 +36,18 @@ public final class Flights {
      * Highest horizontal speed a player keeps after landing, in blocks per tick.
      */
     private static final double MAX_LANDING_SPEED = 1;
+    /**
+     * Horizontal movement of a player walking at a steady speed on normal ground, before drag, relative to their speed attribute.
+     */
+    private static final double WALKING_SPEED = 1.295;
+    /**
+     * How far above the ground a player who reached the target point counts as standing on it.
+     */
+    private static final double GROUND_DISTANCE = 1e-3;
+    /**
+     * A pad that launches to within this distance of where a player came from only takes them back.
+     */
+    private static final double RETURN_DISTANCE = 2;
 
     private static int nextId = 1;
 
@@ -132,8 +146,18 @@ public final class Flights {
         if(isClientMovedOnServer(entity))
             return;
         flight.finishMove(entity.position());
-        if(entity.verticalCollisionBelow && flight.age(entity) > 0 && entity.isLocalInstanceAuthoritative())
-            end(entity, EndReason.LANDED);
+        if(flight.age(entity) <= 0 || !entity.isLocalInstanceAuthoritative())
+            return;
+        // The arc ends right on top of the target, without touching it: the player would hang still for a tick before landing
+        if(!entity.verticalCollisionBelow && entity instanceof Player && flight.hasJustArrived() && isTouchingGround(entity))
+            entity.setOnGroundWithMovement(true, new Vec3(0, -GROUND_DISTANCE, 0));
+        else if(!entity.verticalCollisionBelow)
+            return;
+        end(entity, EndReason.LANDED);
+    }
+
+    private static boolean isTouchingGround(Entity entity){
+        return !entity.level().noCollision(entity, entity.getBoundingBox().move(0, -GROUND_DISTANCE, 0));
     }
 
     /**
@@ -197,12 +221,9 @@ public final class Flights {
         switch(reason){
             case LANDED -> {
                 landedOn = findPad(entity);
-                Vec3 velocity = flight.velocity();
                 Vec3 delta = entity.getDeltaMovement();
-                if(entity instanceof Player && landedOn == null){
-                    Vec3 horizontal = new Vec3(delta.x + velocity.x, 0, delta.z + velocity.z);
-                    if(horizontal.lengthSqr() > MAX_LANDING_SPEED * MAX_LANDING_SPEED)
-                        horizontal = horizontal.normalize().scale(MAX_LANDING_SPEED);
+                if(entity instanceof Player player && !launchesOn(entity, flight.trajectory.start())){
+                    Vec3 horizontal = landingMovement(player, flight, landedOn != null);
                     entity.setDeltaMovement(horizontal.x, delta.y, horizontal.z);
                 }else
                     entity.setDeltaMovement(0, delta.y, 0);
@@ -246,6 +267,36 @@ public final class Flights {
                 }
             }
         }
+    }
+
+    /**
+     * The sideways movement a player lands with. Holding a movement key they walk on right away, without speeding up from a
+     * standstill first; otherwise they stop on the target, or slide on when something else was in the way.
+     */
+    private static Vec3 landingMovement(Player player, LaunchFlight flight, boolean onPad){
+        Vec3 delta = player.getDeltaMovement();
+        Vec3 direction = flight.walkDirection == null ? Vec3.ZERO : flight.walkDirection.get();
+        if(direction != Vec3.ZERO){
+            double walking = player.getSpeed() * WALKING_SPEED * (player.isShiftKeyDown() ? player.getAttributeValue(Attributes.SNEAKING_SPEED) : 1);
+            double speed = flight.landingVelocity().add(delta.x, 0, delta.z).dot(direction);
+            return direction.scale(Math.clamp(speed, walking, Math.max(walking, MAX_LANDING_SPEED)));
+        }
+        if(onPad)
+            return Vec3.ZERO;
+        Vec3 velocity = flight.velocity();
+        Vec3 horizontal = new Vec3(delta.x + velocity.x, 0, delta.z + velocity.z);
+        return horizontal.lengthSqr() > MAX_LANDING_SPEED * MAX_LANDING_SPEED ? horizontal.normalize().scale(MAX_LANDING_SPEED) : horizontal;
+    }
+
+    /**
+     * Whether an entity stands on a pad that is about to launch it on, and not just back to where it came from.
+     */
+    public static boolean launchesOn(Entity entity, Vec3 start){
+        BlockPos pad = findPad(entity);
+        if(pad == null || !(entity.level().getBlockEntity(pad) instanceof LaunchPadBlockEntity padEntity))
+            return false;
+        BlockPos target = padEntity.nextTarget(entity);
+        return target != null && Vec3.atBottomCenterOf(target.above()).distanceToSqr(start) > RETURN_DISTANCE * RETURN_DISTANCE;
     }
 
     private static boolean landedOnTarget(Entity entity, LaunchFlight flight){

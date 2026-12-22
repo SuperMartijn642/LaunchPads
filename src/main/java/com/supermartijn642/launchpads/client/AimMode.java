@@ -5,6 +5,7 @@ import com.supermartijn642.launchpads.LaunchPadsSounds;
 import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
 import com.supermartijn642.launchpads.flight.Trajectory;
 import com.supermartijn642.launchpads.packets.PacketAim;
+import com.supermartijn642.launchpads.pad.NeonColor;
 import com.supermartijn642.launchpads.pad.PadType;
 import com.supermartijn642.launchpads.pad.TargetCheck;
 import com.supermartijn642.launchpads.pad.TargetChecker;
@@ -49,6 +50,12 @@ public final class AimMode {
      */
     private static final int MAX_STEP_DOWN = 2;
 
+    /**
+     * How long a target that was just set blinks, how often, and how long it then fades out.
+     */
+    static final int FLASH_BLINK_TICKS = 12, FLASH_BLINKS = 3, FLASH_FADE_TICKS = 16;
+
+    private static @Nullable Flash flash;
     private static @Nullable BlockPos pad;
     private static @Nullable ClientLevel level;
     /**
@@ -88,7 +95,54 @@ public final class AimMode {
         }
     }
 
+    /**
+     * A target that was just set, shown blinking and fading out in its pad's colour.
+     */
+    public static final class Flash {
+
+        private final BlockPos pad;
+        private final ClientLevel level;
+        private final NeonColor color;
+        private final Aim aim;
+        private int age;
+        /**
+         * Whether the pad's screen opens again after the flash, unless the player does something else.
+         */
+        private boolean reopen = true;
+
+        private Flash(BlockPos pad, ClientLevel level, NeonColor color, Aim aim){
+            this.pad = pad;
+            this.level = level;
+            this.color = color;
+            this.aim = aim;
+        }
+
+        public NeonColor color(){
+            return this.color;
+        }
+
+        public Aim aim(){
+            return this.aim;
+        }
+
+        public int age(){
+            return this.age;
+        }
+
+        /**
+         * Leaves the pad's screen closed.
+         */
+        private void skipReopen(){
+            if(this.reopen)
+                LaunchPads.CHANNEL.sendToServer(PacketAim.stop(this.pad));
+            this.reopen = false;
+        }
+    }
+
     public static void start(LaunchPadBlockEntity padEntity, int targetIndex){
+        if(flash != null)
+            flash.skipReopen();
+        flash = null;
         Minecraft minecraft = Minecraft.getInstance();
         pad = padEntity.getBlockPos();
         level = minecraft.level;
@@ -140,8 +194,13 @@ public final class AimMode {
      */
     public static void reset(){
         end();
+        flash = null;
         suppressAttack = false;
         suppressUse = false;
+    }
+
+    public static @Nullable Flash flash(){
+        return flash;
     }
 
     public static boolean isAiming(){
@@ -182,19 +241,23 @@ public final class AimMode {
      * @return whether the click was used by aim mode
      */
     public static boolean onAttack(){
-        if(pad == null)
+        if(pad == null){
+            if(flash != null)
+                flash.skipReopen();
             return false;
+        }
         idleTicks = 0;
         suppressAttack = true;
         Aim current = aim;
-        if(current == null || !current.canSet()){
+        LaunchPadBlockEntity entity = padEntity();
+        if(current == null || entity == null || !current.canSet()){
             playSound(LaunchPadsSounds.AIM_REJECT);
             return true;
         }
         LaunchPads.CHANNEL.sendToServer(PacketAim.set(pad, index, current.target(), arcHeight));
         playSound(LaunchPadsSounds.AIM_SET);
         playSound(LaunchPadsSounds.AIM_SET_AIR);
-        // The server stops aiming when it gets the target
+        flash = new Flash(pad, level, NeonColor.of(entity.getData().color()), current);
         end();
         return true;
     }
@@ -209,6 +272,8 @@ public final class AimMode {
             cancel();
             return true;
         }
+        if(flash != null)
+            flash.skipReopen();
         return suppressUse;
     }
 
@@ -240,6 +305,7 @@ public final class AimMode {
             suppressAttack = false;
         if(suppressUse && !minecraft.options.keyUse.isDown())
             suppressUse = false;
+        tickFlash(minecraft);
         if(pad == null)
             return;
 
@@ -272,6 +338,23 @@ public final class AimMode {
 
         aimTicks++;
         aim = findAim(entity);
+    }
+
+    private static void tickFlash(Minecraft minecraft){
+        if(flash == null)
+            return;
+        if(minecraft.level != flash.level){
+            flash = null;
+            return;
+        }
+        if(minecraft.gui.screen() != null)
+            flash.skipReopen();
+        if(++flash.age < FLASH_BLINK_TICKS + FLASH_FADE_TICKS)
+            return;
+        // The server only opens it for players still close to the pad
+        if(flash.reopen)
+            LaunchPads.CHANNEL.sendToServer(PacketAim.reopen(flash.pad));
+        flash = null;
     }
 
     private static boolean anyKeyDown(Minecraft minecraft){
