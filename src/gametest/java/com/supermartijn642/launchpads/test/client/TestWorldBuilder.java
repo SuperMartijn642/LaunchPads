@@ -2,6 +2,7 @@ package com.supermartijn642.launchpads.test.client;
 
 import com.mojang.authlib.services.MinecraftServicesDiscoveryService;
 import com.mojang.serialization.Lifecycle;
+import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.BackupConfirmScreen;
 import net.minecraft.client.gui.screens.ConfirmScreen;
@@ -150,7 +151,7 @@ public class TestWorldBuilder {
         Path universe = directory.resolve("server");
         DedicatedServerSettings settings = new DedicatedServerSettings(propertiesFile);
         LevelStorageSource.LevelStorageAccess access = LevelStorageSource.createDefault(universe).validateAndCreateAccess(settings.getProperties().levelName);
-        Services services = Services.create(MinecraftServicesDiscoveryService.create(Proxy.NO_PROXY), new File(universe.toString()));
+        Services services = Services.create(MinecraftServicesDiscoveryService.create(Proxy.NO_PROXY, SharedConstants.getCurrentVersion().id()), new File(universe.toString()));
         NotificationManager notificationManager = new NotificationManager();
         ManagementServer managementServer = JsonRpc.create(settings, notificationManager);
         PackRepository packRepository = ServerPacksSource.createPackRepository(access);

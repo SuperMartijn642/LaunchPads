@@ -3,11 +3,12 @@ package com.supermartijn642.launchpads.test.mixin;
 import com.mojang.blaze3d.platform.Window;
 import com.supermartijn642.launchpads.test.client.ClientTestRunner;
 import com.supermartijn642.launchpads.test.client.TestWindow;
+import org.lwjgl.sdl.SDLVideo;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
@@ -15,8 +16,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(Window.class)
 public class WindowMixin implements TestWindow {
-
-    private static final long SDL_WINDOW_HIDDEN = 0x8;
 
     @Shadow
     private int windowedWidth;
@@ -31,13 +30,13 @@ public class WindowMixin implements TestWindow {
     @Shadow
     private int framebufferHeight;
 
-    @ModifyArg(
-        method = "createWindowStatic",
-        at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/device/GpuBackend;createWindow(Ljava/lang/String;IIJ)J"),
-        index = 3
+    // The window is created hidden and only shown once the game has set it up
+    @Redirect(
+        method = "show",
+        at = @At(value = "INVOKE", target = "Lorg/lwjgl/sdl/SDLVideo;SDL_ShowWindow(J)Z")
     )
-    private static long hideWindow(long flags){
-        return Boolean.getBoolean("launchpads.hideWindow") ? flags | SDL_WINDOW_HIDDEN : flags;
+    private boolean hideWindow(long window){
+        return Boolean.getBoolean("launchpads.hideWindow") || SDLVideo.SDL_ShowWindow(window);
     }
 
     /**

@@ -88,7 +88,7 @@ public class LaunchPads {
         InterModEnqueueEvent.getBus(context.getModBusGroup()).addListener(LaunchPadsTheOneProbePlugin::interModEnqueue);
 
         if(CommonUtils.getEnvironmentSide().isClient())
-            LaunchPadsClient.register();
+            LaunchPadsClient.register(context.getModBusGroup());
     }
 
     private static void register(){

@@ -26,7 +26,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -67,7 +67,7 @@ public class LaunchPadBlock extends BaseBlock implements EntityHoldingBlock, Sim
             .destroyTime(3.5f)
             .explosionResistance(6)
             .requiresCorrectTool()
-            .sound(SoundType.NETHERITE_BLOCK)
+            .sound(BlockSoundSets.NETHERITE_BLOCK)
             .pushReaction(PushReaction.IMMOVEABLE)
             .noOcclusion()
             .isRedstoneConductor(false)
@@ -104,7 +104,7 @@ public class LaunchPadBlock extends BaseBlock implements EntityHoldingBlock, Sim
 
     @Override
     protected FluidState getFluidState(BlockState state){
-        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource() : super.getFluidState(state);
     }
 
     @Override

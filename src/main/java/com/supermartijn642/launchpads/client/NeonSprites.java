@@ -214,7 +214,7 @@ public record NeonSprites(List<Identifier> textures, String output, int size, Li
             if(length == 0)
                 return 0;
             double t = ((red(rgb) - red(a)) * dr + (green(rgb) - green(a)) * dg + (blue(rgb) - blue(a)) * db) / length;
-            return (float)Mth.clamp(t, 0, 1);
+            return (float)Math.clamp(t, 0, 1);
         }
 
         private static double distanceSqr(int a, int b){
