@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemModels;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.resources.model.ResolvableModel;
-import net.minecraft.world.entity.ItemOwner;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -38,11 +38,11 @@ public class PadItemModel implements ItemModel {
     }
 
     @Override
-    public void update(ItemStackRenderState output, ItemStack item, ItemModelResolver resolver, ItemDisplayContext displayContext, @Nullable ClientLevel level, @Nullable ItemOwner owner, int seed){
+    public void update(ItemStackRenderState output, ItemStack item, ItemModelResolver resolver, ItemDisplayContext displayContext, @Nullable ClientLevel level, @Nullable LivingEntity entity, int seed){
         output.appendModelIdentityElement(this);
         PadData data = item.get(LaunchPadsComponents.PAD_DATA);
         DyeColor color = data == null ? NeonColor.DEFAULT : data.color();
-        this.models.getOrDefault(color, this.fallback).update(output, item, resolver, displayContext, level, owner, seed);
+        this.models.getOrDefault(color, this.fallback).update(output, item, resolver, displayContext, level, entity, seed);
     }
 
     public record Unbaked(Map<DyeColor,ItemModel.Unbaked> models, ItemModel.Unbaked fallback) implements ItemModel.Unbaked {

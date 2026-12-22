@@ -9,26 +9,21 @@ import com.supermartijn642.launchpads.generators.LaunchPadsModelGenerator;
 import com.supermartijn642.launchpads.pad.PadData;
 import com.supermartijn642.launchpads.pad.PadType;
 import com.supermartijn642.launchpads.pad.TargetCheck;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
-import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.resources.model.Material;
-import net.minecraft.client.resources.model.MaterialSet;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * Draws a pad's moving parts: the launch plate, the chevron insert on it and the telescopic piston under it. The base is the block
@@ -39,7 +34,7 @@ import org.jetbrains.annotations.Nullable;
  * Every part is drawn twice: in the world's light, and its neon pixels full bright. The sprites are the dyed ones from
  * {@link NeonSprites}.
  */
-public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEntity,LaunchPadRenderer.State> {
+public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEntity> {
 
     private static final RenderType CUTOUT = RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS);
     private static final RenderType TRANSLUCENT = RenderType.entityTranslucent(TextureAtlas.LOCATION_BLOCKS);
@@ -98,20 +93,22 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
         return x * x * (3 - 2 * x);
     }
 
-    private final MaterialSet sprites;
-
     public LaunchPadRenderer(BlockEntityRendererProvider.Context context){
-        this.sprites = context.materials();
     }
 
     @Override
-    public State createRenderState(){
+    public void render(LaunchPadBlockEntity entity, float partialTicks, PoseStack poseStack, MultiBufferSource bufferSource, int light, int overlay, Vec3 cameraPosition){
+        State state = this.createRenderState();
+        this.extractRenderState(entity, state, partialTicks);
+        state.lightCoords = light;
+        this.submit(state, poseStack, bufferSource);
+    }
+
+    private State createRenderState(){
         return new State();
     }
 
-    @Override
-    public void extractRenderState(LaunchPadBlockEntity entity, State state, float partialTicks, Vec3 cameraPosition, ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress){
-        BlockEntityRenderer.super.extractRenderState(entity, state, partialTicks, cameraPosition, breakProgress);
+    private void extractRenderState(LaunchPadBlockEntity entity, State state, float partialTicks){
         Level level = entity.getLevel();
         PadType type = entity.getPadType();
         PadData data = entity.getData();
@@ -155,15 +152,14 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
     }
 
     private TextureAtlasSprite sprite(String name){
-        return this.sprites.get(new Material(TextureAtlas.LOCATION_BLOCKS, ResourceLocation.fromNamespaceAndPath(LaunchPads.MODID, "block/" + name)));
+        return new Material(TextureAtlas.LOCATION_BLOCKS, ResourceLocation.fromNamespaceAndPath(LaunchPads.MODID, "block/" + name)).sprite();
     }
 
     private TextureAtlasSprite sprite(String name, DyeColor color, boolean neon){
-        return this.sprites.get(new Material(TextureAtlas.LOCATION_BLOCKS, NeonSprites.sprite(name, color, neon)));
+        return new Material(TextureAtlas.LOCATION_BLOCKS, NeonSprites.sprite(name, color, neon)).sprite();
     }
 
-    @Override
-    public void submit(State state, PoseStack poseStack, SubmitNodeCollector output, CameraRenderState camera){
+    private void submit(State state, PoseStack poseStack, MultiBufferSource output){
         float extension = state.extension, lift = Math.max(extension, 0);
         float sleeveLean = 0;
         int light = state.lightCoords;
@@ -201,16 +197,13 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
             up(pose, buffer, sprite, -w, PLATE_THICKNESS, -w, w, w, 1, v0, 15, v1, lightCoords, -1)
         );
         TextureAtlasSprite plateBottom = state.plateBottom;
-        output.submitCustomGeometry(poseStack, CUTOUT, (pose, buffer) -> {
-            down(pose, buffer, plateBottom, -w, 0, -w, w, w, 1, 1, 15, 15, light, -1);
-            plateEdge(pose, buffer, plateBottom, light);
-        });
+        VertexConsumer bottomBuffer = output.getBuffer(CUTOUT);
+        down(poseStack.last(), bottomBuffer, plateBottom, -w, 0, -w, w, w, 1, 1, 15, 15, light, -1);
+        plateEdge(poseStack.last(), bottomBuffer, plateBottom, light);
         if(state.flash > 0){
             int color = ARGB.white(state.flash);
             TextureAtlasSprite flash = state.plateFlash;
-            output.submitCustomGeometry(poseStack, TRANSLUCENT, (pose, buffer) ->
-                up(pose, buffer, flash, -w, PLATE_THICKNESS + 0.01f, -w, w, w, 1, 1, 15, 15, LightTexture.FULL_BRIGHT, color)
-            );
+            up(poseStack.last(), output.getBuffer(TRANSLUCENT), flash, -w, PLATE_THICKNESS + 0.01f, -w, w, w, 1, 1, 15, 15, LightTexture.FULL_BRIGHT, color);
         }
         poseStack.popPose();
 
@@ -226,15 +219,13 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
     /**
      * Draws the collar (0) or a sleeve (1 to 3) with its top at the current position.
      */
-    private void submitSleeve(State state, PoseStack poseStack, SubmitNodeCollector output, int index, float halfWidth){
+    private void submitSleeve(State state, PoseStack poseStack, MultiBufferSource output, int index, float halfWidth){
         int light = state.lightCoords;
         submitTwice(poseStack, output, state.sleeve, state.sleeveNeon, light, (pose, buffer, sprite, lightCoords) ->
             sides(pose, buffer, sprite, -halfWidth, -SLEEVE_HEIGHT, -halfWidth, halfWidth, 0, halfWidth, 8 - halfWidth, 4 * index, 8 + halfWidth, 4 * index + SLEEVE_HEIGHT, lightCoords, -1)
         );
         TextureAtlasSprite top = state.sleeveTop;
-        output.submitCustomGeometry(poseStack, CUTOUT, (pose, buffer) ->
-            up(pose, buffer, top, -halfWidth, 0, -halfWidth, halfWidth, halfWidth, 8 - halfWidth, 8 - halfWidth, 8 + halfWidth, 8 + halfWidth, light, -1)
-        );
+        up(poseStack.last(), output.getBuffer(CUTOUT), top, -halfWidth, 0, -halfWidth, halfWidth, halfWidth, 8 - halfWidth, 8 - halfWidth, 8 + halfWidth, 8 + halfWidth, light, -1);
     }
 
     /**
@@ -261,9 +252,10 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
     /**
      * Draws a part in the world's light, then its neon pixels full bright.
      */
-    private static void submitTwice(PoseStack poseStack, SubmitNodeCollector output, TextureAtlasSprite sprite, TextureAtlasSprite neon, int light, Part part){
-        output.submitCustomGeometry(poseStack, CUTOUT, (pose, buffer) -> part.draw(pose, buffer, sprite, light));
-        output.submitCustomGeometry(poseStack, CUTOUT, (pose, buffer) -> part.draw(pose, buffer, neon, LightTexture.FULL_BRIGHT));
+    private static void submitTwice(PoseStack poseStack, MultiBufferSource output, TextureAtlasSprite sprite, TextureAtlasSprite neon, int light, Part part){
+        VertexConsumer buffer = output.getBuffer(CUTOUT);
+        part.draw(poseStack.last(), buffer, sprite, light);
+        part.draw(poseStack.last(), buffer, neon, LightTexture.FULL_BRIGHT);
     }
 
     @FunctionalInterface
@@ -330,8 +322,9 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
             .setNormal(pose, nx, ny, nz);
     }
 
-    public static class State extends BlockEntityRenderState {
+    public static class State {
 
+        private int lightCoords;
         /**
          * Top of the base, in pixels
          */

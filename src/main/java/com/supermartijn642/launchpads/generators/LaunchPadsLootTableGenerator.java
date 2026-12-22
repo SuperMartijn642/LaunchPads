@@ -8,7 +8,6 @@ import com.supermartijn642.launchpads.pad.PadType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.predicates.ExplosionCondition;
 
 public class LaunchPadsLootTableGenerator extends LootTableGenerator {
@@ -25,7 +24,7 @@ public class LaunchPadsLootTableGenerator extends LootTableGenerator {
             Block block = LaunchPads.getBlock(type);
             this.lootTable(block).blockParameters().pool(pool -> pool.entry(() -> LootItem.lootTableItem(block)
                 .when(ExplosionCondition.survivesExplosion())
-                .apply(CopyComponentsFunction.copyComponentsFromBlockEntity(LootContextParams.BLOCK_ENTITY).include(LaunchPadsComponents.PAD_DATA))
+                .apply(CopyComponentsFunction.copyComponents(CopyComponentsFunction.Source.BLOCK_ENTITY).include(LaunchPadsComponents.PAD_DATA))
                 .build()));
         }
     }

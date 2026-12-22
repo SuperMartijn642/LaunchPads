@@ -158,7 +158,7 @@ public class LaunchPadsGameTests {
             if(this.landed)
                 return;
             if(this.entity.isRemoved())
-                helper.fail("Entity was removed: " + this.description);
+                helper.fail(Component.literal("Entity was removed: " + this.description));
             boolean flying = Flights.isFlying(this.entity);
             if(flying){
                 this.launched = true;
@@ -171,7 +171,7 @@ public class LaunchPadsGameTests {
             double horizontal = Math.sqrt(Math.pow(position.x - this.target.x, 2) + Math.pow(position.z - this.target.z, 2));
             double vertical = Math.abs(position.y - this.target.y);
             if(horizontal > LANDING_TOLERANCE || vertical > LANDING_TOLERANCE)
-                helper.fail("Landed %.2f across and %.2f up or down from the target: %s".formatted(horizontal, vertical, this.description));
+                helper.fail(Component.literal("Landed %.2f across and %.2f up or down from the target: %s".formatted(horizontal, vertical, this.description)));
         }
     }
 
@@ -202,7 +202,7 @@ public class LaunchPadsGameTests {
             this.launchSequence(helper, scheduler, pad, items, null, targets -> {
                 for(int target : targets){
                     if(target == 3)
-                        helper.fail("Random launched to a target with nothing to land on");
+                        helper.fail(Component.literal("Random launched to a target with nothing to land on"));
                 }
                 helper.succeed();
             });
@@ -342,7 +342,7 @@ public class LaunchPadsGameTests {
             int target = this.targetIndex(helper, pad, flight.trajectory.target());
             int index = targets.size();
             if(expected != null && target != expected.get(index))
-                helper.fail("Item %s went to target %s instead of %s (%s)".formatted(index + 1, target + 1, expected.get(index) + 1, items.get(index)));
+                helper.fail(Component.literal("Item %s went to target %s instead of %s (%s)".formatted(index + 1, target + 1, expected.get(index) + 1, items.get(index))));
             targets.add(target);
             // Let the item leave the pad before the next one
             scheduler.after(3, () -> this.launchNext(helper, scheduler, pad, items, expected, targets, done));
@@ -356,7 +356,7 @@ public class LaunchPadsGameTests {
             if(helper.absolutePos(targetPos(i)).equals(block))
                 return i;
         }
-        helper.fail("Launched to an unknown target " + block.toShortString());
+        helper.fail(Component.literal("Launched to an unknown target " + block.toShortString()));
         return -1;
     }
 
@@ -368,7 +368,7 @@ public class LaunchPadsGameTests {
     private void setTarget(GameTestHelper helper, LaunchPadBlockEntity pad, int index, BlockPos pos, int arc){
         TargetCheck failed = pad.setTarget(index, helper.absolutePos(pos), arc);
         if(failed != null)
-            helper.fail("Could not set target %s to %s: %s".formatted(index + 1, pos.toShortString(), failed.status()));
+            helper.fail(Component.literal("Could not set target %s to %s: %s".formatted(index + 1, pos.toShortString(), failed.status())));
     }
 
     private Entity dropItem(GameTestHelper helper, Item item, BlockPos pad){

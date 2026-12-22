@@ -17,9 +17,10 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.AtlasSourceRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
 
 public class LaunchPadsClient implements ClientModInitializer {
 
@@ -37,7 +38,8 @@ public class LaunchPadsClient implements ClientModInitializer {
             FlightTrails.tick();
         });
         HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, LaunchPads.identifier("aim_hud"), AimHud::render);
-        WorldRenderEvents.BEFORE_ENTITIES.register(LaunchPadsClient::renderTrajectories);
+        // After the entities and block entities, before the see-through blocks
+        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(LaunchPadsClient::renderTrajectories);
         AtlasSourceRegistry.register(NeonSprites.TYPE, NeonSprites.CODEC);
         handler.registerItemModelType(PadItemModel.TYPE, PadItemModel.Unbaked.CODEC);
         handler.registerBlockEntityRenderer(() -> LaunchPads.launch_pad_tile, LaunchPadRenderer::new);
@@ -51,9 +53,9 @@ public class LaunchPadsClient implements ClientModInitializer {
         if(minecraft.level == null)
             return;
         double time = minecraft.level.getGameTime() + minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        TrajectoryRenderer.Batch batch = new TrajectoryRenderer.Batch(context.worldState().cameraRenderState.pos, time);
+        TrajectoryRenderer.Batch batch = new TrajectoryRenderer.Batch(context.camera().getPosition(), time);
         TrajectoryDisplay.render(batch);
         AimArc.render(batch);
-        batch.submit(context.commandQueue(), context.matrices());
+        batch.submit((MultiBufferSource.BufferSource)context.consumers(), context.matrixStack());
     }
 }

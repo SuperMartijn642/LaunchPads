@@ -2,9 +2,9 @@ package com.supermartijn642.launchpads.client.screen;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.platform.cursor.CursorType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.supermartijn642.core.gui.CursorType;
 import com.supermartijn642.core.gui.CursorTypes;
 import com.supermartijn642.core.gui.GuiGraphicsHelper;
 import com.supermartijn642.core.gui.widget.BlockEntityBaseWidget;
@@ -38,8 +38,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -48,7 +46,6 @@ import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
@@ -60,14 +57,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Unit;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.player.PlayerModelType;
-import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -179,6 +173,10 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
     private Page page = Page.MAIN;
     private int shownTarget;
     private int mouseX = -1, mouseY = -1;
+    /**
+     * Where the mouse was at the last drag step.
+     */
+    private int dragX, dragY;
 
     // Pending settings
     private final Pending<PowerMode> power = new Pending<>();
@@ -329,21 +327,23 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
     // Input
 
     @Override
-    protected boolean mousePressed(int mouseX, int mouseY, MouseButtonInfo info, boolean isDoubleClick, boolean hasBeenHandled, LaunchPadBlockEntity pad){
-        hasBeenHandled = super.mousePressed(mouseX, mouseY, info, isDoubleClick, hasBeenHandled, pad);
+    protected boolean mousePressed(int mouseX, int mouseY, int button, boolean hasBeenHandled, LaunchPadBlockEntity pad){
+        this.dragX = mouseX;
+        this.dragY = mouseY;
+        hasBeenHandled = super.mousePressed(mouseX, mouseY, button, hasBeenHandled, pad);
         if(this.renameField != null && !this.renameField.isSelected())
             this.confirmRename(pad);
         if(hasBeenHandled)
             return true;
         if(this.page == Page.MAIN){
-            if(this.preview.mousePressed(mouseX, mouseY, info.button()))
+            if(this.preview.mousePressed(mouseX, mouseY, button))
                 return true;
-            if(info.button() == InputConstants.MOUSE_BUTTON_LEFT && this.sliderEnabled && NeonGui.inside(mouseX, mouseY, this.sliderX, this.sliderY, this.sliderWidth, this.sliderHeight)){
+            if(button == InputConstants.MOUSE_BUTTON_LEFT && this.sliderEnabled && NeonGui.inside(mouseX, mouseY, this.sliderX, this.sliderY, this.sliderWidth, this.sliderHeight)){
                 this.sliderDragging = true;
                 this.setSliderFromMouse(pad, mouseX);
                 return true;
             }
-        }else if(info.button() == InputConstants.MOUSE_BUTTON_LEFT && this.isOnScrollBar(mouseX, mouseY)){
+        }else if(button == InputConstants.MOUSE_BUTTON_LEFT && this.isOnScrollBar(mouseX, mouseY)){
             this.scrollDragging = true;
             this.setScrollFromMouse(mouseY);
             return true;
@@ -351,7 +351,7 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
         for(int i = this.regions.size() - 1; i >= 0; i--){
             Region region = this.regions.get(i);
             if(region.contains(mouseX, mouseY)){
-                Runnable action = info.button() == InputConstants.MOUSE_BUTTON_LEFT ? region.left() : info.button() == InputConstants.MOUSE_BUTTON_RIGHT ? region.right() : null;
+                Runnable action = button == InputConstants.MOUSE_BUTTON_LEFT ? region.left() : button == InputConstants.MOUSE_BUTTON_RIGHT ? region.right() : null;
                 if(action != null){
                     action.run();
                     return true;
@@ -362,29 +362,24 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
         return false;
     }
 
-    @Override
-    protected boolean mouseDragged(int mouseX, int mouseY, MouseButtonInfo info, double deltaX, double deltaY, boolean hasBeenHandled, LaunchPadBlockEntity pad){
-        if(this.preview.isDragging()){
+    /**
+     * Core Lib doesn't pass drags on to widgets, so this is called from frame to frame while a mouse button is held.
+     */
+    private void mouseDragged(int mouseX, int mouseY, double deltaX, double deltaY, LaunchPadBlockEntity pad){
+        if(this.preview.isDragging())
             this.preview.mouseDragged(deltaX, deltaY);
-            return true;
-        }
-        if(this.sliderDragging){
+        else if(this.sliderDragging)
             this.setSliderFromMouse(pad, mouseX);
-            return true;
-        }
-        if(this.scrollDragging){
+        else if(this.scrollDragging)
             this.setScrollFromMouse(mouseY);
-            return true;
-        }
-        return super.mouseDragged(mouseX, mouseY, info, deltaX, deltaY, hasBeenHandled, pad);
     }
 
     @Override
-    protected boolean mouseReleased(int mouseX, int mouseY, MouseButtonInfo info, boolean hasBeenHandled, LaunchPadBlockEntity pad){
+    protected boolean mouseReleased(int mouseX, int mouseY, int button, boolean hasBeenHandled, LaunchPadBlockEntity pad){
         this.preview.mouseReleased();
         this.sliderDragging = false;
         this.scrollDragging = false;
-        return super.mouseReleased(mouseX, mouseY, info, hasBeenHandled, pad);
+        return super.mouseReleased(mouseX, mouseY, button, hasBeenHandled, pad);
     }
 
     @Override
@@ -408,25 +403,25 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
     }
 
     @Override
-    protected boolean keyPressed(KeyEvent event, boolean hasBeenHandled, LaunchPadBlockEntity pad){
+    protected boolean keyPressed(int keyCode, boolean hasBeenHandled, LaunchPadBlockEntity pad){
         if(!hasBeenHandled && this.renameField != null){
-            if(event.isEscape()){
+            if(keyCode == InputConstants.KEY_ESCAPE){
                 this.closeRename();
                 return true;
             }
-            if(event.isConfirmation()){
+            if(keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER){
                 this.confirmRename(pad);
                 return true;
             }
         }
-        if(!hasBeenHandled && this.page != Page.MAIN && event.isEscape()){
+        if(!hasBeenHandled && this.page != Page.MAIN && keyCode == InputConstants.KEY_ESCAPE){
             this.openPage(Page.MAIN);
             this.play(LaunchPadsSounds.SCREEN_OFF);
             return true;
         }
-        boolean handled = super.keyPressed(event, hasBeenHandled, pad);
+        boolean handled = super.keyPressed(keyCode, hasBeenHandled, pad);
         // Don't let the inventory key close the screen while typing
-        if(!handled && this.isTyping() && Minecraft.getInstance().options.keyInventory.matches(event))
+        if(!handled && this.isTyping() && Minecraft.getInstance().options.keyInventory.matches(keyCode, InputConstants.UNKNOWN.getValue()))
             return true;
         return handled;
     }
@@ -443,6 +438,11 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
 
     @Override
     protected void render(WidgetRenderContext context, GuiGraphicsHelper helper, int mouseX, int mouseY, LaunchPadBlockEntity pad){
+        if(this.dragging && (mouseX != this.dragX || mouseY != this.dragY)){
+            this.mouseDragged(mouseX, mouseY, mouseX - this.dragX, mouseY - this.dragY, pad);
+            this.dragX = mouseX;
+            this.dragY = mouseY;
+        }
         this.mouseX = mouseX;
         this.mouseY = mouseY;
         this.regions.clear();
@@ -1067,9 +1067,6 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
             return;
         }
         EntityRenderState state = created;
-        state.shadowPieces.clear();
-        state.outlineColor = 0;
-        state.lightCoords = 15728880;
         if(state instanceof LivingEntityRenderState living){
             living.bodyRot = 180 + angle;
             living.yRot = 0;
@@ -1088,32 +1085,34 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
         float scale = Math.min(Math.min((height - 4) / seenHeight, (width - 4) / (2 * radius)), 32);
         // Core Lib's picture in picture keeps a texture per tile; vanilla's entity one has a single texture, so eight tiles would
         // all show the last mob
-        GuiFeatures.submit(helper, x, y, width, height, (pose, collector) -> {
+        GuiFeatures.submit(helper, x, y, width, height, (pose, bufferSource) -> {
             Minecraft.getInstance().gameRenderer.getLighting().setupFor(Lighting.Entry.ENTITY_IN_UI);
             pose.translate(width / 2f, height / 2f, 0);
             pose.scale(scale, scale, scale);
             Quaternionf tilt = new Quaternionf().rotateX(-MOB_TILT);
             pose.mulPose(new Quaternionf().rotateZ((float)Math.PI).mul(tilt));
             pose.translate(0, -middle, 0);
-            CameraRenderState camera = new CameraRenderState();
-            camera.orientation = tilt.conjugate(new Quaternionf()).rotateY((float)Math.PI);
+            dispatcher.overrideCameraOrientation(tilt.conjugate(new Quaternionf()).rotateY((float)Math.PI));
+            dispatcher.setRenderShadow(false);
             try{
-                dispatcher.submit(state, camera, 0, 0, 0, pose, collector);
+                dispatcher.render(state, 0, 0, 0, pose, bufferSource, 15728880);
             }catch(Exception e){
                 LaunchPads.LOGGER.debug("Could not render {} in the filter screen", mob.getType(), e);
             }
+            dispatcher.setRenderShadow(true);
         });
     }
 
     private ModelBounds measure(EntityRenderDispatcher dispatcher, EntityRenderState state){
         ModelBounds bounds = new ModelBounds();
+        dispatcher.overrideCameraOrientation(new Quaternionf());
+        dispatcher.setRenderShadow(false);
         try{
-            CameraRenderState camera = new CameraRenderState();
-            camera.orientation = new Quaternionf();
-            dispatcher.submit(state, camera, 0, 0, 0, new PoseStack(), bounds);
+            dispatcher.render(state, 0, 0, 0, new PoseStack(), bounds, 15728880);
         }catch(Exception e){
             LaunchPads.LOGGER.debug("Could not measure a mob for the filter screen", e);
         }
+        dispatcher.setRenderShadow(true);
         return bounds;
     }
 
@@ -1172,17 +1171,17 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
     }
 
     private void submitPlayer(GuiGraphicsHelper helper, UUID uuid, int x, int y, int width, int height, float angle){
-        PlayerSkin skin = PlayerProfileCache.get(true).getSkinOrDefault(uuid);
-        Model.Simple model = this.playerModel(skin.model() == PlayerModelType.SLIM);
+        PlayerProfileCache.Skin skin = PlayerProfileCache.get(true).getSkinOrDefault(uuid);
+        Model.Simple model = this.playerModel(skin.modelType() == PlayerProfileCache.Skin.ModelType.SLIM);
         float scale = (height - 4) / 2f;
-        GuiFeatures.submit(helper, x, y, width, height, (pose, collector) -> {
+        GuiFeatures.submit(helper, x, y, width, height, (pose, bufferSource) -> {
             Minecraft.getInstance().gameRenderer.getLighting().setupFor(Lighting.Entry.PLAYER_SKIN);
             pose.translate(width / 2f, height / 2f, 0);
             pose.scale(scale, scale, scale);
             pose.mulPose(Axis.XP.rotation(0.25f));
             pose.mulPose(Axis.YP.rotationDegrees(angle));
             pose.translate(0, -0.5f, 0);
-            collector.submitModel(model, Unit.INSTANCE, pose, model.renderType(skin.body().texturePath()), 15728880, OverlayTexture.NO_OVERLAY, 0, null);
+            model.renderToBuffer(pose, bufferSource.getBuffer(model.renderType(skin.body())), 15728880, OverlayTexture.NO_OVERLAY);
         });
     }
 
