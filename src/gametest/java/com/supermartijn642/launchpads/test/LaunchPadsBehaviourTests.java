@@ -19,7 +19,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.Identifier;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -155,9 +156,9 @@ public class LaunchPadsBehaviourTests {
         for(EntityType<?> type : List.of(EntityType.ENDER_DRAGON, EntityType.WITHER, EntityType.SHULKER, EntityType.ITEM_FRAME,
             EntityType.GLOW_ITEM_FRAME, EntityType.PAINTING, EntityType.LEASH_KNOT, EntityType.END_CRYSTAL, EntityType.MARKER,
             EntityType.INTERACTION, EntityType.AREA_EFFECT_CLOUD, EntityType.BLOCK_DISPLAY, EntityType.ITEM_DISPLAY, EntityType.TEXT_DISPLAY))
-            helper.assertTrue(type.builtInRegistryHolder().is(LaunchPadsTags.NEVER_LAUNCHED), id(type) + " isn't in the never_launched tag");
+            this.assertTrue(helper, type.builtInRegistryHolder().is(LaunchPadsTags.NEVER_LAUNCHED), id(type) + " isn't in the never_launched tag");
         for(EntityType<?> type : List.of(EntityType.COW, EntityType.ZOMBIE, EntityType.ITEM, EntityType.MINECART, EntityType.ARMOR_STAND))
-            helper.assertTrue(!type.builtInRegistryHolder().is(LaunchPadsTags.NEVER_LAUNCHED), id(type) + " is in the never_launched tag");
+            this.assertTrue(helper, !type.builtInRegistryHolder().is(LaunchPadsTags.NEVER_LAUNCHED), id(type) + " is in the never_launched tag");
 
         Scheduler scheduler = new Scheduler(helper);
         LaunchPadBlockEntity pad = this.targetPad(helper, LaunchPads.launch_pad, PAD, TARGET);
@@ -182,7 +183,7 @@ public class LaunchPadsBehaviourTests {
         LaunchPadBlockEntity pad = this.targetPad(helper, LaunchPads.advanced_launch_pad, PAD, TARGET);
         pad.setFilters(0, NO_KINDS.withKind(EntityKind.ITEMS, true));
         pad.setGroupLaunch(true);
-        helper.assertValueEqual(pad.getData().launchDelay(), 2, "launch delay after turning on group launch");
+        this.assertValueEqual(helper, pad.getData().launchDelay(), 2, "launch delay after turning on group launch");
 
         List<Item> types = List.of(Items.STONE, Items.DIRT, Items.COBBLESTONE, Items.SAND, Items.GRAVEL, Items.OAK_LOG, Items.OAK_PLANKS,
             Items.GLASS, Items.IRON_INGOT, Items.GOLD_INGOT, Items.DIAMOND, Items.EMERALD, Items.COAL, Items.REDSTONE, Items.LAPIS_LAZULI,
@@ -203,9 +204,9 @@ public class LaunchPadsBehaviourTests {
             launched.values().forEach(tick -> perTick.merge(tick, 1, Integer::sum));
             int max = LaunchPadsConfig.groupLaunchMaxEntities.get();
             int first = launched.values().stream().min(Integer::compare).orElseThrow();
-            helper.assertTrue(perTick.values().stream().allMatch(count -> count <= max), "More than %s items launched together: %s".formatted(max, perTick));
-            helper.assertValueEqual(perTick.get(first), Math.min(max, items.size()), "items in the first group");
-            helper.assertTrue(first - spawned >= 20, "The first group launched %s ticks after the items were dropped, before the 1 second delay".formatted(first - spawned));
+            this.assertTrue(helper, perTick.values().stream().allMatch(count -> count <= max), "More than %s items launched together: %s".formatted(max, perTick));
+            this.assertValueEqual(helper, perTick.get(first), Math.min(max, items.size()), "items in the first group");
+            this.assertTrue(helper, first - spawned >= 20, "The first group launched %s ticks after the items were dropped, before the 1 second delay".formatted(first - spawned));
             helper.succeed();
             return true;
         });
@@ -229,13 +230,13 @@ public class LaunchPadsBehaviourTests {
             if(phase[0] == 0 && flying)
                 phase[0] = 1;
             else if(phase[0] == 1 && !flying){
-                helper.assertValueEqual(item.blockPosition(), helper.absolutePos(PAD), "where the item landed from the first pad");
+                this.assertValueEqual(helper, item.blockPosition(), helper.absolutePos(PAD), "where the item landed from the first pad");
                 landed[0] = scheduler.now();
                 phase[0] = 2;
             }else if(phase[0] == 2 && flying){
                 int gap = scheduler.now() - landed[0];
                 int delay = LaunchPadsConfig.chainDelayTicks.get();
-                helper.assertTrue(gap >= delay - 1 && gap <= delay + 5, "The second pad launched %s ticks after landing, the chain delay is %s".formatted(gap, delay));
+                this.assertTrue(helper, gap >= delay - 1 && gap <= delay + 5, "The second pad launched %s ticks after landing, the chain delay is %s".formatted(gap, delay));
                 helper.succeed();
                 return true;
             }
@@ -281,7 +282,7 @@ public class LaunchPadsBehaviourTests {
             scheduler.after(20, () -> {
                 Vec3 now = entity.position();
                 double moved = Math.sqrt(Math.pow(now.x - landedAt.x, 2) + Math.pow(now.z - landedAt.z, 2));
-                helper.assertTrue(moved < 0.1, "The %s slid %.2f blocks after landing".formatted(name, moved));
+                this.assertTrue(helper, moved < 0.1, "The %s slid %.2f blocks after landing".formatted(name, moved));
                 done.run();
             });
             return true;
@@ -356,11 +357,11 @@ public class LaunchPadsBehaviourTests {
         pad.setPower(PowerMode.LAUNCH_ON_PULSE);
         Entity item = this.dropItem(helper, Items.STONE, onPad(PAD));
         scheduler.after(LAUNCH_WINDOW, () -> {
-            helper.assertTrue(!Flights.isFlying(item) && item.blockPosition().equals(helper.absolutePos(PAD)), "The item was launched without a pulse");
+            this.assertTrue(helper, !Flights.isFlying(item) && item.blockPosition().equals(helper.absolutePos(PAD)), "The item was launched without a pulse");
             helper.setBlock(POWER, Blocks.REDSTONE_BLOCK);
         });
         scheduler.after(LAUNCH_WINDOW + 3, () -> {
-            helper.assertTrue(Flights.isFlying(item), "The item wasn't launched by the pulse");
+            this.assertTrue(helper, Flights.isFlying(item), "The item wasn't launched by the pulse");
             helper.succeed();
         });
     }
@@ -384,10 +385,10 @@ public class LaunchPadsBehaviourTests {
     }
 
     private void assertReady(GameTestHelper helper, LaunchPadBlockEntity pad, boolean ready, String when){
-        helper.assertValueEqual(pad.isReady(), ready, "pad ready " + when);
+        this.assertValueEqual(helper, pad.isReady(), ready, "pad ready " + when);
         BlockPos pos = helper.absolutePos(PAD);
         int signal = helper.getLevel().getBlockState(pos).getAnalogOutputSignal(helper.getLevel(), pos, Direction.NORTH);
-        helper.assertValueEqual(signal, ready ? 15 : 0, "comparator output " + when);
+        this.assertValueEqual(helper, signal, ready ? 15 : 0, "comparator output " + when);
     }
 
     // Targets and liquids
@@ -401,8 +402,8 @@ public class LaunchPadsBehaviourTests {
         LaunchPadBlockEntity pad = helper.getBlockEntity(PAD, LaunchPadBlockEntity.class);
         helper.setBlock(TARGET, Blocks.LAVA);
         TargetCheck check = pad.setTarget(0, helper.absolutePos(TARGET), 2);
-        helper.assertTrue(check != null, "Lava was accepted as a target");
-        helper.assertTrue(!pad.getData().target(0).hasTarget(), "A refused target was stored");
+        this.assertTrue(helper, check != null, "Lava was accepted as a target");
+        this.assertTrue(helper, !pad.getData().target(0).hasTarget(), "A refused target was stored");
         helper.succeed();
     }
 
@@ -437,16 +438,16 @@ public class LaunchPadsBehaviourTests {
         helper.setBlock(second, Blocks.STONE);
         helper.setBlock(PAD, LaunchPads.advanced_launch_pad);
         LaunchPadBlockEntity pad = helper.getBlockEntity(PAD, LaunchPadBlockEntity.class);
-        helper.assertTrue(pad.setTarget(2, helper.absolutePos(TARGET), 2) == null, "Could not set target 3");
-        helper.assertValueEqual(pad.getData().activeTarget(), 2, "active target after setting only target 3");
-        helper.assertTrue(pad.setTarget(1, helper.absolutePos(second), 2) == null, "Could not set target 2");
-        helper.assertValueEqual(pad.getData().activeTarget(), 2, "active target after setting a second one");
+        this.assertTrue(helper, pad.setTarget(2, helper.absolutePos(TARGET), 2) == null, "Could not set target 3");
+        this.assertValueEqual(helper, pad.getData().activeTarget(), 2, "active target after setting only target 3");
+        this.assertTrue(helper, pad.setTarget(1, helper.absolutePos(second), 2) == null, "Could not set target 2");
+        this.assertValueEqual(helper, pad.getData().activeTarget(), 2, "active target after setting a second one");
         pad.clearTarget(2);
-        helper.assertValueEqual(pad.getData().activeTarget(), 2, "active target after clearing target 3 in Manual");
-        helper.assertTrue(pad.setTarget(2, helper.absolutePos(TARGET), 2) == null, "Could not set target 3 again");
+        this.assertValueEqual(helper, pad.getData().activeTarget(), 2, "active target after clearing target 3 in Manual");
+        this.assertTrue(helper, pad.setTarget(2, helper.absolutePos(TARGET), 2) == null, "Could not set target 3 again");
         pad.setTargetMode(TargetMode.CYCLE);
         pad.clearTarget(2);
-        helper.assertValueEqual(pad.getData().activeTarget(), 1, "active target after clearing target 3 in Pulse: next");
+        this.assertValueEqual(helper, pad.getData().activeTarget(), 1, "active target after clearing target 3 in Pulse: next");
         helper.succeed();
     }
 
@@ -457,7 +458,7 @@ public class LaunchPadsBehaviourTests {
     public void onlyViewersChangeSettings(GameTestHelper helper){
         LaunchPadBlockEntity pad = this.targetPad(helper, LaunchPads.launch_pad, PAD, TARGET);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        helper.assertTrue(!pad.isViewer(player) && !pad.isAimer(player), "A player who never opened the pad may change it");
+        this.assertTrue(helper, !pad.isViewer(player) && !pad.isAimer(player), "A player who never opened the pad may change it");
         helper.succeed();
     }
 
@@ -477,13 +478,13 @@ public class LaunchPadsBehaviourTests {
         pad.setLaunchDelay(3);
         PadData data = pad.getData();
         scheduler.after(3, () -> {
-            helper.assertValueEqual(helper.getBlockEntity(PAD, LaunchPadBlockEntity.class).getData(), data, "settings before breaking");
+            this.assertValueEqual(helper, helper.getBlockEntity(PAD, LaunchPadBlockEntity.class).getData(), data, "settings before breaking");
             helper.getLevel().destroyBlock(helper.absolutePos(PAD), true);
             List<ItemEntity> drops = helper.getEntities(EntityType.ITEM, PAD, 2);
-            helper.assertValueEqual(drops.size(), 1, "dropped items");
+            this.assertValueEqual(helper, drops.size(), 1, "dropped items");
             ItemStack stack = drops.getFirst().getItem();
-            helper.assertTrue(stack.get(LaunchPadsComponents.PAD_DATA) != null, "the dropped item has no settings: " + stack.getComponents());
-            helper.assertValueEqual(stack.get(LaunchPadsComponents.PAD_DATA), data, "settings on the dropped item");
+            this.assertTrue(helper, stack.get(LaunchPadsComponents.PAD_DATA) != null, "the dropped item has no settings: " + stack.getComponents());
+            this.assertValueEqual(helper, stack.get(LaunchPadsComponents.PAD_DATA), data, "settings on the dropped item");
             drops.getFirst().discard();
 
             helper.setBlock(PAD.below(), Blocks.STONE);
@@ -491,9 +492,9 @@ public class LaunchPadsBehaviourTests {
             player.setItemInHand(InteractionHand.MAIN_HAND, stack);
             BlockPos below = helper.absolutePos(PAD.below());
             InteractionResult result = stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(below).add(0, 0.5, 0), Direction.UP, below, false)));
-            helper.assertTrue(helper.getBlockState(PAD).is(LaunchPads.advanced_launch_pad), "placing the dropped pad gave %s, block %s".formatted(result, helper.getBlockState(PAD)));
+            this.assertTrue(helper, helper.getBlockState(PAD).is(LaunchPads.advanced_launch_pad), "placing the dropped pad gave %s, block %s".formatted(result, helper.getBlockState(PAD)));
             LaunchPadBlockEntity placed = helper.getBlockEntity(PAD, LaunchPadBlockEntity.class);
-            helper.assertValueEqual(placed.getData(), data, "settings of the placed pad");
+            this.assertValueEqual(helper, placed.getData(), data, "settings of the placed pad");
             helper.succeed();
         });
     }
@@ -536,11 +537,22 @@ public class LaunchPadsBehaviourTests {
         });
     }
 
+    /**
+     * This version's assertions only take components.
+     */
+    private void assertTrue(GameTestHelper helper, boolean value, String message){
+        helper.assertTrue(value, Component.literal(message));
+    }
+
+    private <N> void assertValueEqual(GameTestHelper helper, N value, N expected, String name){
+        helper.assertValueEqual(value, expected, Component.literal(name));
+    }
+
     private static Vec3 onPad(BlockPos pad){
         return Vec3.atBottomCenterOf(pad).add(0, 0.5, 0);
     }
 
-    private static Identifier id(EntityType<?> type){
+    private static ResourceLocation id(EntityType<?> type){
         return BuiltInRegistries.ENTITY_TYPE.getKey(type);
     }
 

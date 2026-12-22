@@ -24,13 +24,13 @@ import net.minecraft.server.dedicated.DedicatedServerProperties;
 import net.minecraft.server.dedicated.DedicatedServerSettings;
 import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.server.packs.repository.ServerPacksSource;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.dimension.LevelStem;
-import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.WorldDimensions;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
@@ -70,10 +70,10 @@ public class TestWorldBuilder {
             creator.setWorldType(new WorldCreationUiState.WorldTypeEntry(flat));
             creator.setSeed("1");
             creator.setGenerateStructures(false);
-            creator.getGameRules().set(GameRules.ADVANCE_TIME, false, null);
-            creator.getGameRules().set(GameRules.ADVANCE_WEATHER, false, null);
-            creator.getGameRules().set(GameRules.SPAWN_MOBS, false, null);
-            creator.getGameRules().set(GameRules.RESPAWN_RADIUS, 0, null);
+            creator.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, null);
+            creator.getGameRules().getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
+            creator.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
+            creator.getGameRules().getRule(GameRules.RULE_SPAWN_RADIUS).set(0, null);
         });
         this.context.clickScreenButton("selectWorld.create");
         waitForWorld(this.context);
@@ -155,17 +155,17 @@ public class TestWorldBuilder {
         WorldLoader.InitConfig config = new WorldLoader.InitConfig(
             new WorldLoader.PackConfig(packRepository, new WorldDataConfiguration(properties.initialDataPackConfiguration, FeatureFlags.DEFAULT_FLAGS), false, true),
             Commands.CommandSelection.DEDICATED,
-            properties.functionPermissions
+            properties.functionPermissionLevel
         );
         return Util.<WorldStem>blockUntilDone(executor -> WorldLoader.load(
             config,
             context -> {
                 Registry<LevelStem> datapackDimensions = context.datapackDimensions().lookupOrThrow(Registries.LEVEL_STEM);
                 GameRules gameRules = new GameRules(context.dataConfiguration().enabledFeatures());
-                gameRules.set(GameRules.ADVANCE_TIME, false, null);
-                gameRules.set(GameRules.ADVANCE_WEATHER, false, null);
-                gameRules.set(GameRules.SPAWN_MOBS, false, null);
-                gameRules.set(GameRules.RESPAWN_RADIUS, 0, null);
+                gameRules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
+                gameRules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
+                gameRules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
+                gameRules.getRule(GameRules.RULE_SPAWN_RADIUS).set(0, null);
                 LevelSettings levelSettings = new LevelSettings(
                     properties.levelName,
                     properties.gameMode.get(),

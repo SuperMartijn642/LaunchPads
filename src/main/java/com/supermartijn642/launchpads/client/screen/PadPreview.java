@@ -36,7 +36,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -348,7 +348,7 @@ public class PadPreview {
             poseStack.translate(-centerX, -centerY, -centerZ);
             if(state != null)
                 renderer.submit(state, poseStack, collector, new CameraRenderState());
-            collector.submitCustomGeometry(poseStack, Sheets.translucentBlockItemSheet(), (pose, buffer) -> {
+            collector.submitCustomGeometry(poseStack, Sheets.translucentItemSheet(), (pose, buffer) -> {
                 for(PreviewBlock block : sorted){
                     PoseStack.Pose blockPose = pose.copy();
                     blockPose.translate(block.x, block.y, block.z);
@@ -468,7 +468,7 @@ public class PadPreview {
      */
     private static void renderMessage(GuiGraphics graphics, Font font, int x, int y, int width, int height, List<FormattedCharSequence> lines){
         graphics.fill(x, y, x + width, y + height, NeonGui.MESSAGE_BACKGROUND);
-        graphics.renderOutline(x, y, width, height, NeonGui.BAD);
+        NeonGui.outline(graphics, x, y, width, height, NeonGui.BAD);
         for(int i = 0; i < lines.size(); i++)
             NeonGui.text(graphics, font, lines.get(i), x + 4, y + 4 + i * MESSAGE_LINE, NeonGui.WARNING);
     }

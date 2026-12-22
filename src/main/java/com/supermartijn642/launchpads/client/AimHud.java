@@ -78,7 +78,7 @@ public final class AimHud {
         int width = itemWidth + Math.max(font.width(title) + iconWidth, font.width(details)) + 2 * PADDING;
         int x = centerX - width / 2;
         graphics.fill(x, y, x + width, y + PANEL_HEIGHT, PANEL_BACKGROUND);
-        graphics.renderOutline(x, y, width, PANEL_HEIGHT, border);
+        NeonGui.outline(graphics, x, y, width, PANEL_HEIGHT, border);
         if(!item.isEmpty())
             graphics.renderItem(item, x + PADDING, y + 5);
         NeonGui.text(graphics, font, title, x + PADDING + itemWidth, y + 5, titleColor);

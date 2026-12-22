@@ -4,7 +4,7 @@ import com.supermartijn642.core.generator.AdvancementGenerator;
 import com.supermartijn642.core.generator.ResourceCache;
 import com.supermartijn642.launchpads.LaunchPads;
 import com.supermartijn642.launchpads.LaunchPadsTriggers;
-import net.minecraft.advancements.criterion.PlayerTrigger;
+import net.minecraft.advancements.critereon.PlayerTrigger;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 

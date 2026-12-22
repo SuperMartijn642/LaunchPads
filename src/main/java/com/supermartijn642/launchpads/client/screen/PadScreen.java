@@ -33,6 +33,7 @@ import com.supermartijn642.launchpads.pad.PowerMode;
 import com.supermartijn642.launchpads.pad.TargetMode;
 import com.supermartijn642.launchpads.pad.TargetSlot;
 import com.supermartijn642.launchpads.pad.TrajectoryMode;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -42,11 +43,11 @@ import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -55,12 +56,11 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Unit;
-import net.minecraft.util.Util;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -155,7 +155,7 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
         }
     }
 
-    private record MobEntry(Identifier id, Component name, Mob mob) {
+    private record MobEntry(ResourceLocation id, Component name, Mob mob) {
     }
 
     private record PlayerTile(UUID uuid, String name, boolean selected, boolean online) {
@@ -572,7 +572,7 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
 
         // The open target, with a tab per target on top
         int panelX = 120, panelY = 41, panelWidth = 189;
-        graphics.renderOutline(panelX, panelY, panelWidth, 188, NeonGui.core(color));
+        NeonGui.outline(graphics, panelX, panelY, panelWidth, 188, NeonGui.core(color));
         for(int i = 0; i < targets; i++){
             int from = Math.round(i * (panelWidth + 2) / (float)targets), to = Math.round((i + 1) * (panelWidth + 2) / (float)targets) - 2;
             this.tab(graphics, font, pad, data, color, i, panelX + from, panelY, to - from);
@@ -631,7 +631,7 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
     }
 
     private void preview(WidgetRenderContext context, GuiGraphicsHelper helper, GuiGraphics graphics, Font font, LaunchPadBlockEntity pad, PadData data, NeonColor color, int x, int y, int width, int height){
-        graphics.renderOutline(x, y, width, height, NeonGui.LINE);
+        NeonGui.outline(graphics, x, y, width, height, NeonGui.LINE);
         this.preview.render(helper, graphics, font, x + 1, y + 1, width - 2, height - 2, pad, data.target(this.shownTarget), pad.getCheck(this.shownTarget), this.isArcPending(pad, this.shownTarget), color, context.partialTicks());
     }
 
@@ -641,7 +641,7 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
     private void infoBar(GuiGraphics graphics, Font font, LaunchPadBlockEntity pad, PadData data, NeonColor color, int x, int y, int width){
         TargetSlot slot = data.target(this.shownTarget);
         graphics.fill(x, y, x + width, y + INFO_HEIGHT, NeonGui.DARK);
-        graphics.renderOutline(x, y, width, INFO_HEIGHT, NeonGui.LINE);
+        NeonGui.outline(graphics, x, y, width, INFO_HEIGHT, NeonGui.LINE);
         if(slot.pos().isEmpty()){
             NeonGui.text(graphics, font, Component.translatable("launchpads.target.none"), x + 6, y + 5, NeonGui.INK);
             NeonGui.text(graphics, font, NeonGui.ellipsize(font, Component.translatable("launchpads.screen.no_target.hint"), width - 12), x + 6, y + 14, NeonGui.MUTED);
@@ -1189,11 +1189,11 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
     private Model.Simple playerModel(boolean slim){
         if(slim){
             if(this.slimModel == null)
-                this.slimModel = new Model.Simple(Minecraft.getInstance().getEntityModels().bakeLayer(ModelLayers.PLAYER_SLIM), RenderTypes::entityTranslucent);
+                this.slimModel = new Model.Simple(Minecraft.getInstance().getEntityModels().bakeLayer(ModelLayers.PLAYER_SLIM), RenderType::entityTranslucent);
             return this.slimModel;
         }
         if(this.wideModel == null)
-            this.wideModel = new Model.Simple(Minecraft.getInstance().getEntityModels().bakeLayer(ModelLayers.PLAYER), RenderTypes::entityTranslucent);
+            this.wideModel = new Model.Simple(Minecraft.getInstance().getEntityModels().bakeLayer(ModelLayers.PLAYER), RenderType::entityTranslucent);
         return this.wideModel;
     }
 

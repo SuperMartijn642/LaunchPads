@@ -98,14 +98,14 @@ public class PacketAim extends PadPacket {
                 else
                     player.displayClientMessage(failed.statusText(pad.getPadType()), true);
                 // Players close to the pad stay busy with it until its screen opens again
-                if(failed != null || !player.isWithinBlockInteractionRange(pad.getBlockPos(), 1))
+                if(failed != null || !player.canInteractWithBlock(pad.getBlockPos(), 1))
                     pad.stopAiming(player);
             }
             case REOPEN -> {
                 if(!pad.isAimer(player))
                     return;
                 pad.stopAiming(player);
-                if(player.isWithinBlockInteractionRange(pad.getBlockPos(), 1))
+                if(player.canInteractWithBlock(pad.getBlockPos(), 1))
                     pad.openScreen(player);
             }
         }

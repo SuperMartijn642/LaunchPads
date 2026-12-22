@@ -7,7 +7,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.StructureUtils;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackSelectionConfig;
 import net.minecraft.server.packs.PackType;
@@ -103,7 +103,7 @@ public class LaunchPadsTestMod {
             Files.writeString(data.resolve("test_environment/default.json"), """
                 {"type":"minecraft:all_of","definitions":[]}
                 """);
-            for(Map.Entry<Identifier,Method> entry : testMethods().entrySet()){
+            for(Map.Entry<ResourceLocation,Method> entry : testMethods().entrySet()){
                 GameTest test = entry.getValue().getAnnotation(GameTest.class);
                 JsonObject json = new JsonObject();
                 json.addProperty("type", "minecraft:function");
@@ -118,15 +118,15 @@ public class LaunchPadsTestMod {
         }
     }
 
-    private static Map<Identifier,Method> testMethods(){
-        Map<Identifier,Method> methods = new LinkedHashMap<>();
+    private static Map<ResourceLocation,Method> testMethods(){
+        Map<ResourceLocation,Method> methods = new LinkedHashMap<>();
         for(Class<?> testClass : TEST_CLASSES){
             Arrays.stream(testClass.getDeclaredMethods())
                 .filter(method -> method.isAnnotationPresent(GameTest.class))
                 .sorted(Comparator.comparing(Method::getName))
                 .forEach(method -> {
                     String name = (testClass.getSimpleName() + "_" + method.getName()).replaceAll("([a-z])([A-Z])", "$1_$2").toLowerCase(Locale.ROOT);
-                    methods.put(Identifier.fromNamespaceAndPath(NAMESPACE, name), method);
+                    methods.put(ResourceLocation.fromNamespaceAndPath(NAMESPACE, name), method);
                 });
         }
         return methods;

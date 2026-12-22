@@ -66,7 +66,7 @@ public final class FlightTrails {
         if(distance < 1e-3)
             return;
         Camera camera = minecraft.gameRenderer.getMainCamera();
-        boolean ownView = camera.entity() == entity && !camera.isDetached();
+        boolean ownView = camera.getEntity() == entity && !camera.isDetached();
         Vec3 cameraPos = camera.position();
 
         DustParticleOptions dust = new DustParticleOptions(NeonColor.of(flight.color).core(), 1);
