@@ -16,7 +16,6 @@ import net.minecraft.world.entity.ItemOwner;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import org.joml.Matrix4fc;
 import org.jspecify.annotations.Nullable;
 
 import java.util.EnumMap;
@@ -65,10 +64,10 @@ public class PadItemModel implements ItemModel {
         }
 
         @Override
-        public ItemModel bake(ItemModel.BakingContext context, Matrix4fc transformation){
+        public ItemModel bake(ItemModel.BakingContext context){
             Map<DyeColor,ItemModel> baked = new EnumMap<>(DyeColor.class);
-            this.models.forEach((color, model) -> baked.put(color, model.bake(context, transformation)));
-            return new PadItemModel(baked, this.fallback.bake(context, transformation));
+            this.models.forEach((color, model) -> baked.put(color, model.bake(context)));
+            return new PadItemModel(baked, this.fallback.bake(context));
         }
     }
 }

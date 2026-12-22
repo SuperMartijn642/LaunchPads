@@ -523,7 +523,7 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
         if(!entity.isAlive() || entity.isInLiquid() || Flights.isFlying(entity))
             return false;
         for(Entity part : parts(entity)){
-            if(part.is(LaunchPadsTags.NEVER_LAUNCHED) || part instanceof Player player && this.staysOnPad(player))
+            if(part.getType().is(LaunchPadsTags.NEVER_LAUNCHED) || part instanceof Player player && this.staysOnPad(player))
                 return false;
         }
         UUID id = entity.getUUID();
@@ -558,7 +558,7 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
                 continue;
             waiting.add(player.getUUID());
             if(this.waitingPlayers.merge(player.getUUID(), 1, Integer::sum) == EXPLAIN_TICKS)
-                player.sendOverlayMessage(reason);
+                player.displayClientMessage(reason, true);
         }
         this.waitingPlayers.keySet().retainAll(waiting);
     }
@@ -830,18 +830,18 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
     public void switchToNextTarget(Player player){
         List<Integer> filled = this.filledTargets(this.data.activeTarget() + 1);
         if(filled.isEmpty()){
-            player.sendOverlayMessage(TargetCheck.NO_TARGET.statusText(this.type));
+            player.displayClientMessage(TargetCheck.NO_TARGET.statusText(this.type), true);
             return;
         }
         int next = filled.getFirst();
         if(next == this.data.activeTarget()){
-            player.sendOverlayMessage(Component.translatable("launchpads.action.only_target", this.coloredName(next))
-                .append(" · ").append(this.checks[next].statusText(this.type)));
+            player.displayClientMessage(Component.translatable("launchpads.action.only_target", this.coloredName(next))
+                .append(" · ").append(this.checks[next].statusText(this.type)), true);
             return;
         }
         this.switchActiveTarget(next);
-        player.sendOverlayMessage(Component.translatable("launchpads.action.switched", LaunchPadBlock.gold(next + 1), this.coloredName(next))
-            .append(" · ").append(this.checks[next].statusText(this.type)));
+        player.displayClientMessage(Component.translatable("launchpads.action.switched", LaunchPadBlock.gold(next + 1), this.coloredName(next))
+            .append(" · ").append(this.checks[next].statusText(this.type)), true);
     }
 
     /**
@@ -859,11 +859,11 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
         TargetSlot slot = entity.data.target(index);
         Component status = entity.checks[index].statusText(entity.type);
         if(slot.pos().isEmpty())
-            player.sendOverlayMessage(status);
+            player.displayClientMessage(status, true);
         else{
             BlockPos pos = slot.pos().get().pos();
             Component coordinates = LaunchPadBlock.gold(Component.translatable("launchpads.coordinates", pos.getX(), pos.getY(), pos.getZ()));
-            player.sendOverlayMessage(Component.translatable("launchpads.action.target", entity.coloredName(index), coordinates, status));
+            player.displayClientMessage(Component.translatable("launchpads.action.target", entity.coloredName(index), coordinates, status), true);
         }
         BlockPos pos = entity.worldPosition;
         entity.level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, LaunchPadsSounds.SHOW_TARGET, SoundSource.BLOCKS, 1, 1, false);

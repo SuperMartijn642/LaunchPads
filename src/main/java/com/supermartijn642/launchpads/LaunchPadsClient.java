@@ -14,11 +14,11 @@ import com.supermartijn642.launchpads.client.TrajectoryRenderer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.SpriteSourceRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.AtlasSourceRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 
 public class LaunchPadsClient implements ClientModInitializer {
@@ -37,20 +37,23 @@ public class LaunchPadsClient implements ClientModInitializer {
             FlightTrails.tick();
         });
         HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, LaunchPads.identifier("aim_hud"), AimHud::render);
-        LevelRenderEvents.COLLECT_SUBMITS.register(LaunchPadsClient::renderTrajectories);
-        SpriteSourceRegistry.register(NeonSprites.TYPE, NeonSprites.CODEC);
+        WorldRenderEvents.BEFORE_ENTITIES.register(LaunchPadsClient::renderTrajectories);
+        AtlasSourceRegistry.register(NeonSprites.TYPE, NeonSprites.CODEC);
         handler.registerItemModelType(PadItemModel.TYPE, PadItemModel.Unbaked.CODEC);
         handler.registerBlockEntityRenderer(() -> LaunchPads.launch_pad_tile, LaunchPadRenderer::new);
+        // The neon on the sides has transparent pixels
+        handler.registerBlockModelCutoutRenderType(() -> LaunchPads.launch_pad);
+        handler.registerBlockModelCutoutRenderType(() -> LaunchPads.advanced_launch_pad);
     }
 
-    private static void renderTrajectories(LevelRenderContext context){
+    private static void renderTrajectories(WorldRenderContext context){
         Minecraft minecraft = Minecraft.getInstance();
         if(minecraft.level == null)
             return;
         double time = minecraft.level.getGameTime() + minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        TrajectoryRenderer.Batch batch = new TrajectoryRenderer.Batch(context.levelState().cameraRenderState.pos, time);
+        TrajectoryRenderer.Batch batch = new TrajectoryRenderer.Batch(context.worldState().cameraRenderState.pos, time);
         TrajectoryDisplay.render(batch);
         AimArc.render(batch);
-        batch.submit(context.submitNodeCollector(), context.poseStack());
+        batch.submit(context.commandQueue(), context.matrices());
     }
 }

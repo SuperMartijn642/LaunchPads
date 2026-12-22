@@ -94,9 +94,9 @@ public class PacketAim extends PadPacket {
                     return;
                 TargetCheck failed = pad.setTarget(this.index, this.target, this.arcHeight);
                 if(failed == null)
-                    player.sendOverlayMessage(Component.translatable("launchpads.action.target_set", pad.coloredName(this.index)));
+                    player.displayClientMessage(Component.translatable("launchpads.action.target_set", pad.coloredName(this.index)), true);
                 else
-                    player.sendOverlayMessage(failed.statusText(pad.getPadType()));
+                    player.displayClientMessage(failed.statusText(pad.getPadType()), true);
                 // Players close to the pad stay busy with it until its screen opens again
                 if(failed != null || !player.isWithinBlockInteractionRange(pad.getBlockPos(), 1))
                     pad.stopAiming(player);

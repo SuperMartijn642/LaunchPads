@@ -77,7 +77,7 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
 
         try(TestSingleplayerContext singleplayer = context.worldBuilder().create()){
             // The chunk waits time out at a raised render distance, so raise it after, for the 96 block lanes
-            singleplayer.getClientLevel().waitForChunksDownload();
+            singleplayer.getClientWorld().waitForChunksDownload();
             context.runOnClient(client -> client.options.renderDistance().set(8));
             context.waitTicks(20);
             Connection connection = Connection.of(context, singleplayer.getServer());
@@ -93,7 +93,7 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         serverProperties.setProperty("server-port", String.valueOf(freePort()));
         try(TestDedicatedServerContext server = context.worldBuilder().createServer(serverProperties)){
             try(TestServerConnection serverConnection = server.connect()){
-                serverConnection.getClientLevel().waitForChunksDownload();
+                serverConnection.getClientWorld().waitForChunksDownload();
                 context.runOnClient(client -> client.options.renderDistance().set(8));
                 context.waitTicks(20);
                 this.playerLanes(context, server, Connection.of(context, server), "dedicated server", failures);
@@ -464,12 +464,14 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         context.waitTicks(10);
 
         // The target that was set blinks and fades out, then the screen opens again
+        int setTick = context.computeOnClient(client -> client.player.tickCount);
         context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
         for(int i = 0; i < 5; i++){
             context.waitTicks(i == 0 ? 1 : 2);
             this.screenshot(context, "aim_set_" + i);
         }
-        if(context.computeOnClient(client -> client.screen != null))
+        // Screenshots take more ticks on a busy computer, the target takes 28 ticks to fade out
+        if(context.computeOnClient(client -> client.screen != null && client.player.tickCount - setTick < 28))
             throw new AssertionError("The screen opened before the target faded out");
         context.waitTicks(25);
         connection.waitForClientboundPackets();
@@ -477,6 +479,8 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         if(context.computeOnClient(client -> client.screen == null))
             throw new AssertionError("The screen didn't open again after setting a target");
         this.screenshot(context, "aim_reopened");
+        // An open screen takes the forward key the player landings hold
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
     }
 
     private void screenshot(ClientGameTestContext context, String name){
