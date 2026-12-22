@@ -16,13 +16,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class KeyboardInputMixin extends ClientInput {
 
     @Inject(method = "tick", at = @At("TAIL"))
-    private void tick(CallbackInfo ci){
+    private void tick(boolean movingSlowly, float slowdown, CallbackInfo ci){
         Input filtered = FlightKeys.filter(this.keyPresses);
         if(filtered == this.keyPresses)
             return;
         this.keyPresses = filtered;
-        this.forwardImpulse = impulse(filtered.forward(), filtered.backward());
-        this.leftImpulse = impulse(filtered.left(), filtered.right());
+        float factor = movingSlowly ? slowdown : 1;
+        this.forwardImpulse = impulse(filtered.forward(), filtered.backward()) * factor;
+        this.leftImpulse = impulse(filtered.left(), filtered.right()) * factor;
     }
 
     private static float impulse(boolean positive, boolean negative){
