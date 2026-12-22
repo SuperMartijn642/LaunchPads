@@ -8,25 +8,39 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.fml.InterModComms;
+import net.neoforged.fml.event.lifecycle.InterModEnqueueEvent;
+
+import java.util.function.Function;
 
 /**
  * Shows the pad's target and status in The One Probe's overlay.
  */
-public class LaunchPadsTheOneProbePlugin implements TheOneProbePlugin, IProbeInfoProvider {
+public class LaunchPadsTheOneProbePlugin {
 
-    @Override
-    public void register(ITheOneProbe theOneProbe){
-        theOneProbe.registerProvider(this);
+    public static void interModEnqueue(InterModEnqueueEvent e){
+        // The provider is only loaded once The One Probe asks for it, so this class also loads without The One Probe
+        //noinspection Convert2MethodRef
+        InterModComms.sendTo("theoneprobe", "getTheOneProbe", () -> new ProbeInfoProvider());
     }
 
-    @Override
-    public Identifier getID(){
-        return LaunchPads.identifier("launch_pad");
-    }
+    public static class ProbeInfoProvider implements IProbeInfoProvider, Function<ITheOneProbe,Void> {
 
-    @Override
-    public void addProbeInfo(ProbeMode mode, IProbeInfo info, Player player, Level level, BlockState state, IProbeHitData data){
-        if(level.getBlockEntity(data.getPos()) instanceof LaunchPadBlockEntity pad)
-            PadInfoLines.get(pad).forEach(info::text);
+        @Override
+        public Void apply(ITheOneProbe theOneProbe){
+            theOneProbe.registerProvider(this);
+            return null;
+        }
+
+        @Override
+        public Identifier getID(){
+            return LaunchPads.identifier("launch_pad");
+        }
+
+        @Override
+        public void addProbeInfo(ProbeMode mode, IProbeInfo info, Player player, Level level, BlockState state, IProbeHitData data){
+            if(level.getBlockEntity(data.getPos()) instanceof LaunchPadBlockEntity pad)
+                PadInfoLines.get(pad).forEach(info::text);
+        }
     }
 }

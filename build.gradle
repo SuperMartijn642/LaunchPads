@@ -1,19 +1,67 @@
 plugins {
-    id "com.supermartijn642.mod-dev.fabric" version "1.1.1"
+    id "com.supermartijn642.mod-dev.neoforge" version "1.1.0"
 }
 
 repositories {
     maven { url = "https://maven.blamejared.com/" } // JEI
 }
 
-// Game tests in src/gametest, run with 'runGameTest' and 'runClientGameTest'
-fabricApi {
-    configureTests {
-        createSourceSet = true
-        modId = "launchpads-test"
-        enableGameTests = true
-        enableClientGameTests = true
-        eula = true
+// Game tests in src/gametest, run with 'runGameTestServer' and 'runClientGameTest'
+sourceSets {
+    gametest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+configurations {
+    gametestImplementation.extendsFrom implementation
+    gametestRuntimeOnly.extendsFrom runtimeOnly
+}
+
+def gameTestStructures = file("src/gametest/resources").absolutePath
+def showClient = project.hasProperty("showClient")
+
+neoForge {
+    addModdingDependenciesTo sourceSets.gametest
+    mods {
+        "launchpads_test" {
+            sourceSet sourceSets.gametest
+        }
+    }
+    runs {
+        // The test mod is only loaded by the test runs
+        ["client", "server", "clientData"].each {
+            named(it) {
+                loadedMods = [neoForge.mods.launchpads]
+            }
+        }
+        gameTestServer {
+            type = "gameTestServer"
+            sourceSet = sourceSets.gametest
+            loadedMods = [neoForge.mods.launchpads, neoForge.mods.launchpads_test]
+            gameDirectory = file("build/run/gameTest")
+            systemProperty "launchpads.testStructures", gameTestStructures
+        }
+        clientGameTest {
+            client()
+            sourceSet = sourceSets.gametest
+            loadedMods = [neoForge.mods.launchpads, neoForge.mods.launchpads_test]
+            gameDirectory = file("build/run/clientGameTest")
+            programArguments.addAll("--username", "Player0")
+            systemProperty "launchpads.clientGameTest", "true"
+            // Prints a fatal startup error instead of opening a dialog for it
+            environment "CI", "true"
+            // 'runClientGameTest' runs without a visible window or sound, '-PshowClient' shows it and '-PonlyScreens' skips the player landings
+            if(!showClient){
+                systemProperty "launchpads.hideWindow", "true"
+                environment "ALSOFT_DRIVERS", "null"
+                // A window that shows up anyway doesn't take the focus
+                environment "SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0"
+            }
+            if(project.hasProperty("onlyScreens"))
+                systemProperty "launchpads.onlyScreens", "true"
+        }
     }
 }
 
@@ -32,12 +80,13 @@ dependencies {
 //    runtimeOnly "curse.maven:jei-238222:${just_enough_items_file}"
 }
 
-// 'runClientGameTest' runs without a visible window or sound, '-PshowClient' shows it and '-PonlyScreens' skips the player landings
-loom.runs.named("clientGameTest") {
-    if(!project.hasProperty("showClient")){
-        vmArg("-Dlaunchpads.hideWindow=true")
-        environmentVariable("ALSOFT_DRIVERS", "null")
+// Every client game test starts from a fresh run directory, without FML's early loading window, which opens before any mixin applies
+def clientTestDirectory = file("build/run/clientGameTest")
+tasks.matching { it.name == "runClientGameTest" }.configureEach {
+    doFirst {
+        clientTestDirectory.deleteDir()
+        new File(clientTestDirectory, "config").mkdirs()
+        new File(clientTestDirectory, "config/fml.toml").text = "earlyWindowControl = false\n"
+        new File(clientTestDirectory, "options.txt").text = "soundCategory_master:0.0\npauseOnLostFocus:false\nfullscreen:false\n"
     }
-    if(project.hasProperty("onlyScreens"))
-        vmArg("-Dlaunchpads.onlyScreens=true")
 }

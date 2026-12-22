@@ -15,7 +15,6 @@ import com.supermartijn642.launchpads.pad.PadData;
 import com.supermartijn642.launchpads.pad.PowerMode;
 import com.supermartijn642.launchpads.pad.TargetCheck;
 import com.supermartijn642.launchpads.pad.TargetMode;
-import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -49,7 +48,7 @@ import java.util.function.Function;
 /**
  * Game tests for which entities a pad launches (kind toggles, filter lists, the never-launched tag, liquids), group launch,
  * chain delay, stopping after landing, the power modes and the comparator, and a broken pad keeping its settings.
- * Run with {@code gradlew runGameTest}.
+ * Run with {@code gradlew runGameTestServer}.
  */
 public class LaunchPadsBehaviourTests {
 

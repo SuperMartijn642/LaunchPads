@@ -9,7 +9,6 @@ import com.supermartijn642.launchpads.pad.EntityKind;
 import com.supermartijn642.launchpads.pad.KindFilters;
 import com.supermartijn642.launchpads.pad.TargetCheck;
 import com.supermartijn642.launchpads.pad.TargetMode;
-import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.Entity;
@@ -27,7 +26,7 @@ import java.util.function.Consumer;
 
 /**
  * Game tests for the launch velocity (an entity that doesn't steer lands on its target) and the Advanced pad's target modes.
- * Run with {@code gradlew runGameTest}.
+ * Run with {@code gradlew runGameTestServer}.
  */
 public class LaunchPadsGameTests {
 

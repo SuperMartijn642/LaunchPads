@@ -14,13 +14,13 @@ import com.supermartijn642.launchpads.pad.PowerMode;
 import com.supermartijn642.launchpads.pad.TargetCheck;
 import com.supermartijn642.launchpads.pad.TargetMode;
 import com.supermartijn642.launchpads.pad.TrajectoryMode;
-import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
-import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import com.supermartijn642.launchpads.test.client.ClientGameTest;
+import com.supermartijn642.launchpads.test.client.ClientGameTestContext;
+import com.supermartijn642.launchpads.test.client.TestDedicatedServerConnection;
+import com.supermartijn642.launchpads.test.client.TestDedicatedServerContext;
+import com.supermartijn642.launchpads.test.client.TestServerConnection;
+import com.supermartijn642.launchpads.test.client.TestServerContext;
+import com.supermartijn642.launchpads.test.client.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -41,17 +41,21 @@ import org.lwjgl.sdl.SDLVideo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.ServerSocket;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Properties;
 import java.util.function.Predicate;
 
 /**
  * Client game tests: a player lands on the target in singleplayer and on a dedicated server without being kicked or pulled
  * back, and screenshots of every pad screen page at a 320x240 GUI. Run with {@code gradlew runClientGameTest}.
  */
-public class LaunchPadsClientGameTests implements FabricClientGameTest {
+public class LaunchPadsClientGameTests implements ClientGameTest {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("launchpads-test");
     private static final double LANDING_TOLERANCE = 0.5;
@@ -83,7 +87,10 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         }
 
         context.runOnClient(client -> client.options.renderDistance().set(5));
-        try(TestDedicatedServerContext server = context.worldBuilder().createServer()){
+        // On a free port, so several test runs don't clash
+        Properties serverProperties = new Properties();
+        serverProperties.setProperty("server-port", String.valueOf(freePort()));
+        try(TestDedicatedServerContext server = context.worldBuilder().createServer(serverProperties)){
             try(TestDedicatedServerConnection connection = server.connect()){
                 connection.waitForChunksDownload();
                 context.runOnClient(client -> client.options.renderDistance().set(8));
@@ -94,6 +101,14 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
 
         if(!failures.isEmpty())
             throw new AssertionError("Player landings failed:\n" + String.join("\n", failures));
+    }
+
+    private static int freePort(){
+        try(ServerSocket socket = new ServerSocket(0)){
+            return socket.getLocalPort();
+        }catch(IOException e){
+            throw new UncheckedIOException(e);
+        }
     }
 
     /**

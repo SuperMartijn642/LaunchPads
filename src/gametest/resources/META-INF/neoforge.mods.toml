@@ -1,0 +1,17 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "All rights reserved"
+
+[[mods]]
+modId = "launchpads_test"
+version = "1.0.0"
+displayName = "Launch Pads Game Tests"
+
+[[mixins]]
+config = "launchpads-test.mixins.json"
+
+[[dependencies.launchpads_test]]
+modId = "launchpads"
+type = "required"
+ordering = "AFTER"
+side = "BOTH"

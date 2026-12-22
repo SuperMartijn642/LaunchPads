@@ -12,19 +12,25 @@ import com.supermartijn642.core.registry.RegistrationHandler;
 import com.supermartijn642.core.registry.RegistryEntryAcceptor;
 import com.supermartijn642.launchpads.block.LaunchPadBlock;
 import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
+import com.supermartijn642.launchpads.compat.theoneprobe.LaunchPadsTheOneProbePlugin;
 import com.supermartijn642.launchpads.generators.*;
 import com.supermartijn642.launchpads.packets.*;
 import com.supermartijn642.launchpads.pad.KnownPlayers;
 import com.supermartijn642.launchpads.pad.PadType;
 import com.supermartijn642.launchpads.recipe.PadUpgradeRecipe;
-import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import org.slf4j.Logger;
 
-public class LaunchPads implements ModInitializer {
+import java.util.function.Consumer;
+
+@Mod(LaunchPads.MODID)
+public class LaunchPads {
 
     public static final String MODID = "launchpads";
 
@@ -65,7 +71,7 @@ public class LaunchPads implements ModInitializer {
         };
     }
 
-    public LaunchPads(){
+    public LaunchPads(IEventBus eventBus){
         CHANNEL.registerMessage(PacketLaunch.class, PacketLaunch::new, PacketDirection.SERVER_TO_CLIENT, true);
         CHANNEL.registerMessage(PacketFlightEnd.class, PacketFlightEnd::new, PacketDirection.SERVER_TO_CLIENT, true);
         CHANNEL.registerMessage(PacketOpenPadScreen.class, PacketOpenPadScreen::new, PacketDirection.SERVER_TO_CLIENT, true);
@@ -79,11 +85,9 @@ public class LaunchPads implements ModInitializer {
 
         register();
         registerGenerators();
-    }
 
-    @Override
-    public void onInitialize(){
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> KnownPlayers.clear());
+        NeoForge.EVENT_BUS.addListener((Consumer<ServerStoppedEvent>)e -> KnownPlayers.clear());
+        eventBus.addListener(LaunchPadsTheOneProbePlugin::interModEnqueue);
     }
 
     private static void register(){
