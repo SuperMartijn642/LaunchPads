@@ -340,7 +340,7 @@ public class PadPreview {
             state.lightCoords = 15728880;
         }
         helper.submitFeatures(x, y, width, height, (poseStack, collector) -> {
-            ClientUtils.getMinecraft().gameRenderer.lighting().setupFor(Lighting.Entry.ITEMS_3D);
+            ClientUtils.getMinecraft().gameRenderer.getLighting().setupFor(Lighting.Entry.ITEMS_3D);
             poseStack.pushPose();
             poseStack.translate(width / 2f, middleY, 0f);
             poseStack.scale(scale, -scale, -scale * depthScale);

@@ -1089,7 +1089,7 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
         // Core Lib's picture in picture keeps a texture per tile; vanilla's entity one has a single texture, so eight tiles would
         // all show the last mob
         helper.submitFeatures(x, y, width, height, (pose, collector) -> {
-            Minecraft.getInstance().gameRenderer.lighting().setupFor(Lighting.Entry.ENTITY_IN_UI);
+            Minecraft.getInstance().gameRenderer.getLighting().setupFor(Lighting.Entry.ENTITY_IN_UI);
             pose.translate(width / 2f, height / 2f, 0);
             pose.scale(scale, scale, scale);
             Quaternionf tilt = new Quaternionf().rotateX(-MOB_TILT);
@@ -1176,7 +1176,7 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
         Model.Simple model = this.playerModel(skin.model() == PlayerModelType.SLIM);
         float scale = (height - 4) / 2f;
         helper.submitFeatures(x, y, width, height, (pose, collector) -> {
-            Minecraft.getInstance().gameRenderer.lighting().setupFor(Lighting.Entry.PLAYER_SKIN);
+            Minecraft.getInstance().gameRenderer.getLighting().setupFor(Lighting.Entry.PLAYER_SKIN);
             pose.translate(width / 2f, height / 2f, 0);
             pose.scale(scale, scale, scale);
             pose.mulPose(Axis.XP.rotation(0.25f));
@@ -1510,7 +1510,7 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
     }
 
     private static void closeScreen(){
-        Screen screen = Minecraft.getInstance().gui.screen();
+        Screen screen = Minecraft.getInstance().screen;
         if(screen != null)
             screen.onClose();
     }

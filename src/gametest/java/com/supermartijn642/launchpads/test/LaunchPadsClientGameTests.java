@@ -16,18 +16,18 @@ import com.supermartijn642.launchpads.pad.TargetMode;
 import com.supermartijn642.launchpads.pad.TrajectoryMode;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.chicken.Chicken;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -77,13 +77,14 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
 
         try(TestSingleplayerContext singleplayer = context.worldBuilder().create()){
             // The chunk waits time out at a raised render distance, so raise it after, for the 96 block lanes
-            singleplayer.getConnection().waitForChunksDownload();
+            singleplayer.getClientLevel().waitForChunksDownload();
             context.runOnClient(client -> client.options.renderDistance().set(8));
             context.waitTicks(20);
-            this.screenshots(context, singleplayer.getServer(), singleplayer.getConnection());
+            Connection connection = Connection.of(context, singleplayer.getServer());
+            this.screenshots(context, singleplayer.getServer(), connection);
             if(ONLY_SCREENS)
                 return;
-            this.playerLanes(context, singleplayer.getServer(), singleplayer.getConnection(), "singleplayer", failures);
+            this.playerLanes(context, singleplayer.getServer(), connection, "singleplayer", failures);
         }
 
         context.runOnClient(client -> client.options.renderDistance().set(5));
@@ -91,16 +92,53 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         Properties serverProperties = new Properties();
         serverProperties.setProperty("server-port", String.valueOf(freePort()));
         try(TestDedicatedServerContext server = context.worldBuilder().createServer(serverProperties)){
-            try(TestDedicatedServerConnection connection = server.connect()){
-                connection.waitForChunksDownload();
+            try(TestServerConnection serverConnection = server.connect()){
+                serverConnection.getClientLevel().waitForChunksDownload();
                 context.runOnClient(client -> client.options.renderDistance().set(8));
                 context.waitTicks(20);
-                this.playerLanes(context, server, connection, "dedicated server", failures);
+                this.playerLanes(context, server, Connection.of(context, server), "dedicated server", failures);
             }
         }
 
         if(!failures.isEmpty())
             throw new AssertionError("Player landings failed:\n" + String.join("\n", failures));
+    }
+
+    /**
+     * What later versions of the game test API have on a server connection. Here packets are always handled within a tick.
+     */
+    private record Connection(ClientGameTestContext context, TestServerContext server, MinecraftServer minecraftServer) {
+
+        static Connection of(ClientGameTestContext context, TestServerContext server){
+            return new Connection(context, server, server.computeOnServer(s -> s));
+        }
+
+        ServerPlayer getServerPlayer(){
+            return this.minecraftServer.getPlayerList().getPlayers().getFirst();
+        }
+
+        ServerLevel getServerLevel(){
+            return this.getServerPlayer().level();
+        }
+
+        void waitForClientboundPackets(){
+            this.context.waitTick();
+        }
+
+        void waitForServerboundPackets(){
+            this.context.waitTick();
+        }
+
+        int waitFor(Predicate<MinecraftServer> predicate, int timeout){
+            for(int i = 0; i < timeout; i++){
+                if(this.server.computeOnServer(predicate::test))
+                    return i;
+                this.context.waitTick();
+            }
+            if(!this.server.computeOnServer(predicate::test))
+                throw new AssertionError("Timed out waiting for predicate");
+            return timeout;
+        }
     }
 
     private static int freePort(){
@@ -129,7 +167,7 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         return lanes;
     }
 
-    private void playerLanes(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String side, List<String> failures){
+    private void playerLanes(ClientGameTestContext context, TestServerContext server, Connection connection, String side, List<String> failures){
         BlockPos origin = server.computeOnServer(s -> connection.getServerPlayer().blockPosition().offset(3, 20, 3));
         List<PlayerLane> lanes = this.lanes(origin);
         server.runOnServer(s -> {
@@ -150,8 +188,8 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         for(PlayerLane lane : lanes){
             Vec3 target = Vec3.atBottomCenterOf(lane.target().above());
             server.runCommand(String.format(Locale.ROOT, "tp @a %.1f %d %.1f -90 0", lane.pad().getX() + 0.5, lane.pad().getY() + 1, lane.pad().getZ() + 0.5));
-            int launchTicks = server.waitFor(s -> Flights.isFlying(connection.getServerPlayer()), 100);
-            int flightTicks = server.waitFor(s -> !Flights.isFlying(connection.getServerPlayer()), 400);
+            int launchTicks = connection.waitFor(s -> Flights.isFlying(connection.getServerPlayer()), 100);
+            int flightTicks = connection.waitFor(s -> !Flights.isFlying(connection.getServerPlayer()), 400);
             context.waitTicks(5);
             connection.waitForServerboundPackets();
             Vec3 serverPosition = server.computeOnServer(s -> connection.getServerPlayer().position());
@@ -176,7 +214,7 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
     /**
      * Lands with the forward key held since before the launch: the player walks on without standing still first.
      */
-    private void walkOn(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, String side, PlayerLane lane, List<String> failures){
+    private void walkOn(ClientGameTestContext context, TestServerContext server, Connection connection, String side, PlayerLane lane, List<String> failures){
         server.runOnServer(s -> {
             for(int i = 1; i <= 10; i++)
                 connection.getServerLevel().setBlockAndUpdate(lane.target().east(i), Blocks.STONE.defaultBlockState());
@@ -218,7 +256,7 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
      * Every page of the Launch Pad and Advanced Launch Pad screens at a 320x240 GUI, used with real clicks, and the pads in the
      * world.
      */
-    private void screenshots(ClientGameTestContext context, TestServerContext server, TestServerConnection connection){
+    private void screenshots(ClientGameTestContext context, TestServerContext server, Connection connection){
         BlockPos origin = server.computeOnServer(s -> connection.getServerPlayer().blockPosition().offset(-3, 40, 0));
         BlockPos pad = origin;
         BlockPos advanced = origin.offset(0, 0, -3);
@@ -259,7 +297,7 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
 
         // In the hand
         context.getInput().resizeWindow(1280, 720);
-        context.runOnClient(client -> client.gui.hud.getChat().clearMessages(false));
+        context.runOnClient(client -> client.gui.getChat().clearMessages(false));
         for(int slot : new int[]{6, 7, 8}){
             context.runOnClient(client -> client.player.getInventory().setSelectedSlot(slot));
             context.waitTicks(15);
@@ -313,17 +351,17 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
             entity.setLaunchDelay(4);
             entity.setFilters(0, KindFilters.DEFAULT.withKind(EntityKind.ANIMALS, true));
             // It would sometimes walk off the pad during the countdown
-            Chicken spawned = EntityTypes.CHICKEN.spawn(connection.getServerLevel(), advanced.above(), EntitySpawnReason.COMMAND);
+            Chicken spawned = EntityType.CHICKEN.spawn(connection.getServerLevel(), advanced.above(), EntitySpawnReason.COMMAND);
             spawned.removeFreeWill();
             return spawned;
         });
         context.waitTicks(20);
         this.screenshot(context, "world_countdown");
-        server.waitFor(s -> Flights.isFlying(chicken), 100);
+        connection.waitFor(s -> Flights.isFlying(chicken), 100);
         this.screenshot(context, "world_launch");
         context.waitTicks(4);
         this.screenshot(context, "world_launch_after");
-        server.waitFor(s -> !Flights.isFlying(chicken), 200);
+        connection.waitFor(s -> !Flights.isFlying(chicken), 200);
         server.runOnServer(s -> {
             chicken.discard();
             ((LaunchPadBlockEntity)connection.getServerLevel().getBlockEntity(advanced)).setFilters(0, KindFilters.DEFAULT);
@@ -431,18 +469,18 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
             context.waitTicks(i == 0 ? 1 : 2);
             this.screenshot(context, "aim_set_" + i);
         }
-        if(context.computeOnClient(client -> client.gui.screen() != null))
+        if(context.computeOnClient(client -> client.screen != null))
             throw new AssertionError("The screen opened before the target faded out");
         context.waitTicks(25);
         connection.waitForClientboundPackets();
         context.waitTicks(5);
-        if(context.computeOnClient(client -> client.gui.screen() == null))
+        if(context.computeOnClient(client -> client.screen == null))
             throw new AssertionError("The screen didn't open again after setting a target");
         this.screenshot(context, "aim_reopened");
     }
 
     private void screenshot(ClientGameTestContext context, String name){
-        context.runOnClient(client -> client.gui.toastManager().clear());
+        context.runOnClient(client -> client.getToastManager().clear());
         context.waitTicks(2);
         context.takeScreenshot("launchpads_" + name);
     }
@@ -451,7 +489,7 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
      * Opens a pad's screen from the server, as a click on the pad does, since the server only takes changes from players it
      * opened the screen for.
      */
-    private void openScreen(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, BlockPos pos){
+    private void openScreen(ClientGameTestContext context, TestServerContext server, Connection connection, BlockPos pos){
         server.runOnServer(s -> ((LaunchPadBlockEntity)connection.getServerLevel().getBlockEntity(pos)).openScreen(connection.getServerPlayer()));
         connection.waitForClientboundPackets();
         context.waitTicks(5);
@@ -489,7 +527,7 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         this.click(context, InputConstants.MOUSE_BUTTON_LEFT, width, height, 12, 11);
     }
 
-    private void expect(TestServerContext server, TestServerConnection connection, BlockPos pos, String description, Predicate<LaunchPadBlockEntity> check){
+    private void expect(TestServerContext server, Connection connection, BlockPos pos, String description, Predicate<LaunchPadBlockEntity> check){
         connection.waitForServerboundPackets();
         if(!server.computeOnServer(s -> check.test((LaunchPadBlockEntity)connection.getServerLevel().getBlockEntity(pos))))
             throw new AssertionError("Clicking in the screen didn't work: " + description);

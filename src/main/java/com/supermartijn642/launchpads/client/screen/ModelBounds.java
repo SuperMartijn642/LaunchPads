@@ -3,24 +3,23 @@ package com.supermartijn642.launchpads.client.screen;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.model.Model;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.MovingBlockRenderState;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
-import net.minecraft.client.renderer.gizmos.DrawableGizmoPrimitives;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 
@@ -61,7 +60,16 @@ final class ModelBounds implements SubmitNodeCollector {
     @Override
     public <S> void submitModel(Model<? super S> model, S state, PoseStack poseStack, RenderType renderType, int lightCoords, int overlayCoords, int tintedColor, @Nullable TextureAtlasSprite sprite, int outlineColor, @Nullable ModelFeatureRenderer.CrumblingOverlay crumblingOverlay){
         model.setupAnim(state);
-        model.root().getExtentsForGui(poseStack, point -> {
+        this.measure(model.root(), poseStack);
+    }
+
+    @Override
+    public void submitModelPart(ModelPart modelPart, PoseStack poseStack, RenderType renderType, int lightCoords, int overlayCoords, @Nullable TextureAtlasSprite sprite, boolean sheeted, boolean hasFoil, int tintedColor, @Nullable ModelFeatureRenderer.CrumblingOverlay crumblingOverlay, int outlineColor){
+        this.measure(modelPart, poseStack);
+    }
+
+    private void measure(ModelPart part, PoseStack poseStack){
+        part.getExtentsForGui(poseStack, point -> {
             this.minY = Math.min(this.minY, point.y());
             this.maxY = Math.max(this.maxY, point.y());
             this.radius = Math.max(this.radius, (float)Math.sqrt(point.x() * point.x() + point.z() * point.z()));
@@ -73,7 +81,7 @@ final class ModelBounds implements SubmitNodeCollector {
     }
 
     @Override
-    public void submitNameTag(PoseStack poseStack, @Nullable Vec3 nameTagAttachment, int offset, Component name, boolean seeThrough, int lightCoords, CameraRenderState camera){
+    public void submitNameTag(PoseStack poseStack, @Nullable Vec3 nameTagAttachment, int offset, Component name, boolean seeThrough, int lightCoords, double distanceToCameraSq, CameraRenderState camera){
     }
 
     @Override
@@ -89,7 +97,7 @@ final class ModelBounds implements SubmitNodeCollector {
     }
 
     @Override
-    public void submitMovingBlock(PoseStack poseStack, MovingBlockRenderState movingBlockRenderState, int outlineColor){
+    public void submitMovingBlock(PoseStack poseStack, MovingBlockRenderState movingBlockRenderState){
     }
 
     @Override
@@ -97,11 +105,7 @@ final class ModelBounds implements SubmitNodeCollector {
     }
 
     @Override
-    public void submitBreakingBlockModel(PoseStack poseStack, List<BlockStateModelPart> parts, int progress){
-    }
-
-    @Override
-    public void submitShapeOutline(PoseStack poseStack, VoxelShape shape, RenderType renderType, int color, float width, boolean afterTerrain){
+    public void submitBreakingBlockModel(PoseStack poseStack, BlockStateModel model, long seed, int progress){
     }
 
     @Override
@@ -113,10 +117,6 @@ final class ModelBounds implements SubmitNodeCollector {
     }
 
     @Override
-    public void submitQuadParticleGroup(QuadParticleRenderState particles){
-    }
-
-    @Override
-    public void submitGizmoPrimitives(DrawableGizmoPrimitives.Group group, CameraRenderState camera, boolean onTop){
+    public void submitParticleGroup(SubmitNodeCollector.ParticleGroupRenderer particleGroupRenderer){
     }
 }

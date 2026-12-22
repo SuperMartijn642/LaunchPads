@@ -14,7 +14,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -40,32 +39,32 @@ public class LaunchPadsGameTests {
 
     @GameTest(structure = "launchpads-test:arena", maxTicks = 300)
     public void cowLandsArc2(GameTestHelper helper){
-        this.landingLanes(helper, EntityTypes.COW, 2);
+        this.landingLanes(helper, EntityType.COW, 2);
     }
 
     @GameTest(structure = "launchpads-test:arena", maxTicks = 300)
     public void cowLandsArc8(GameTestHelper helper){
-        this.landingLanes(helper, EntityTypes.COW, 8);
+        this.landingLanes(helper, EntityType.COW, 8);
     }
 
     @GameTest(structure = "launchpads-test:arena", maxTicks = 300)
     public void cowLandsArc32(GameTestHelper helper){
-        this.landingLanes(helper, EntityTypes.COW, 32);
+        this.landingLanes(helper, EntityType.COW, 32);
     }
 
     @GameTest(structure = "launchpads-test:arena", maxTicks = 300)
     public void itemLandsArc2(GameTestHelper helper){
-        this.landingLanes(helper, EntityTypes.ITEM, 2);
+        this.landingLanes(helper, EntityType.ITEM, 2);
     }
 
     @GameTest(structure = "launchpads-test:arena", maxTicks = 300)
     public void itemLandsArc8(GameTestHelper helper){
-        this.landingLanes(helper, EntityTypes.ITEM, 8);
+        this.landingLanes(helper, EntityType.ITEM, 8);
     }
 
     @GameTest(structure = "launchpads-test:arena", maxTicks = 300)
     public void itemLandsArc32(GameTestHelper helper){
-        this.landingLanes(helper, EntityTypes.ITEM, 32);
+        this.landingLanes(helper, EntityType.ITEM, 32);
     }
 
     /**
@@ -73,12 +72,12 @@ public class LaunchPadsGameTests {
      */
     @GameTest(structure = "launchpads-test:arena", maxTicks = 300)
     public void minecartLandsArc8(GameTestHelper helper){
-        this.landingLanes(helper, EntityTypes.MINECART, 8);
+        this.landingLanes(helper, EntityType.MINECART, 8);
     }
 
     @GameTest(structure = "launchpads-test:arena", maxTicks = 300)
     public void boatLandsArc8(GameTestHelper helper){
-        this.landingLanes(helper, EntityTypes.OAK_BOAT, 8);
+        this.landingLanes(helper, EntityType.OAK_BOAT, 8);
     }
 
     @GameTest(structure = "launchpads-test:long", maxTicks = 400)
@@ -113,8 +112,8 @@ public class LaunchPadsGameTests {
      */
     private void longLanes(GameTestHelper helper, int arc){
         List<Lane> lanes = new ArrayList<>();
-        lanes.add(this.lane(helper, LaunchPads.advanced_launch_pad, new BlockPos(1, 2, 1), new BlockPos(97, 2, 1), arc, EntityTypes.COW));
-        lanes.add(this.lane(helper, LaunchPads.advanced_launch_pad, new BlockPos(1, 2, 4), new BlockPos(97, 2, 4), arc, EntityTypes.ITEM));
+        lanes.add(this.lane(helper, LaunchPads.advanced_launch_pad, new BlockPos(1, 2, 1), new BlockPos(97, 2, 1), arc, EntityType.COW));
+        lanes.add(this.lane(helper, LaunchPads.advanced_launch_pad, new BlockPos(1, 2, 4), new BlockPos(97, 2, 4), arc, EntityType.ITEM));
         this.awaitLandings(helper, lanes);
     }
 
@@ -122,9 +121,9 @@ public class LaunchPadsGameTests {
         helper.setBlock(targetPos, Blocks.STONE);
         LaunchPadBlockEntity pad = this.placePad(helper, block, padPos);
         this.setTarget(helper, pad, 0, targetPos, arc);
-        EntityKind kind = type == EntityTypes.ITEM ? EntityKind.ITEMS : type == EntityTypes.COW ? EntityKind.ANIMALS : EntityKind.OTHER;
+        EntityKind kind = type == EntityType.ITEM ? EntityKind.ITEMS : type == EntityType.COW ? EntityKind.ANIMALS : EntityKind.OTHER;
         pad.setFilters(0, KindFilters.DEFAULT.withKind(EntityKind.PLAYERS, false).withKind(kind, true));
-        Entity entity = type == EntityTypes.ITEM ? this.dropItem(helper, Items.STONE, padPos) : helper.spawn(type, Vec3.atBottomCenterOf(padPos).add(0, 0.5, 0));
+        Entity entity = type == EntityType.ITEM ? this.dropItem(helper, Items.STONE, padPos) : helper.spawn(type, Vec3.atBottomCenterOf(padPos).add(0, 0.5, 0));
         Vec3 target = Vec3.atBottomCenterOf(helper.absolutePos(targetPos).above());
         return new Lane(entity, target, "%s from %s to %s, arc %s".formatted(type.toShortString(), padPos.toShortString(), targetPos.toShortString(), arc));
     }
