@@ -5,7 +5,6 @@ import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
 import com.supermartijn642.launchpads.client.screen.NeonGui;
 import com.supermartijn642.launchpads.pad.NeonColor;
 import com.supermartijn642.launchpads.pad.TargetCheck;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -30,7 +29,7 @@ public final class AimHud {
      */
     private static final int CONTROLS_OFFSET = 72;
 
-    public static void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker){
+    public static void render(GuiGraphicsExtractor graphics){
         if(!AimMode.isAiming())
             return;
         LaunchPadBlockEntity pad = AimMode.padEntity();

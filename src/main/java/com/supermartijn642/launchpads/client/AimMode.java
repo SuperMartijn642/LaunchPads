@@ -19,6 +19,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -148,7 +149,7 @@ public final class AimMode {
         level = minecraft.level;
         session++;
         index = targetIndex;
-        arcHeight = Mth.clamp(padEntity.arcHeight(padEntity.getData().target(targetIndex)), TargetSlot.MIN_ARC_HEIGHT, padEntity.getPadType().maxArcHeight());
+        arcHeight = Math.clamp(padEntity.arcHeight(padEntity.getData().target(targetIndex)), TargetSlot.MIN_ARC_HEIGHT, padEntity.getPadType().maxArcHeight());
         idleTicks = 0;
         aimTicks = 0;
         lastPosition = null;
@@ -290,7 +291,7 @@ public final class AimMode {
             return;
         idleTicks = 0;
         int max = entity.getPadType().maxArcHeight();
-        int next = Mth.clamp(arcHeight + wheel, TargetSlot.MIN_ARC_HEIGHT, max);
+        int next = Math.clamp(arcHeight + wheel, TargetSlot.MIN_ARC_HEIGHT, max);
         if(next != arcHeight){
             arcHeight = next;
             aim = findAim(entity);
@@ -431,7 +432,7 @@ public final class AimMode {
     }
 
     private static void playSound(SoundEvent sound){
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, 1, 1));
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound), 1, 1));
     }
 
     /**

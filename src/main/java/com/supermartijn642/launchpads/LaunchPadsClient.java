@@ -1,5 +1,6 @@
 package com.supermartijn642.launchpads;
 
+import com.mojang.serialization.MapCodec;
 import com.supermartijn642.core.registry.ClientRegistrationHandler;
 import com.supermartijn642.launchpads.client.AimArc;
 import com.supermartijn642.launchpads.client.AimHud;
@@ -12,16 +13,18 @@ import com.supermartijn642.launchpads.client.PlayerSearchResults;
 import com.supermartijn642.launchpads.client.TrajectoryDisplay;
 import com.supermartijn642.launchpads.client.TrajectoryRenderer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.client.renderer.texture.atlas.SpriteSource;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RegisterSpriteSourcesEvent;
+import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.client.gui.VanillaHudLayers;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.function.Consumer;
 
@@ -40,13 +43,15 @@ public class LaunchPadsClient {
             AimMode.tick();
             FlightTrails.tick();
         });
-        eventBus.addListener((Consumer<RegisterGuiLayersEvent>)e -> e.registerAbove(VanillaGuiLayers.CROSSHAIR, LaunchPads.identifier("aim_hud"), (graphics, deltaTracker) -> {
+        eventBus.addListener((Consumer<RegisterHudLayersEvent>)e -> e.registerAbove(VanillaHudLayers.CROSSHAIR, LaunchPads.identifier("aim_hud"), graphics -> {
             // Hidden together with the crosshair
             if(!Minecraft.getInstance().gui.hud.isHidden())
-                AimHud.render(graphics, deltaTracker);
+                AimHud.render(graphics);
         }));
         NeoForge.EVENT_BUS.addListener(LaunchPadsClient::renderTrajectories);
-        eventBus.addListener((Consumer<RegisterSpriteSourcesEvent>)e -> e.register(NeonSprites.TYPE, NeonSprites.CODEC));
+        DeferredRegister<MapCodec<? extends SpriteSource>> spriteSources = DeferredRegister.create(ClientRegistries.SPRITE_SOURCE_TYPE, LaunchPads.MODID);
+        spriteSources.register(NeonSprites.TYPE.getPath(), () -> NeonSprites.CODEC);
+        spriteSources.register(eventBus);
         handler.registerItemModelType(PadItemModel.TYPE, PadItemModel.Unbaked.CODEC);
         handler.registerBlockEntityRenderer(() -> LaunchPads.launch_pad_tile, LaunchPadRenderer::new);
     }

@@ -59,7 +59,7 @@ public final class FlightSounds {
 
         private void updateVolume(){
             double speed = this.flight.velocity().add(this.entity.getDeltaMovement()).length();
-            this.volume = Mth.lerp((float)Mth.clamp(speed / this.maxSpeed, 0, 1), MIN_VOLUME, MAX_VOLUME);
+            this.volume = Mth.lerp((float)Math.clamp(speed / this.maxSpeed, 0, 1), MIN_VOLUME, MAX_VOLUME);
         }
     }
 }

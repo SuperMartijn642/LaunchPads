@@ -1,6 +1,7 @@
 package com.supermartijn642.launchpads.test.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.supermartijn642.launchpads.test.mixin.MouseHandlerAccessor;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Options;
@@ -56,7 +57,8 @@ public class TestInput {
     public void setCursorPos(double x, double y){
         this.context.runOnClient(client -> {
             MouseHandler mouse = client.mouseHandler;
-            mouse.onMove(client.getWindow().handle(), x, y, x - mouse.xpos(), y - mouse.ypos());
+            MouseHandlerAccessor position = (MouseHandlerAccessor)mouse;
+            mouse.onMove(client.getWindow().handle(), x, y, x - position.launchpadsTest$xpos(), y - position.launchpadsTest$ypos());
         });
     }
 
@@ -84,7 +86,7 @@ public class TestInput {
                 client.mouseHandler.onButton(window, new MouseButtonInfo(key.getValue(), 0), action);
             else{
                 int keycode = SDLKeyboard.SDL_GetKeyFromScancode(key.getValue(), (short)0, false);
-                client.keyboardHandler.keyPress(window, action, new KeyEvent(key.getValue(), keycode, 0));
+                client.keyboardHandler.keyPress(window, action, new KeyEvent(key.getValue(), keycode, 0, false));
             }
         });
     }
