@@ -14,6 +14,7 @@ import com.supermartijn642.launchpads.client.TrajectoryDisplay;
 import com.supermartijn642.launchpads.client.TrajectoryRenderer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.client.renderer.texture.atlas.SpriteSources;
 import net.minecraftforge.client.event.AddGuiOverlayLayersEvent;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
@@ -21,6 +22,7 @@ import net.minecraftforge.client.gui.overlay.ForgeLayeredDraw;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 import java.util.function.Consumer;
 
@@ -41,7 +43,10 @@ public class LaunchPadsClient {
         // Hidden together with the crosshair, all layers before the sleep overlay are skipped while the HUD is hidden
         eventBus.addListener((Consumer<AddGuiOverlayLayersEvent>)e -> e.getLayeredDraw().addAbove(ForgeLayeredDraw.PRE_SLEEP_STACK, LaunchPads.identifier("aim_hud"), ForgeLayeredDraw.CROSSHAIR, AimHud::render));
         SpriteSources.TYPES.put(NeonSprites.TYPE, NeonSprites.SOURCE_TYPE);
-        handler.registerItemModelType(PadItemModel.TYPE, PadItemModel.Unbaked.CODEC);
+        // For the overrides of the pad items' models. Mods are constructed in parallel and vanilla's map isn't thread safe
+        eventBus.addListener((Consumer<FMLClientSetupEvent>)e -> e.enqueueWork(() -> {
+            ItemProperties.registerGeneric(LaunchPads.identifier(PadItemModel.TYPE), new PadItemModel());
+        }));
         handler.registerBlockEntityRenderer(() -> LaunchPads.launch_pad_tile, LaunchPadRenderer::new);
         // The neon on the sides has transparent pixels
         handler.registerBlockModelCutoutRenderType(() -> LaunchPads.launch_pad);

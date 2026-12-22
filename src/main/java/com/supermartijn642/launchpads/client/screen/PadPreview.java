@@ -351,7 +351,7 @@ public class PadPreview {
                 blockPose.pose().translate(block.x, block.y, block.z);
                 for(int i = 0; i < block.quads.length; i++){
                     int color = block.colors[i];
-                    buffer.putBulkData(blockPose, block.quads[i], ARGB.redFloat(color), ARGB.greenFloat(color), ARGB.blueFloat(color), ARGB.alphaFloat(color), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                    buffer.putBulkData(blockPose, block.quads[i], ARGB.from8BitChannel(ARGB.red(color)), ARGB.from8BitChannel(ARGB.green(color)), ARGB.from8BitChannel(ARGB.blue(color)), ARGB.from8BitChannel(ARGB.alpha(color)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
                 }
             }
             poseStack.popPose();

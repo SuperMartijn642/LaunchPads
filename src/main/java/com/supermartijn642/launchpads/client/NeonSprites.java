@@ -14,6 +14,7 @@ import it.unimi.dsi.fastutil.ints.IntSet;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.atlas.SpriteSource;
 import net.minecraft.client.renderer.texture.atlas.SpriteSourceType;
+import net.minecraft.client.resources.metadata.animation.AnimationFrame;
 import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
 import net.minecraft.client.resources.metadata.animation.FrameSize;
 import net.minecraft.resources.ResourceLocation;
@@ -25,6 +26,7 @@ import net.minecraft.world.item.DyeColor;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -100,7 +102,7 @@ public record NeonSprites(List<ResourceLocation> textures, String output, int si
         Optional<AnimationMetadataSection> animation;
         try{
             ResourceMetadata metadata = resource.metadata();
-            animation = metadata.getSection(AnimationMetadataSection.TYPE);
+            animation = metadata.getSection(AnimationMetadataSection.SERIALIZER);
         }catch(Exception e){
             LaunchPads.LOGGER.error("Unable to read the metadata of pad texture {}", id, e);
             return null;
@@ -137,11 +139,20 @@ public record NeonSprites(List<ResourceLocation> textures, String output, int si
             }
 
             FrameSize padded = new FrameSize(width, height);
-            ResourceMetadata paddedAnimation = animation.map(a -> new AnimationMetadataSection(a.frames(), Optional.of(width), Optional.of(height), a.defaultFrameTime(), a.interpolatedFrames()))
-                .map(a -> new ResourceMetadata.Builder().put(AnimationMetadataSection.TYPE, a).build())
+            ResourceMetadata paddedAnimation = animation.map(a -> new AnimationMetadataSection(frames(a), width, height, a.getDefaultFrameTime(), a.isInterpolatedFrames()))
+                .map(a -> new ResourceMetadata.Builder().put(AnimationMetadataSection.SERIALIZER, a).build())
                 .orElse(ResourceMetadata.EMPTY);
             return new SpriteContents(id, padded, image, paddedAnimation);
         }
+    }
+
+    /**
+     * The frames listed in an animation, which the section only hands out one at a time.
+     */
+    private static List<AnimationFrame> frames(AnimationMetadataSection animation){
+        List<AnimationFrame> frames = new ArrayList<>();
+        animation.forEachFrame((index, time) -> frames.add(new AnimationFrame(index, time)));
+        return frames;
     }
 
     @Override
