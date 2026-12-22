@@ -23,7 +23,6 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * Draws a pad's moving parts: the launch plate, the chevron insert on it and the telescopic piston under it. The base is the block
@@ -97,7 +96,7 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
     }
 
     @Override
-    public void render(LaunchPadBlockEntity entity, float partialTicks, PoseStack poseStack, MultiBufferSource bufferSource, int light, int overlay, Vec3 cameraPosition){
+    public void render(LaunchPadBlockEntity entity, float partialTicks, PoseStack poseStack, MultiBufferSource bufferSource, int light, int overlay){
         State state = this.createRenderState();
         this.extractRenderState(entity, state, partialTicks);
         state.lightCoords = light;

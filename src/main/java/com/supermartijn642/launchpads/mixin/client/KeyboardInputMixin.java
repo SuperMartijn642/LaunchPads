@@ -4,7 +4,6 @@ import com.supermartijn642.launchpads.client.FlightKeys;
 import net.minecraft.client.player.ClientInput;
 import net.minecraft.client.player.KeyboardInput;
 import net.minecraft.world.entity.player.Input;
-import net.minecraft.world.phys.Vec2;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -22,9 +21,8 @@ public class KeyboardInputMixin extends ClientInput {
         if(filtered == this.keyPresses)
             return;
         this.keyPresses = filtered;
-        float forward = impulse(filtered.forward(), filtered.backward());
-        float left = impulse(filtered.left(), filtered.right());
-        this.moveVector = new Vec2(left, forward).normalized();
+        this.forwardImpulse = impulse(filtered.forward(), filtered.backward());
+        this.leftImpulse = impulse(filtered.left(), filtered.right());
     }
 
     private static float impulse(boolean positive, boolean negative){

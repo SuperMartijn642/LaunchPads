@@ -41,6 +41,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -65,6 +66,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 
@@ -1062,9 +1064,10 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
 
     private void submitMob(WidgetRenderContext context, Mob mob, int x, int y, int width, int height, float angle){
         EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
+        EntityRenderer<? super Mob,?> renderer;
         EntityRenderState created;
         try{
-            EntityRenderer<? super Mob,?> renderer = dispatcher.getRenderer(mob);
+            renderer = dispatcher.getRenderer(mob);
             created = renderer.createRenderState(mob, 1.0f);
         }catch(Exception e){
             LaunchPads.LOGGER.debug("Could not render {} in the filter screen", mob.getType(), e);
@@ -1081,7 +1084,7 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
             }
             living.scale = 1;
         }
-        ModelBounds bounds = this.mobBounds.computeIfAbsent(mob.getType(), type -> this.measure(dispatcher, state));
+        ModelBounds bounds = this.mobBounds.computeIfAbsent(mob.getType(), type -> this.measure(dispatcher, renderer, state));
         float middle = bounds.isEmpty() ? state.boundingBoxHeight / 2 : bounds.middle();
         float radius = Math.max(bounds.isEmpty() ? state.boundingBoxWidth / 2 : bounds.radius(), 0.1f);
         // The view looks down a little, which adds some of the depth to the height
@@ -1095,27 +1098,37 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
             pose.mulPose(new Quaternionf().rotateZ((float)Math.PI).mul(tilt));
             pose.translate(0, -middle, 0);
             dispatcher.overrideCameraOrientation(tilt.conjugate(new Quaternionf()).rotateY((float)Math.PI));
-            dispatcher.setRenderShadow(false);
             try{
-                dispatcher.render(state, 0, 0, 0, pose, bufferSource, 15728880);
+                drawState(renderer, state, pose, bufferSource);
             }catch(Exception e){
                 LaunchPads.LOGGER.debug("Could not render {} in the filter screen", mob.getType(), e);
             }
-            dispatcher.setRenderShadow(true);
         });
     }
 
-    private ModelBounds measure(EntityRenderDispatcher dispatcher, EntityRenderState state){
+    private ModelBounds measure(EntityRenderDispatcher dispatcher, EntityRenderer<?,?> renderer, EntityRenderState state){
         ModelBounds bounds = new ModelBounds();
         dispatcher.overrideCameraOrientation(new Quaternionf());
-        dispatcher.setRenderShadow(false);
         try{
-            dispatcher.render(state, 0, 0, 0, new PoseStack(), bounds, 15728880);
+            drawState(renderer, state, new PoseStack(), bounds);
         }catch(Exception e){
             LaunchPads.LOGGER.debug("Could not measure a mob for the filter screen", e);
         }
-        dispatcher.setRenderShadow(true);
         return bounds;
+    }
+
+    /**
+     * This version's dispatcher only draws entities, which would read the changed render state from the entity again, so the renderer
+     * gets the state directly. No shadow is drawn this way.
+     */
+    @SuppressWarnings("unchecked")
+    private static <S extends EntityRenderState> void drawState(EntityRenderer<?,S> renderer, EntityRenderState state, PoseStack pose, MultiBufferSource bufferSource){
+        S typed = (S)state;
+        Vec3 offset = renderer.getRenderOffset(typed);
+        pose.pushPose();
+        pose.translate(offset.x, offset.y, offset.z);
+        renderer.render(typed, pose, bufferSource, 15728880);
+        pose.popPose();
     }
 
     // Players page

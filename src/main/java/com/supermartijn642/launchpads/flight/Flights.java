@@ -71,7 +71,15 @@ public final class Flights {
      * Whether the server leaves an entity's movement to a client.
      */
     public static boolean isClientMovedOnServer(Entity entity){
-        return !entity.level().isClientSide() && entity.isClientAuthoritative();
+        return !entity.level().isClientSide() && entity.isControlledByClient();
+    }
+
+    /**
+     * Whether this side moves an entity itself: a client its player and what they control, the server the rest.
+     */
+    public static boolean isMovedHere(Entity entity){
+        // Not isControlledByLocalInstance on the server, which counts players as its own in this version
+        return entity.level().isClientSide() ? entity.isControlledByLocalInstance() : !entity.isControlledByClient();
     }
 
     /**
@@ -139,14 +147,14 @@ public final class Flights {
     public static void afterMove(Entity entity){
         LaunchFlight flight = get(entity);
         if(flight == null){
-            if(hasSafeFlight(entity) && entity.verticalCollisionBelow && entity.isLocalInstanceAuthoritative())
+            if(hasSafeFlight(entity) && entity.verticalCollisionBelow && isMovedHere(entity))
                 landSafely(entity);
             return;
         }
         if(isClientMovedOnServer(entity))
             return;
         flight.finishMove(entity.position());
-        if(flight.age(entity) <= 0 || !entity.isLocalInstanceAuthoritative())
+        if(flight.age(entity) <= 0 || !isMovedHere(entity))
             return;
         // The arc ends right on top of the target, without touching it: the player would hang still for a tick before landing
         if(!entity.verticalCollisionBelow && entity instanceof Player && flight.hasJustArrived() && isTouchingGround(entity))

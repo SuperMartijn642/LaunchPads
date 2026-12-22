@@ -14,13 +14,13 @@ import com.supermartijn642.launchpads.client.TrajectoryRenderer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.AtlasSourceRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudLayerRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.IdentifiedLayer;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.texture.atlas.SpriteSources;
 
 public class LaunchPadsClient implements ClientModInitializer {
 
@@ -40,7 +40,8 @@ public class LaunchPadsClient implements ClientModInitializer {
         HudLayerRegistrationCallback.EVENT.register(layers -> layers.attachLayerAfter(IdentifiedLayer.CROSSHAIR, LaunchPads.identifier("aim_hud"), AimHud::render));
         // After the entities and block entities, before the see-through blocks
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(LaunchPadsClient::renderTrajectories);
-        AtlasSourceRegistry.register(NeonSprites.TYPE, NeonSprites.CODEC);
+        // This version's Fabric API can't register sprite sources, see the access widener
+        SpriteSources.TYPES.put(NeonSprites.TYPE, NeonSprites.SOURCE_TYPE);
         handler.registerItemModelType(PadItemModel.TYPE, PadItemModel.Unbaked.CODEC);
         handler.registerBlockEntityRenderer(() -> LaunchPads.launch_pad_tile, LaunchPadRenderer::new);
         // The neon on the sides has transparent pixels

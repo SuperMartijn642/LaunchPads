@@ -1,3 +1,5 @@
 classTweaker v1 named
 # The newer versions' Player.applyPostImpulseGraceTime, used for flights
 accessible field net/minecraft/world/entity/player/Player currentImpulseContextResetGraceTime I
+# The sprite source types, to add the dyed pad textures
+accessible field net/minecraft/client/renderer/texture/atlas/SpriteSources TYPES Lcom/google/common/collect/BiMap;

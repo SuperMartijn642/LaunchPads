@@ -102,7 +102,7 @@ public abstract class EntityMixin implements FlightEntity {
 
     @Inject(method = "load", at = @At("TAIL"))
     private void load(CompoundTag tag, CallbackInfo ci){
-        this.launchpads$safeFlight = tag.getBooleanOr(SAFE_FLIGHT_KEY, false);
+        this.launchpads$safeFlight = tag.getBoolean(SAFE_FLIGHT_KEY);
     }
 
     @Inject(method = "teleport", at = @At("HEAD"))

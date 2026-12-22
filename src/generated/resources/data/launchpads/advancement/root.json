@@ -10,7 +10,7 @@
       "translate": "launchpads.advancement.root.description"
     },
     "frame": "task",
-    "background": "minecraft:block/polished_blackstone",
+    "background": "minecraft:textures/block/polished_blackstone.png",
     "show_toast": false,
     "announce_to_chat": false,
     "hidden": false

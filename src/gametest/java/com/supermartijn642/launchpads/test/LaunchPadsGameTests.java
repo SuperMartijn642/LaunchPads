@@ -9,10 +9,9 @@ import com.supermartijn642.launchpads.pad.EntityKind;
 import com.supermartijn642.launchpads.pad.KindFilters;
 import com.supermartijn642.launchpads.pad.TargetCheck;
 import com.supermartijn642.launchpads.pad.TargetMode;
-import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
@@ -38,32 +37,32 @@ public class LaunchPadsGameTests {
 
     // Landing
 
-    @GameTest(structure = "launchpads-test:arena", maxTicks = 300)
+    @GameTest(template = "launchpads-test:arena", timeoutTicks = 300)
     public void cowLandsArc2(GameTestHelper helper){
         this.landingLanes(helper, EntityType.COW, 2);
     }
 
-    @GameTest(structure = "launchpads-test:arena", maxTicks = 300)
+    @GameTest(template = "launchpads-test:arena", timeoutTicks = 300)
     public void cowLandsArc8(GameTestHelper helper){
         this.landingLanes(helper, EntityType.COW, 8);
     }
 
-    @GameTest(structure = "launchpads-test:arena", maxTicks = 300)
+    @GameTest(template = "launchpads-test:arena", timeoutTicks = 300)
     public void cowLandsArc32(GameTestHelper helper){
         this.landingLanes(helper, EntityType.COW, 32);
     }
 
-    @GameTest(structure = "launchpads-test:arena", maxTicks = 300)
+    @GameTest(template = "launchpads-test:arena", timeoutTicks = 300)
     public void itemLandsArc2(GameTestHelper helper){
         this.landingLanes(helper, EntityType.ITEM, 2);
     }
 
-    @GameTest(structure = "launchpads-test:arena", maxTicks = 300)
+    @GameTest(template = "launchpads-test:arena", timeoutTicks = 300)
     public void itemLandsArc8(GameTestHelper helper){
         this.landingLanes(helper, EntityType.ITEM, 8);
     }
 
-    @GameTest(structure = "launchpads-test:arena", maxTicks = 300)
+    @GameTest(template = "launchpads-test:arena", timeoutTicks = 300)
     public void itemLandsArc32(GameTestHelper helper){
         this.landingLanes(helper, EntityType.ITEM, 32);
     }
@@ -71,22 +70,22 @@ public class LaunchPadsGameTests {
     /**
      * A minecart's own off-rail speed cap (0.4 blocks per tick) must not slow the launch.
      */
-    @GameTest(structure = "launchpads-test:arena", maxTicks = 300)
+    @GameTest(template = "launchpads-test:arena", timeoutTicks = 300)
     public void minecartLandsArc8(GameTestHelper helper){
         this.landingLanes(helper, EntityType.MINECART, 8);
     }
 
-    @GameTest(structure = "launchpads-test:arena", maxTicks = 300)
+    @GameTest(template = "launchpads-test:arena", timeoutTicks = 300)
     public void boatLandsArc8(GameTestHelper helper){
         this.landingLanes(helper, EntityType.OAK_BOAT, 8);
     }
 
-    @GameTest(structure = "launchpads-test:long", maxTicks = 400)
+    @GameTest(template = "launchpads-test:long", timeoutTicks = 400)
     public void advancedLandsAt96Arc2(GameTestHelper helper){
         this.longLanes(helper, 2);
     }
 
-    @GameTest(structure = "launchpads-test:long", maxTicks = 400)
+    @GameTest(template = "launchpads-test:long", timeoutTicks = 400)
     public void advancedLandsAt96Arc64(GameTestHelper helper){
         this.longLanes(helper, 64);
     }
@@ -158,7 +157,7 @@ public class LaunchPadsGameTests {
             if(this.landed)
                 return;
             if(this.entity.isRemoved())
-                helper.fail(Component.literal("Entity was removed: " + this.description));
+                helper.fail("Entity was removed: " + this.description);
             boolean flying = Flights.isFlying(this.entity);
             if(flying){
                 this.launched = true;
@@ -171,7 +170,7 @@ public class LaunchPadsGameTests {
             double horizontal = Math.sqrt(Math.pow(position.x - this.target.x, 2) + Math.pow(position.z - this.target.z, 2));
             double vertical = Math.abs(position.y - this.target.y);
             if(horizontal > LANDING_TOLERANCE || vertical > LANDING_TOLERANCE)
-                helper.fail(Component.literal("Landed %.2f across and %.2f up or down from the target: %s".formatted(horizontal, vertical, this.description)));
+                helper.fail("Landed %.2f across and %.2f up or down from the target: %s".formatted(horizontal, vertical, this.description));
         }
     }
 
@@ -180,7 +179,7 @@ public class LaunchPadsGameTests {
     /**
      * Cycle goes through the saved targets in order and skips one that has nothing to land on.
      */
-    @GameTest(structure = "launchpads-test:modes", maxTicks = 400)
+    @GameTest(template = "launchpads-test:modes", timeoutTicks = 400)
     public void cycleSkipsUnusable(GameTestHelper helper){
         Scheduler scheduler = new Scheduler(helper);
         LaunchPadBlockEntity pad = this.modesPad(helper, TargetMode.CYCLE, 3);
@@ -192,7 +191,7 @@ public class LaunchPadsGameTests {
     /**
      * Random only picks saved targets that can be used.
      */
-    @GameTest(structure = "launchpads-test:modes", maxTicks = 600)
+    @GameTest(template = "launchpads-test:modes", timeoutTicks = 600)
     public void randomPicksUsable(GameTestHelper helper){
         Scheduler scheduler = new Scheduler(helper);
         LaunchPadBlockEntity pad = this.modesPad(helper, TargetMode.RANDOM, 4);
@@ -202,7 +201,7 @@ public class LaunchPadsGameTests {
             this.launchSequence(helper, scheduler, pad, items, null, targets -> {
                 for(int target : targets){
                     if(target == 3)
-                        helper.fail(Component.literal("Random launched to a target with nothing to land on"));
+                        helper.fail("Random launched to a target with nothing to land on");
                 }
                 helper.succeed();
             });
@@ -212,7 +211,7 @@ public class LaunchPadsGameTests {
     /**
      * Sort by filter sends each item to the first target whose filters take it, and doesn't launch items no target takes.
      */
-    @GameTest(structure = "launchpads-test:modes", maxTicks = 400)
+    @GameTest(template = "launchpads-test:modes", timeoutTicks = 400)
     public void sortByFilter(GameTestHelper helper){
         Scheduler scheduler = new Scheduler(helper);
         LaunchPadBlockEntity pad = this.modesPad(helper, TargetMode.SORT_BY_FILTER, 2);
@@ -222,7 +221,7 @@ public class LaunchPadsGameTests {
         scheduler.after(5, () -> this.launchSequence(helper, scheduler, pad, List.of(Items.DIRT, Items.STONE), List.of(1, 0), targets -> {
             Entity gold = this.dropItem(helper, Items.GOLD_INGOT, PAD);
             scheduler.after(40, () -> {
-                helper.assertTrue(!Flights.isFlying(gold) && gold.getBlockX() == helper.absolutePos(PAD).getX(), Component.literal("An item no filter takes was launched"));
+                helper.assertTrue(!Flights.isFlying(gold) && gold.getBlockX() == helper.absolutePos(PAD).getX(), "An item no filter takes was launched");
                 helper.succeed();
             });
         }));
@@ -231,7 +230,7 @@ public class LaunchPadsGameTests {
     /**
      * Signal strength picks maps 1-15 over the saved targets.
      */
-    @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
+    @GameTest(template = "launchpads-test:modes", timeoutTicks = 100)
     public void signalStrengthPicks(GameTestHelper helper){
         Scheduler scheduler = new Scheduler(helper);
         LaunchPadBlockEntity pad = this.modesPad(helper, TargetMode.SIGNAL_STRENGTH_PICKS, 3);
@@ -246,7 +245,7 @@ public class LaunchPadsGameTests {
         }
         pad.onSignal(steps[index][0]);
         scheduler.after(2, () -> {
-            helper.assertValueEqual(pad.getData().activeTarget(), steps[index][1], Component.literal("active target at signal " + steps[index][0]));
+            helper.assertValueEqual(pad.getData().activeTarget(), steps[index][1], "active target at signal " + steps[index][0]);
             this.signalSteps(helper, scheduler, pad, steps, index + 1);
         });
     }
@@ -254,19 +253,19 @@ public class LaunchPadsGameTests {
     /**
      * Pulse cycles picks the next usable target on each pulse.
      */
-    @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
+    @GameTest(template = "launchpads-test:modes", timeoutTicks = 100)
     public void pulseCycles(GameTestHelper helper){
         Scheduler scheduler = new Scheduler(helper);
         LaunchPadBlockEntity pad = this.modesPad(helper, TargetMode.PULSE_CYCLES, 3);
         helper.setBlock(targetPos(1), Blocks.AIR);
         scheduler.after(45, () -> pad.onSignal(15));
         scheduler.after(47, () -> {
-            helper.assertValueEqual(pad.getData().activeTarget(), 2, Component.literal("active target after the first pulse"));
+            helper.assertValueEqual(pad.getData().activeTarget(), 2, "active target after the first pulse");
             pad.onSignal(0);
         });
         scheduler.after(49, () -> pad.onSignal(15));
         scheduler.after(51, () -> {
-            helper.assertValueEqual(pad.getData().activeTarget(), 0, Component.literal("active target after the second pulse"));
+            helper.assertValueEqual(pad.getData().activeTarget(), 0, "active target after the second pulse");
             helper.succeed();
         });
     }
@@ -274,16 +273,16 @@ public class LaunchPadsGameTests {
     /**
      * In Manual a pad whose active target can't be used isn't ready and doesn't launch.
      */
-    @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
+    @GameTest(template = "launchpads-test:modes", timeoutTicks = 100)
     public void manualUnusableDoesNotLaunch(GameTestHelper helper){
         Scheduler scheduler = new Scheduler(helper);
         LaunchPadBlockEntity pad = this.modesPad(helper, TargetMode.MANUAL, 2);
         helper.setBlock(targetPos(0), Blocks.AIR);
         scheduler.after(45, () -> {
-            helper.assertTrue(!pad.isReady(), Component.literal("The pad is ready with an unusable active target"));
+            helper.assertTrue(!pad.isReady(), "The pad is ready with an unusable active target");
             Entity item = this.dropItem(helper, Items.STONE, PAD);
             scheduler.after(20, () -> {
-                helper.assertTrue(!Flights.isFlying(item) && item.getBlockX() == helper.absolutePos(PAD).getX(), Component.literal("The pad launched to an unusable target"));
+                helper.assertTrue(!Flights.isFlying(item) && item.getBlockX() == helper.absolutePos(PAD).getX(), "The pad launched to an unusable target");
                 helper.succeed();
             });
         });
@@ -342,7 +341,7 @@ public class LaunchPadsGameTests {
             int target = this.targetIndex(helper, pad, flight.trajectory.target());
             int index = targets.size();
             if(expected != null && target != expected.get(index))
-                helper.fail(Component.literal("Item %s went to target %s instead of %s (%s)".formatted(index + 1, target + 1, expected.get(index) + 1, items.get(index))));
+                helper.fail("Item %s went to target %s instead of %s (%s)".formatted(index + 1, target + 1, expected.get(index) + 1, items.get(index)));
             targets.add(target);
             // Let the item leave the pad before the next one
             scheduler.after(3, () -> this.launchNext(helper, scheduler, pad, items, expected, targets, done));
@@ -356,19 +355,19 @@ public class LaunchPadsGameTests {
             if(helper.absolutePos(targetPos(i)).equals(block))
                 return i;
         }
-        helper.fail(Component.literal("Launched to an unknown target " + block.toShortString()));
+        helper.fail("Launched to an unknown target " + block.toShortString());
         return -1;
     }
 
     private LaunchPadBlockEntity placePad(GameTestHelper helper, LaunchPadBlock block, BlockPos pos){
         helper.setBlock(pos, block);
-        return helper.getBlockEntity(pos, LaunchPadBlockEntity.class);
+        return helper.getBlockEntity(pos);
     }
 
     private void setTarget(GameTestHelper helper, LaunchPadBlockEntity pad, int index, BlockPos pos, int arc){
         TargetCheck failed = pad.setTarget(index, helper.absolutePos(pos), arc);
         if(failed != null)
-            helper.fail(Component.literal("Could not set target %s to %s: %s".formatted(index + 1, pos.toShortString(), failed.status())));
+            helper.fail("Could not set target %s to %s: %s".formatted(index + 1, pos.toShortString(), failed.status()));
     }
 
     private Entity dropItem(GameTestHelper helper, Item item, BlockPos pad){
