@@ -160,8 +160,8 @@ public class TestWorldBuilder {
         return Util.<WorldStem>blockUntilDone(executor -> WorldLoader.load(
             config,
             context -> {
-                Registry<LevelStem> datapackDimensions = context.datapackDimensions().lookupOrThrow(Registries.LEVEL_STEM);
-                GameRules gameRules = new GameRules(context.dataConfiguration().enabledFeatures());
+                Registry<LevelStem> datapackDimensions = context.datapackDimensions().registryOrThrow(Registries.LEVEL_STEM);
+                GameRules gameRules = new GameRules();
                 gameRules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
                 gameRules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
                 gameRules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);

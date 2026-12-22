@@ -6,6 +6,7 @@ import com.supermartijn642.launchpads.LaunchPads;
 import com.supermartijn642.launchpads.flight.Trajectory;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
@@ -197,7 +198,8 @@ public final class TrajectoryRenderer {
         public void submit(MultiBufferSource.BufferSource bufferSource, PoseStack poseStack){
             // Each layer is drawn on its own and in order, which keeps the glow behind the dashes and markers
             this.quads.keySet().stream().sorted(Comparator.comparingInt(Layer::order)).forEach(layer -> {
-                RenderType renderType = layer.hidden ? RenderType.textSeeThrough(layer.texture) : RenderType.eyes(layer.texture);
+                // Not 'RenderType.eyes', which is additive on this version and would wash the ribbons out to white
+                RenderType renderType = layer.hidden ? RenderType.textSeeThrough(layer.texture) : RenderType.EYES.apply(layer.texture, RenderStateShard.TRANSLUCENT_TRANSPARENCY);
                 VertexConsumer buffer = bufferSource.getBuffer(renderType);
                 for(Quad quad : this.quads.get(layer))
                     quad.emit(poseStack.last(), buffer);

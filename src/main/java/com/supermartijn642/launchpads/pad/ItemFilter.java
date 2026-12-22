@@ -113,7 +113,7 @@ public record ItemFilter(boolean deny, boolean matchComponents, boolean matchTag
         if(id.getNamespace().equals("c"))
             return !id.equals(HIDDEN_TAG);
         if(id.getNamespace().equals("minecraft"))
-            return BuiltInRegistries.BLOCK.get(TagKey.create(Registries.BLOCK, id)).isPresent();
+            return BuiltInRegistries.BLOCK.getTag(TagKey.create(Registries.BLOCK, id)).isPresent();
         return false;
     }
 

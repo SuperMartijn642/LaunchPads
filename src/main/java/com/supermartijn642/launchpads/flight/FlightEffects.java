@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The sounds and particles of a landing, sent from the server.
@@ -29,7 +30,7 @@ public final class FlightEffects {
             double dx = Math.cos(angle), dz = Math.sin(angle);
             level.sendParticles(ParticleTypes.SMALL_GUST, x + dx * radius, y + 0.1, z + dz * radius, 0, dx, 0, dz, 0.15);
         }
-        level.sendParticles(new DustParticleOptions(NeonColor.of(color).core(), 1), x, y + 0.2, z, 6, radius, 0.1, radius, 0.05);
+        level.sendParticles(new DustParticleOptions(Vec3.fromRGB24(NeonColor.of(color).core()).toVector3f(), 1), x, y + 0.2, z, 6, radius, 0.1, radius, 0.05);
         BlockPos below = entity.mainSupportingBlockPos.orElse(entity.blockPosition().below());
         BlockState state = level.getBlockState(below);
         if(!state.isAir())

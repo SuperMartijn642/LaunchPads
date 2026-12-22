@@ -19,7 +19,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.ARGB;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
@@ -200,7 +200,7 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
         down(poseStack.last(), bottomBuffer, plateBottom, -w, 0, -w, w, w, 1, 1, 15, 15, light, -1);
         plateEdge(poseStack.last(), bottomBuffer, plateBottom, light);
         if(state.flash > 0){
-            int color = ARGB.white(state.flash);
+            int color = FastColor.ARGB32.color(Mth.floor(state.flash * 255), 255, 255, 255);
             TextureAtlasSprite flash = state.plateFlash;
             up(poseStack.last(), output.getBuffer(TRANSLUCENT), flash, -w, PLATE_THICKNESS + 0.01f, -w, w, w, 1, 1, 15, 15, LightTexture.FULL_BRIGHT, color);
         }

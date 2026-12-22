@@ -828,7 +828,7 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
         this.playSound(LaunchPadsSounds.DYE);
         this.playSound(LaunchPadsSounds.DYE_AIR);
         if(this.level instanceof ServerLevel serverLevel)
-            serverLevel.sendParticles(new DustParticleOptions(NeonColor.of(color).core(), 1), this.worldPosition.getX() + 0.5, this.padTop() + 0.1, this.worldPosition.getZ() + 0.5, 6, 0.3, 0.05, 0.3, 0);
+            serverLevel.sendParticles(new DustParticleOptions(Vec3.fromRGB24(NeonColor.of(color).core()).toVector3f(), 1), this.worldPosition.getX() + 0.5, this.padTop() + 0.1, this.worldPosition.getZ() + 0.5, 6, 0.3, 0.05, 0.3, 0);
     }
 
     /**

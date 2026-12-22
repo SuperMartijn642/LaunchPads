@@ -71,7 +71,7 @@ public final class Flights {
      * Whether the server leaves an entity's movement to a client.
      */
     public static boolean isClientMovedOnServer(Entity entity){
-        return !entity.level().isClientSide() && entity.isControlledByClient();
+        return !entity.level().isClientSide() && isClientControlled(entity);
     }
 
     /**
@@ -79,7 +79,14 @@ public final class Flights {
      */
     public static boolean isMovedHere(Entity entity){
         // Not isControlledByLocalInstance on the server, which counts players as its own in this version
-        return entity.level().isClientSide() ? entity.isControlledByLocalInstance() : !entity.isControlledByClient();
+        return entity.level().isClientSide() ? entity.isControlledByLocalInstance() : !isClientControlled(entity);
+    }
+
+    /**
+     * Whether an entity is a player or is ridden by one.
+     */
+    private static boolean isClientControlled(Entity entity){
+        return entity instanceof Player || entity.getControllingPassenger() instanceof Player;
     }
 
     /**
@@ -158,7 +165,7 @@ public final class Flights {
             return;
         // The arc ends right on top of the target, without touching it: the player would hang still for a tick before landing
         if(!entity.verticalCollisionBelow && entity instanceof Player && flight.hasJustArrived() && isTouchingGround(entity))
-            entity.setOnGroundWithMovement(true, entity.horizontalCollision, new Vec3(0, -GROUND_DISTANCE, 0));
+            entity.setOnGroundWithMovement(true, new Vec3(0, -GROUND_DISTANCE, 0));
         else if(!entity.verticalCollisionBelow)
             return;
         end(entity, EndReason.LANDED);

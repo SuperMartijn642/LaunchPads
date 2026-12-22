@@ -64,7 +64,7 @@ public class LaunchPadsClient {
         Minecraft minecraft = Minecraft.getInstance();
         if(event.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES || minecraft.level == null)
             return;
-        double time = minecraft.level.getGameTime() + minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        double time = minecraft.level.getGameTime() + minecraft.getTimer().getGameTimeDeltaPartialTick(false);
         TrajectoryRenderer.Batch batch = new TrajectoryRenderer.Batch(event.getCamera().getPosition(), time);
         TrajectoryDisplay.render(batch);
         AimArc.render(batch);

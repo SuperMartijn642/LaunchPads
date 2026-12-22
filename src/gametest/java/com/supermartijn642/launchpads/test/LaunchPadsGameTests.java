@@ -81,7 +81,7 @@ public class LaunchPadsGameTests {
 
     @GameTest(template = "arena", timeoutTicks = 300)
     public void boatLandsArc8(GameTestHelper helper){
-        this.landingLanes(helper, EntityType.OAK_BOAT, 8);
+        this.landingLanes(helper, EntityType.BOAT, 8);
     }
 
     @GameTest(template = "long", timeoutTicks = 400)

@@ -39,14 +39,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.model.Model;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
@@ -59,8 +57,8 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -218,7 +216,7 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
     private float spin, previousSpin;
     private final Map<Object,Float> extraSpin = new HashMap<>(), previousExtraSpin = new HashMap<>();
     private @Nullable Object hoveredTile;
-    private Model.@Nullable Simple wideModel, slimModel;
+    private @Nullable PlayerModel<LivingEntity> wideModel, slimModel;
 
     public PadScreen(Level level, BlockPos pos){
         super(0, 0, 316, 224, level, pos);
@@ -1045,15 +1043,12 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
                 continue;
             Entity entity;
             try{
-                entity = type.create(level, EntitySpawnReason.LOAD);
+                entity = type.create(level);
             }catch(Exception e){
                 continue;
             }
             if(entity == null)
                 continue;
-            // Render states read the entity id (held item models), which a created entity doesn't have yet. Negative ids
-            // never clash with the server's
-            entity.setId(-1 - catalog.size());
             if(entity instanceof Mob mob && EntityKind.of(mob) == kind)
                 catalog.add(new MobEntry(BuiltInRegistries.ENTITY_TYPE.getKey(type), type.getDescription(), mob));
         }
@@ -1064,31 +1059,26 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
 
     private void submitMob(WidgetRenderContext context, Mob mob, int x, int y, int width, int height, float angle){
         EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
-        EntityRenderer<? super Mob,?> renderer;
-        EntityRenderState created;
+        EntityRenderer<? super Mob> renderer;
         try{
             renderer = dispatcher.getRenderer(mob);
-            created = renderer.createRenderState(mob, 1.0f);
         }catch(Exception e){
             LaunchPads.LOGGER.debug("Could not render {} in the filter screen", mob.getType(), e);
             return;
         }
-        EntityRenderState state = created;
-        if(state instanceof LivingEntityRenderState living){
-            living.bodyRot = 180 + angle;
-            living.yRot = 0;
-            living.xRot = 0;
-            if(living.scale != 0){
-                state.boundingBoxWidth /= living.scale;
-                state.boundingBoxHeight /= living.scale;
-            }
-            living.scale = 1;
-        }
-        ModelBounds bounds = this.mobBounds.computeIfAbsent(mob.getType(), type -> this.measure(dispatcher, renderer, state));
-        float middle = bounds.isEmpty() ? state.boundingBoxHeight / 2 : bounds.middle();
-        float radius = Math.max(bounds.isEmpty() ? state.boundingBoxWidth / 2 : bounds.radius(), 0.1f);
+        // Turned to the angle with the head straight. The mob is only there to be drawn here
+        float rotation = 180 + angle;
+        mob.yBodyRot = mob.yBodyRotO = rotation;
+        mob.yHeadRot = mob.yHeadRotO = rotation;
+        mob.setYRot(rotation);
+        mob.yRotO = rotation;
+        mob.setXRot(0);
+        mob.xRotO = 0;
+        ModelBounds bounds = this.mobBounds.computeIfAbsent(mob.getType(), type -> this.measure(dispatcher, renderer, mob));
+        float middle = bounds.isEmpty() ? mob.getBbHeight() / 2 : bounds.middle();
+        float radius = Math.max(bounds.isEmpty() ? mob.getBbWidth() / 2 : bounds.radius(), 0.1f);
         // The view looks down a little, which adds some of the depth to the height
-        float seenHeight = Math.max(bounds.isEmpty() ? state.boundingBoxHeight : bounds.height(), 0.1f) + 2 * radius * (float)Math.sin(MOB_TILT);
+        float seenHeight = Math.max(bounds.isEmpty() ? mob.getBbHeight() : bounds.height(), 0.1f) + 2 * radius * (float)Math.sin(MOB_TILT);
         float scale = Math.min(Math.min((height - 4) / seenHeight, (width - 4) / (2 * radius)), 32);
         GuiFeatures.submit(context, x, y, width, height, (pose, bufferSource) -> {
             Lighting.setupForEntityInInventory();
@@ -1099,18 +1089,18 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
             pose.translate(0, -middle, 0);
             dispatcher.overrideCameraOrientation(tilt.conjugate(new Quaternionf()).rotateY((float)Math.PI));
             try{
-                drawState(renderer, state, pose, bufferSource);
+                drawMob(renderer, mob, pose, bufferSource);
             }catch(Exception e){
                 LaunchPads.LOGGER.debug("Could not render {} in the filter screen", mob.getType(), e);
             }
         });
     }
 
-    private ModelBounds measure(EntityRenderDispatcher dispatcher, EntityRenderer<?,?> renderer, EntityRenderState state){
+    private ModelBounds measure(EntityRenderDispatcher dispatcher, EntityRenderer<? super Mob> renderer, Mob mob){
         ModelBounds bounds = new ModelBounds();
         dispatcher.overrideCameraOrientation(new Quaternionf());
         try{
-            drawState(renderer, state, new PoseStack(), bounds);
+            drawMob(renderer, mob, new PoseStack(), bounds);
         }catch(Exception e){
             LaunchPads.LOGGER.debug("Could not measure a mob for the filter screen", e);
         }
@@ -1118,16 +1108,13 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
     }
 
     /**
-     * This version's dispatcher only draws entities, which would read the changed render state from the entity again, so the renderer
-     * gets the state directly. No shadow is drawn this way.
+     * The dispatcher would also draw a shadow and hitboxes, so the renderer gets the mob directly.
      */
-    @SuppressWarnings("unchecked")
-    private static <S extends EntityRenderState> void drawState(EntityRenderer<?,S> renderer, EntityRenderState state, PoseStack pose, MultiBufferSource bufferSource){
-        S typed = (S)state;
-        Vec3 offset = renderer.getRenderOffset(typed);
+    private static void drawMob(EntityRenderer<? super Mob> renderer, Mob mob, PoseStack pose, MultiBufferSource bufferSource){
+        Vec3 offset = renderer.getRenderOffset(mob, 1);
         pose.pushPose();
         pose.translate(offset.x, offset.y, offset.z);
-        renderer.render(typed, pose, bufferSource, 15728880);
+        renderer.render(mob, mob.getYRot(), 1, pose, bufferSource, 15728880);
         pose.popPose();
     }
 
@@ -1186,7 +1173,7 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
 
     private void submitPlayer(WidgetRenderContext context, UUID uuid, int x, int y, int width, int height, float angle){
         PlayerProfileCache.Skin skin = PlayerProfileCache.get(true).getSkinOrDefault(uuid);
-        Model.Simple model = this.playerModel(skin.modelType() == PlayerProfileCache.Skin.ModelType.SLIM);
+        PlayerModel<LivingEntity> model = this.playerModel(skin.modelType() == PlayerProfileCache.Skin.ModelType.SLIM);
         float scale = (height - 4) / 2f;
         GuiFeatures.submit(context, x, y, width, height, (pose, bufferSource) -> {
             Lighting.setupForEntityInInventory();
@@ -1199,15 +1186,24 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
         });
     }
 
-    private Model.Simple playerModel(boolean slim){
+    private PlayerModel<LivingEntity> playerModel(boolean slim){
         if(slim){
             if(this.slimModel == null)
-                this.slimModel = new Model.Simple(Minecraft.getInstance().getEntityModels().bakeLayer(ModelLayers.PLAYER_SLIM), RenderType::entityTranslucent);
+                this.slimModel = bakePlayerModel(ModelLayers.PLAYER_SLIM, true);
             return this.slimModel;
         }
         if(this.wideModel == null)
-            this.wideModel = new Model.Simple(Minecraft.getInstance().getEntityModels().bakeLayer(ModelLayers.PLAYER), RenderType::entityTranslucent);
+            this.wideModel = bakePlayerModel(ModelLayers.PLAYER, false);
         return this.wideModel;
+    }
+
+    /**
+     * A grown up's model in its default pose. Drawn as a whole it leaves out the ears and the cape.
+     */
+    private static PlayerModel<LivingEntity> bakePlayerModel(ModelLayerLocation layer, boolean slim){
+        PlayerModel<LivingEntity> model = new PlayerModel<>(Minecraft.getInstance().getEntityModels().bakeLayer(layer), slim);
+        model.young = false;
+        return model;
     }
 
     // Filter page parts

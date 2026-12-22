@@ -1,4 +1,4 @@
-// 1.21.3	2026-12-22T08:42:52.2386118	Core Lib Generators
+// 1.21.1	2026-12-22T09:08:42.5212133	Core Lib Generators
 25f9ddec437eb25c06dd7cb07052eaad005b4776 assets/launchpads/blockstates/advanced_launch_pad.json
 0fb1ed21b0e53b2522ade78339e77d0099b75e1e assets/launchpads/blockstates/launch_pad.json
 ceaa3fd3ab3fe853bd0b6176d04e8caae9fb8158 assets/launchpads/lang/en_us.json
@@ -108,8 +108,8 @@ e247e0e7bd82c1cdd121b1cd307c00d5d2177a95 assets/launchpads/models/item/launch_pa
 9d9a2541fa48f2e15268930ad78e7867d50b22b1 data/launchpads/advancement/sorting_office.json
 00fa745b712ba1252b97133f0d7e20c31a73f0b3 data/launchpads/loot_table/blocks/advanced_launch_pad.json
 7756a86b6d5cd3ccffd6c07521aaa210d87df7ab data/launchpads/loot_table/blocks/launch_pad.json
-882a2b3e39308ac5531218ef853ec17546354b6e data/launchpads/recipe/advanced_launch_pad.json
-7f7858488c6238119f71358570ff19ffd013b917 data/launchpads/recipe/launch_pad.json
+4ccc0968cc186d985fd4ea52d0712b59504c00ac data/launchpads/recipe/advanced_launch_pad.json
+de23e3d6c3f06cce1ffafbe44bc62b9294d4fee0 data/launchpads/recipe/launch_pad.json
 686aba251015eaac35da9f79ed5acb902db26833 data/launchpads/tags/entity_type/never_launched.json
 5927dda20da31704f9539b54930b67fdd5130df6 data/launchpads/tags/item/launch_pads.json
 5927dda20da31704f9539b54930b67fdd5130df6 data/minecraft/tags/block/mineable/pickaxe.json
