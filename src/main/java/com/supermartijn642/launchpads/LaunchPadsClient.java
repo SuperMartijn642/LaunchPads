@@ -18,7 +18,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.SpriteSourceRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
 
 public class LaunchPadsClient implements ClientModInitializer {
@@ -43,7 +43,7 @@ public class LaunchPadsClient implements ClientModInitializer {
         handler.registerBlockEntityRenderer(() -> LaunchPads.launch_pad_tile, LaunchPadRenderer::new);
     }
 
-    private static void renderTrajectories(LevelRenderContext context){
+    private static void renderTrajectories(LevelSubmitContext context){
         Minecraft minecraft = Minecraft.getInstance();
         if(minecraft.level == null)
             return;

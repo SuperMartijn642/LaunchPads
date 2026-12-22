@@ -41,10 +41,14 @@ import org.lwjgl.sdl.SDLVideo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.ServerSocket;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Properties;
 import java.util.function.Predicate;
 
 /**
@@ -83,7 +87,10 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         }
 
         context.runOnClient(client -> client.options.renderDistance().set(5));
-        try(TestDedicatedServerContext server = context.worldBuilder().createServer()){
+        // On a free port, so several test runs don't clash
+        Properties serverProperties = new Properties();
+        serverProperties.setProperty("server-port", String.valueOf(freePort()));
+        try(TestDedicatedServerContext server = context.worldBuilder().createServer(serverProperties)){
             try(TestDedicatedServerConnection connection = server.connect()){
                 connection.waitForChunksDownload();
                 context.runOnClient(client -> client.options.renderDistance().set(8));
@@ -94,6 +101,14 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
 
         if(!failures.isEmpty())
             throw new AssertionError("Player landings failed:\n" + String.join("\n", failures));
+    }
+
+    private static int freePort(){
+        try(ServerSocket socket = new ServerSocket(0)){
+            return socket.getLocalPort();
+        }catch(IOException e){
+            throw new UncheckedIOException(e);
+        }
     }
 
     /**

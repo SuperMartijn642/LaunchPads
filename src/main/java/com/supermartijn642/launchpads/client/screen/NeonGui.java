@@ -4,6 +4,7 @@ import com.supermartijn642.core.gui.GuiGraphicsHelper;
 import com.supermartijn642.launchpads.pad.NeonColor;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.FormattedCharSequence;
@@ -263,7 +264,7 @@ public final class NeonGui {
         if(available <= 0)
             return Component.literal("…");
         FormattedText cut = font.substrByWidth(text, available);
-        return Component.literal(cut.getString().stripTrailing() + "…").withStyle(text.getStyle());
+        return Component.literal(cut.getString(Integer.MAX_VALUE).stripTrailing() + "…").withStyle(text.getStyle());
     }
 
     // Panels
@@ -406,7 +407,7 @@ public final class NeonGui {
         if(!stack.isEmpty())
             return stack;
         BlockState state = block.defaultBlockState();
-        return state.getFluidState().isEmpty() ? ItemStack.EMPTY : new ItemStack(state.getFluidState().getType().getBucket());
+        return state.getFluidState().isEmpty() ? ItemStack.EMPTY : new ItemStack(BuiltInRegistries.ITEM.getValueOrThrow(state.getFluidState().getType().getBucket()));
     }
 
     /**

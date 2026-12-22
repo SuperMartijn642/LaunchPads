@@ -40,7 +40,6 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -1477,7 +1476,7 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
      * Plays a screen blip, or the normal button click when blips are off in the config.
      */
     private void play(SoundEvent blip){
-        SimpleSoundInstance sound = LaunchPadsConfig.screenBlips.get() ? SimpleSoundInstance.forUI(blip, 1.0f) : SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f);
+        SimpleSoundInstance sound = LaunchPadsConfig.screenBlips.get() ? SimpleSoundInstance.forUI(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(blip), 1.0f, 0.25f) : SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f, 0.25f);
         Minecraft.getInstance().getSoundManager().play(sound);
     }
 
@@ -1487,7 +1486,7 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
     private List<Component> wrap(Component text){
         List<Component> lines = new ArrayList<>();
         for(FormattedText line : Minecraft.getInstance().font.getSplitter().splitLines(text, TOOLTIP_WIDTH, Style.EMPTY))
-            lines.add(Component.literal(line.getString()));
+            lines.add(Component.literal(line.getString(Integer.MAX_VALUE)));
         return lines;
     }
 

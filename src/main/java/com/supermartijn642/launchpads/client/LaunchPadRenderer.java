@@ -84,7 +84,7 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
         double sinceLaunch = time - state.launchTime;
         if(sinceLaunch >= HOLD_TICKS + SETTLE_TICKS)
             return 0;
-        float rise = (float)Mth.clamp((time - state.raiseTime) / RISE_TICKS, 0, 1);
+        float rise = (float)Math.clamp((time - state.raiseTime) / RISE_TICKS, 0, 1);
         float settle = 1;
         if(sinceLaunch > HOLD_TICKS){
             float progress = (float)(sinceLaunch - HOLD_TICKS) / SETTLE_TICKS;
@@ -131,13 +131,13 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
         if(type.isAdvanced() && entity.getCountdownEnd() >= 0 && time < entity.getCountdownEnd()){
             plateState = "_countdown";
             double progress = (time - entity.getCountdownStart()) / Math.max(1, entity.getCountdownEnd() - entity.getCountdownStart());
-            state.countdownStep = Mth.clamp((int)(progress * COUNTDOWN_STEPS), 0, COUNTDOWN_STEPS - 1);
+            state.countdownStep = Math.clamp((int)(progress * COUNTDOWN_STEPS), 0, COUNTDOWN_STEPS - 1);
         }
         else if(entity.isReady())
             plateState = "_ready";
         else if(!entity.isOn())
             plateState = "_off";
-        else if(entity.getCheck(Mth.clamp(data.activeTarget(), 0, type.targets() - 1)).status() == TargetCheck.Status.NO_TARGET)
+        else if(entity.getCheck(Math.clamp(data.activeTarget(), 0, type.targets() - 1)).status() == TargetCheck.Status.NO_TARGET)
             plateState = "_none";
         else
             plateState = "_range";
@@ -179,7 +179,7 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
         if(lift > 0){
             this.submitSleeve(state, poseStack, output, 0, COLLAR_HALF_WIDTH);
             for(int i = 0; i < SLEEVE_HALF_WIDTHS.length; i++){
-                float out = Mth.clamp(SLEEVE_HALF_WIDTHS.length * lift - i, 0, 1);
+                float out = Math.clamp(SLEEVE_HALF_WIDTHS.length * lift - i, 0, 1);
                 if(out <= 0)
                     break;
                 poseStack.rotate(Axis.XP.rotationDegrees(-SLEEVE_LEANS[i] * out));

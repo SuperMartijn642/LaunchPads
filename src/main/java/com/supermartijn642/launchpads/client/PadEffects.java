@@ -67,7 +67,7 @@ public final class PadEffects {
             return;
         // A plate that is still up rises from where it is
         long time = level.getGameTime();
-        state.raiseTime = time - LaunchPadRenderer.RISE_TICKS * Mth.clamp(LaunchPadRenderer.extension(state, time), 0, 1);
+        state.raiseTime = time - LaunchPadRenderer.RISE_TICKS * Math.clamp(LaunchPadRenderer.extension(state, time), 0, 1);
         state.launchTime = time;
         state.settled = false;
 
@@ -101,7 +101,7 @@ public final class PadEffects {
 
     private static void updateChevrons(LaunchPadBlockEntity pad, PadClientState state){
         float target = 0;
-        TargetSlot slot = pad.getData().target(Mth.clamp(state.shownTarget, 0, pad.getPadType().targets() - 1));
+        TargetSlot slot = pad.getData().target(Math.clamp(state.shownTarget, 0, pad.getPadType().targets() - 1));
         if(slot.pos().isPresent() && slot.pos().get().dimension() == pad.getLevel().dimension()){
             BlockPos pos = slot.pos().get().pos();
             BlockPos padPos = pad.getBlockPos();
