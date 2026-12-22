@@ -10,7 +10,7 @@ import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.layouts.LayoutElement;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.FogParameters;
+import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.opengl.GL11;
 
@@ -103,10 +103,10 @@ public class ClientGameTestContext {
         String fileName = String.format(Locale.ROOT, "%04d_%s.png", this.screenshots++, name);
         return this.computeOnClient(client -> {
             // Set up like the client sets it up before each frame
-            RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
+            RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
             RenderTarget target = client.getMainRenderTarget();
             target.bindWrite(true);
-            RenderSystem.setShaderFog(FogParameters.NO_FOG);
+            FogRenderer.setupNoFog();
             RenderSystem.enableCull();
             client.gameRenderer.render(DeltaTracker.ONE, true);
             Path file = client.gameDirectory.toPath().resolve("screenshots").resolve(fileName);

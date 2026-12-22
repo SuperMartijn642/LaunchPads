@@ -37,9 +37,9 @@ public class ServerGamePacketListenerImplMixin {
 
     /**
      * A flying player isn't checked for having moved wrongly, nor for two ticks after the flight. Newer versions do this with the
-     * player's grace time, which this version's check doesn't look at.
+     * player's grace time, which this version's check doesn't look at. The first call is the one of the moved-too-quickly check.
      */
-    @ModifyExpressionValue(method = "handleMovePlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;isChangingDimension()Z"))
+    @ModifyExpressionValue(method = "handleMovePlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;isChangingDimension()Z", ordinal = 1))
     private boolean playerInFlightGrace(boolean changingDimension){
         long time = this.player.level().getGameTime();
         if(Flights.isFlying(this.player))

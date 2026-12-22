@@ -76,7 +76,7 @@ public final class PadEffects {
         double x = pos.getX() + 0.5, y = pad.padTop() + 0.1, z = pos.getZ() + 0.5;
         boolean advanced = pad.getPadType().isAdvanced();
         double radius = advanced ? RING_RADIUS * 1.5 : RING_RADIUS;
-        DustParticleOptions dust = new DustParticleOptions(NeonColor.of(pad.getData().color()).core(), 1);
+        DustParticleOptions dust = new DustParticleOptions(Vec3.fromRGB24(NeonColor.of(pad.getData().color()).core()).toVector3f(), 1);
         for(int i = 0; i < 24; i++){
             double angle = Math.PI * 2 * i / 24;
             double dx = Math.cos(angle), dz = Math.sin(angle);

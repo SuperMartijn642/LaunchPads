@@ -21,6 +21,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceMetadata;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.DyeColor;
 import org.jetbrains.annotations.Nullable;
@@ -131,8 +132,9 @@ public record NeonSprites(List<ResourceLocation> textures, String output, int si
                 for(int row = 0; row < rows; row++){
                     for(int x = 0; x < frame.width(); x++){
                         for(int y = 0; y < frame.height(); y++){
-                            int pixel = source.getPixel(column * frame.width() + x, row * frame.height() + y);
-                            image.setPixel(column * width + offsetX + x, row * height + offsetY + y, recolor.apply(pixel, neonOnly));
+                            // The image holds its pixels as ABGR, the colours here are ARGB. Swapping red and blue converts both ways
+                            int pixel = FastColor.ABGR32.fromArgb32(source.getPixelRGBA(column * frame.width() + x, row * frame.height() + y));
+                            image.setPixelRGBA(column * width + offsetX + x, row * height + offsetY + y, FastColor.ABGR32.fromArgb32(recolor.apply(pixel, neonOnly)));
                         }
                     }
                 }

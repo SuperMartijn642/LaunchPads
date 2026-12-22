@@ -269,12 +269,13 @@ public final class NeonShape {
         public void submit(GuiGraphics graphics, @Nullable ScreenRectangle scissorArea){
             if(this.vertices == 0)
                 return;
-            Runnable draw = () -> graphics.drawSpecial(bufferSource -> {
-                VertexConsumer buffer = bufferSource.getBuffer(RenderType.gui());
+            Runnable draw = () -> {
+                VertexConsumer buffer = graphics.bufferSource().getBuffer(RenderType.gui());
                 Matrix4f matrix = graphics.pose().last().pose();
                 for(int i = 0; i < this.vertices; i++)
                     buffer.addVertex(matrix, this.positions[i * 2], this.positions[i * 2 + 1], 0).setColor(this.colors[i]);
-            });
+                graphics.flush();
+            };
             if(scissorArea == null)
                 draw.run();
             else

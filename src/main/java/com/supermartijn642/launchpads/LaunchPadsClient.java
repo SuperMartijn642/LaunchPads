@@ -12,12 +12,12 @@ import com.supermartijn642.launchpads.client.PadItemModel;
 import com.supermartijn642.launchpads.client.PlayerSearchResults;
 import com.supermartijn642.launchpads.client.TrajectoryDisplay;
 import com.supermartijn642.launchpads.client.TrajectoryRenderer;
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.client.renderer.texture.atlas.SpriteSources;
 import net.minecraftforge.client.event.AddGuiOverlayLayersEvent;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.gui.overlay.ForgeLayeredDraw;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
@@ -40,6 +40,7 @@ public class LaunchPadsClient {
             AimMode.tick();
             FlightTrails.tick();
         });
+        MinecraftForge.EVENT_BUS.addListener((Consumer<RenderLevelStageEvent>)LaunchPadsClient::renderTrajectories);
         // Hidden together with the crosshair, all layers before the sleep overlay are skipped while the HUD is hidden
         eventBus.addListener((Consumer<AddGuiOverlayLayersEvent>)e -> e.getLayeredDraw().addAbove(ForgeLayeredDraw.PRE_SLEEP_STACK, LaunchPads.identifier("aim_hud"), ForgeLayeredDraw.CROSSHAIR, AimHud::render));
         SpriteSources.TYPES.put(NeonSprites.TYPE, NeonSprites.SOURCE_TYPE);
@@ -53,15 +54,16 @@ public class LaunchPadsClient {
         handler.registerBlockModelCutoutRenderType(() -> LaunchPads.advanced_launch_pad);
     }
 
-    // Called from a mixin, as Core Lib's event comes after water has been drawn
-    public static void renderTrajectories(PoseStack poseStack, Camera camera){
+    // After the entities and block entities, before the see-through blocks
+    private static void renderTrajectories(RenderLevelStageEvent event){
         Minecraft minecraft = Minecraft.getInstance();
-        if(minecraft.level == null)
+        if(event.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES || minecraft.level == null)
             return;
-        double time = minecraft.level.getGameTime() + minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        TrajectoryRenderer.Batch batch = new TrajectoryRenderer.Batch(camera.getPosition(), time);
+        double time = minecraft.level.getGameTime() + minecraft.getTimer().getGameTimeDeltaPartialTick(false);
+        TrajectoryRenderer.Batch batch = new TrajectoryRenderer.Batch(event.getCamera().getPosition(), time);
         TrajectoryDisplay.render(batch);
         AimArc.render(batch);
-        batch.submit(minecraft.renderBuffers().bufferSource(), poseStack);
+        // The camera's rotation is in the model view matrix already, the event's matrix must not be applied again
+        batch.submit(minecraft.renderBuffers().bufferSource(), new PoseStack());
     }
 }

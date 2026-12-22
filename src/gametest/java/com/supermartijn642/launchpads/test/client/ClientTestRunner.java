@@ -1,7 +1,6 @@
 package com.supermartijn642.launchpads.test.client;
 
 import net.minecraft.client.CloudStatus;
-import net.minecraft.client.InactivityFpsLimit;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -98,7 +97,6 @@ public final class ClientTestRunner {
         options.pauseOnLostFocus = false;
         options.cloudStatus().set(CloudStatus.OFF);
         options.renderDistance().set(5);
-        options.inactivityFpsLimit().set(InactivityFpsLimit.MINIMIZED);
         options.getSoundSourceOptionInstance(SoundSource.MUSIC).set(0D);
         client.setScreen(new TitleScreen());
     }

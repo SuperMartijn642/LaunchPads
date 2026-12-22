@@ -6,10 +6,12 @@ import com.supermartijn642.launchpads.flight.FlightEntity;
 import com.supermartijn642.launchpads.flight.Flights;
 import com.supermartijn642.launchpads.flight.LaunchFlight;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.RelativeMovement;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,6 +21,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import java.util.Set;
 
 @Mixin(Entity.class)
 public abstract class EntityMixin implements FlightEntity {
@@ -100,8 +104,13 @@ public abstract class EntityMixin implements FlightEntity {
         this.launchpads$safeFlight = tag.getBoolean(SAFE_FLIGHT_KEY);
     }
 
-    @Inject(method = "teleport", at = @At("HEAD"))
-    private void teleport(TeleportTransition transition, CallbackInfoReturnable<Entity> ci){
+    @Inject(method = "changeDimension", at = @At("HEAD"))
+    private void changeDimension(DimensionTransition transition, CallbackInfoReturnable<Entity> ci){
+        this.launchpads$endByTeleport();
+    }
+
+    @Inject(method = "teleportTo(Lnet/minecraft/server/level/ServerLevel;DDDLjava/util/Set;FF)Z", at = @At("HEAD"))
+    private void teleportToLevel(ServerLevel level, double x, double y, double z, Set<RelativeMovement> relative, float yRot, float xRot, CallbackInfoReturnable<Boolean> ci){
         this.launchpads$endByTeleport();
     }
 

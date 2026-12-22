@@ -69,7 +69,7 @@ public final class FlightTrails {
         boolean ownView = camera.getEntity() == entity && !camera.isDetached();
         Vec3 cameraPos = camera.getPosition();
 
-        DustParticleOptions dust = new DustParticleOptions(NeonColor.of(flight.color).core(), 1);
+        DustParticleOptions dust = new DustParticleOptions(Vec3.fromRGB24(NeonColor.of(flight.color).core()).toVector3f(), 1);
         int count = Math.min(MAX_PER_TICK, Math.max(1, (int)(distance / SPACING)));
         for(int i = 0; i < count; i++){
             Vec3 point = from.lerp(to, (i + entity.getRandom().nextDouble()) / count);

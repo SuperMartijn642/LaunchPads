@@ -36,7 +36,7 @@ public final class ClientFlights {
 
         LocalPlayer player = Minecraft.getInstance().player;
         if(player != null && (entity == player || entity.hasIndirectPassenger(player))){
-            FlightKeys.capture(player.input.keyPresses, start);
+            FlightKeys.capture(player.input, start);
             if(entity == player)
                 flight.walkDirection = () -> FlightKeys.heldDirection(player);
             FlightSounds.startWind(entity);
