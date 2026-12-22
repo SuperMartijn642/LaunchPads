@@ -197,8 +197,7 @@ public final class TrajectoryRenderer {
         public void submit(MultiBufferSource.BufferSource bufferSource, PoseStack poseStack){
             // Each layer is drawn on its own and in order, which keeps the glow behind the dashes and markers
             this.quads.keySet().stream().sorted(Comparator.comparingInt(Layer::order)).forEach(layer -> {
-                // From 26.3 on, Forge's eyes method returns a text render type, which writes depth and makes the glow and dashes flicker
-                RenderType renderType = layer.hidden ? RenderType.textSeeThrough(layer.texture) : RenderType.EYES.apply(layer.texture);
+                RenderType renderType = layer.hidden ? RenderType.textSeeThrough(layer.texture) : RenderType.eyes(layer.texture);
                 VertexConsumer buffer = bufferSource.getBuffer(renderType);
                 for(Quad quad : this.quads.get(layer))
                     quad.emit(poseStack.last(), buffer);

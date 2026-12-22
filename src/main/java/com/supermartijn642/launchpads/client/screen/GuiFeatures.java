@@ -3,10 +3,10 @@ package com.supermartijn642.launchpads.client.screen;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.supermartijn642.core.ClientUtils;
 import com.supermartijn642.core.gui.ScreenUtils;
 import com.supermartijn642.core.gui.widget.WidgetRenderContext;
 import net.minecraft.client.renderer.MultiBufferSource;
+import org.lwjgl.opengl.GL11;
 
 import java.util.function.BiConsumer;
 
@@ -37,7 +37,7 @@ final class GuiFeatures {
     }
 
     private static void clearDepth(){
-        RenderSystem.getDevice().createCommandEncoder().clearDepthTexture(ClientUtils.getMinecraft().getMainRenderTarget().getDepthTexture(), 1);
+        RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT);
     }
 
     private GuiFeatures(){

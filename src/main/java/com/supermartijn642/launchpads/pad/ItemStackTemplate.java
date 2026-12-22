@@ -5,6 +5,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -26,7 +27,7 @@ public record ItemStackTemplate(Holder<Item> item, int count, DataComponentPatch
     ).apply(instance, ItemStackTemplate::new));
     public static final Codec<ItemStackTemplate> CODEC = Codec.withAlternative(MAP_CODEC.codec(), Item.CODEC, item -> new ItemStackTemplate(item));
     public static final StreamCodec<RegistryFriendlyByteBuf,ItemStackTemplate> STREAM_CODEC = StreamCodec.composite(
-        Item.STREAM_CODEC, ItemStackTemplate::item,
+        ByteBufCodecs.holderRegistry(Registries.ITEM), ItemStackTemplate::item,
         ByteBufCodecs.VAR_INT, ItemStackTemplate::count,
         DataComponentPatch.STREAM_CODEC, ItemStackTemplate::components,
         ItemStackTemplate::new
@@ -53,6 +54,8 @@ public record ItemStackTemplate(Holder<Item> item, int count, DataComponentPatch
 
     public ItemStack create(){
         ItemStack stack = new ItemStack(this.item, this.count, this.components);
-        return ItemStack.validateStrict(stack).result().orElse(ItemStack.EMPTY);
+        // The game's strict check is private in this version
+        boolean valid = ItemStack.validateComponents(stack.getComponents()).isSuccess() && stack.getCount() <= stack.getMaxStackSize();
+        return valid ? stack : ItemStack.EMPTY;
     }
 }

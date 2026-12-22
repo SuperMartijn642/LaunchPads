@@ -18,8 +18,8 @@ import com.supermartijn642.launchpads.pad.TargetMode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -38,6 +38,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.gametest.GameTestDontPrefix;
+import net.minecraftforge.gametest.GameTestHolder;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -50,6 +52,8 @@ import java.util.function.Function;
  * chain delay, stopping after landing, the power modes and the comparator, and a broken pad keeping its settings.
  * Run with {@code gradlew runGameTestServer}.
  */
+@GameTestHolder(namespace = "launchpads-test")
+@GameTestDontPrefix
 public class LaunchPadsBehaviourTests {
 
     private static final BlockPos PAD = new BlockPos(5, 1, 5);
@@ -63,27 +67,27 @@ public class LaunchPadsBehaviourTests {
 
     // Which entities are launched
 
-    @GameTest(structure = "launchpads-test:modes", maxTicks = 200)
+    @GameTest(template = "modes", timeoutTicks = 200)
     public void animalsToggle(GameTestHelper helper){
         this.kindToggle(helper, EntityKind.ANIMALS, pos -> helper.spawnWithNoFreeWill(EntityType.COW, pos));
     }
 
-    @GameTest(structure = "launchpads-test:modes", maxTicks = 200)
+    @GameTest(template = "modes", timeoutTicks = 200)
     public void monstersToggle(GameTestHelper helper){
         this.kindToggle(helper, EntityKind.MONSTERS, pos -> helper.spawnWithNoFreeWill(EntityType.ZOMBIE, pos));
     }
 
-    @GameTest(structure = "launchpads-test:modes", maxTicks = 200)
+    @GameTest(template = "modes", timeoutTicks = 200)
     public void itemsToggle(GameTestHelper helper){
         this.kindToggle(helper, EntityKind.ITEMS, pos -> this.dropItem(helper, Items.STONE, pos));
     }
 
-    @GameTest(structure = "launchpads-test:modes", maxTicks = 200)
+    @GameTest(template = "modes", timeoutTicks = 200)
     public void experienceToggle(GameTestHelper helper){
         this.kindToggle(helper, EntityKind.ITEMS, pos -> this.spawnOrb(helper, pos));
     }
 
-    @GameTest(structure = "launchpads-test:modes", maxTicks = 200)
+    @GameTest(template = "modes", timeoutTicks = 200)
     public void otherToggle(GameTestHelper helper){
         this.kindToggle(helper, EntityKind.OTHER, pos -> helper.spawn(EntityType.MINECART, pos));
     }
@@ -110,7 +114,7 @@ public class LaunchPadsBehaviourTests {
     /**
      * An empty list launches every mob or item, whether it's an allow or a deny list; a list launches only what it allows.
      */
-    @GameTest(structure = "launchpads-test:modes", maxTicks = 600)
+    @GameTest(template = "modes", timeoutTicks = 600)
     public void filterLists(GameTestHelper helper){
         Scheduler scheduler = new Scheduler(helper);
         LaunchPadBlockEntity pad = this.targetPad(helper, LaunchPads.launch_pad, PAD, TARGET);
@@ -151,7 +155,7 @@ public class LaunchPadsBehaviourTests {
     /**
      * Bosses, shulkers and decoration entities are in the never-launched tag, and an entity in water isn't launched.
      */
-    @GameTest(structure = "launchpads-test:modes", maxTicks = 200)
+    @GameTest(template = "modes", timeoutTicks = 200)
     public void neverLaunched(GameTestHelper helper){
         for(EntityType<?> type : List.of(EntityType.ENDER_DRAGON, EntityType.WITHER, EntityType.SHULKER, EntityType.ITEM_FRAME,
             EntityType.GLOW_ITEM_FRAME, EntityType.PAINTING, EntityType.LEASH_KNOT, EntityType.END_CRYSTAL, EntityType.MARKER,
@@ -177,7 +181,7 @@ public class LaunchPadsBehaviourTests {
      * Group launch defaults the delay to 1 second, launches at most the configured number of entities together and launches
      * the rest after another countdown.
      */
-    @GameTest(structure = "launchpads-test:modes", maxTicks = 300)
+    @GameTest(template = "modes", timeoutTicks = 300)
     public void groupLaunch(GameTestHelper helper){
         Scheduler scheduler = new Scheduler(helper);
         LaunchPadBlockEntity pad = this.targetPad(helper, LaunchPads.advanced_launch_pad, PAD, TARGET);
@@ -215,7 +219,7 @@ public class LaunchPadsBehaviourTests {
     /**
      * An entity that lands on a pad isn't launched again for the chain delay, then is.
      */
-    @GameTest(structure = "launchpads-test:modes", maxTicks = 200)
+    @GameTest(template = "modes", timeoutTicks = 200)
     public void chainDelay(GameTestHelper helper){
         Scheduler scheduler = new Scheduler(helper);
         BlockPos first = new BlockPos(1, 1, 5);
@@ -247,7 +251,7 @@ public class LaunchPadsBehaviourTests {
     /**
      * A cow and an item stop where they land instead of sliding on.
      */
-    @GameTest(structure = "launchpads-test:modes", maxTicks = 200)
+    @GameTest(template = "modes", timeoutTicks = 200)
     public void stopsAfterLanding(GameTestHelper helper){
         Scheduler scheduler = new Scheduler(helper);
         LaunchPadBlockEntity cowPad = this.targetPad(helper, LaunchPads.launch_pad, PAD, TARGET);
@@ -291,12 +295,12 @@ public class LaunchPadsBehaviourTests {
 
     // Redstone
 
-    @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
+    @GameTest(template = "modes", timeoutTicks = 100)
     public void offWhilePowered(GameTestHelper helper){
         this.powerSteps(helper, PowerMode.OFF_WHILE_POWERED, true, false, true);
     }
 
-    @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
+    @GameTest(template = "modes", timeoutTicks = 100)
     public void offWhileUnpowered(GameTestHelper helper){
         this.powerSteps(helper, PowerMode.OFF_WHILE_UNPOWERED, false, true, false);
     }
@@ -325,7 +329,7 @@ public class LaunchPadsBehaviourTests {
     /**
      * Each pulse turns the pad off or on.
      */
-    @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
+    @GameTest(template = "modes", timeoutTicks = 100)
     public void toggleOnPulse(GameTestHelper helper){
         Scheduler scheduler = new Scheduler(helper);
         LaunchPadBlockEntity pad = this.targetPad(helper, LaunchPads.launch_pad, PAD, TARGET);
@@ -349,7 +353,7 @@ public class LaunchPadsBehaviourTests {
     /**
      * An entity waits on the pad until a pulse.
      */
-    @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
+    @GameTest(template = "modes", timeoutTicks = 100)
     public void launchOnPulse(GameTestHelper helper){
         Scheduler scheduler = new Scheduler(helper);
         LaunchPadBlockEntity pad = this.targetPad(helper, LaunchPads.launch_pad, PAD, TARGET);
@@ -369,7 +373,7 @@ public class LaunchPadsBehaviourTests {
     /**
      * The comparator reads 15 while the pad is ready and 0 once its target is gone.
      */
-    @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
+    @GameTest(template = "modes", timeoutTicks = 100)
     public void comparatorFollowsTarget(GameTestHelper helper){
         Scheduler scheduler = new Scheduler(helper);
         LaunchPadBlockEntity pad = this.targetPad(helper, LaunchPads.launch_pad, PAD, TARGET);
@@ -396,10 +400,10 @@ public class LaunchPadsBehaviourTests {
     /**
      * Lava is no place to land.
      */
-    @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
+    @GameTest(template = "modes", timeoutTicks = 100)
     public void lavaIsNoTarget(GameTestHelper helper){
         helper.setBlock(PAD, LaunchPads.launch_pad);
-        LaunchPadBlockEntity pad = helper.getBlockEntity(PAD, LaunchPadBlockEntity.class);
+        LaunchPadBlockEntity pad = helper.getBlockEntity(PAD);
         helper.setBlock(TARGET, Blocks.LAVA);
         TargetCheck check = pad.setTarget(0, helper.absolutePos(TARGET), 2);
         this.assertTrue(helper, check != null, "Lava was accepted as a target");
@@ -410,7 +414,7 @@ public class LaunchPadsBehaviourTests {
     /**
      * A waterlogged pad isn't ready and launches nothing, until the water is gone.
      */
-    @GameTest(structure = "launchpads-test:modes", maxTicks = 200)
+    @GameTest(template = "modes", timeoutTicks = 200)
     public void waterloggedPadIsOff(GameTestHelper helper){
         Scheduler scheduler = new Scheduler(helper);
         LaunchPadBlockEntity pad = this.targetPad(helper, LaunchPads.launch_pad, PAD, TARGET);
@@ -431,13 +435,13 @@ public class LaunchPadsBehaviourTests {
      * The first target that's set becomes the active one. Clearing it moves on to the next target, except in Manual, where the
      * player picks the active target.
      */
-    @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
+    @GameTest(template = "modes", timeoutTicks = 100)
     public void activeTargetExists(GameTestHelper helper){
         BlockPos second = TARGET.offset(0, 0, 2);
         helper.setBlock(TARGET, Blocks.STONE);
         helper.setBlock(second, Blocks.STONE);
         helper.setBlock(PAD, LaunchPads.advanced_launch_pad);
-        LaunchPadBlockEntity pad = helper.getBlockEntity(PAD, LaunchPadBlockEntity.class);
+        LaunchPadBlockEntity pad = helper.getBlockEntity(PAD);
         this.assertTrue(helper, pad.setTarget(2, helper.absolutePos(TARGET), 2) == null, "Could not set target 3");
         this.assertValueEqual(helper, pad.getData().activeTarget(), 2, "active target after setting only target 3");
         this.assertTrue(helper, pad.setTarget(1, helper.absolutePos(second), 2) == null, "Could not set target 2");
@@ -454,7 +458,7 @@ public class LaunchPadsBehaviourTests {
     /**
      * Only players with the pad's screen open may change it.
      */
-    @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
+    @GameTest(template = "modes", timeoutTicks = 100)
     public void onlyViewersChangeSettings(GameTestHelper helper){
         LaunchPadBlockEntity pad = this.targetPad(helper, LaunchPads.launch_pad, PAD, TARGET);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
@@ -467,7 +471,7 @@ public class LaunchPadsBehaviourTests {
     /**
      * A broken pad drops an item with its settings, and placing that item gives the same settings.
      */
-    @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
+    @GameTest(template = "modes", timeoutTicks = 100)
     public void brokenPadKeepsSettings(GameTestHelper helper){
         Scheduler scheduler = new Scheduler(helper);
         LaunchPadBlockEntity pad = this.targetPad(helper, LaunchPads.advanced_launch_pad, PAD, TARGET);
@@ -478,7 +482,7 @@ public class LaunchPadsBehaviourTests {
         pad.setLaunchDelay(3);
         PadData data = pad.getData();
         scheduler.after(3, () -> {
-            this.assertValueEqual(helper, helper.getBlockEntity(PAD, LaunchPadBlockEntity.class).getData(), data, "settings before breaking");
+            this.assertValueEqual(helper, helper.<LaunchPadBlockEntity>getBlockEntity(PAD).getData(), data, "settings before breaking");
             helper.getLevel().destroyBlock(helper.absolutePos(PAD), true);
             List<ItemEntity> drops = helper.getEntities(EntityType.ITEM, PAD, 2);
             this.assertValueEqual(helper, drops.size(), 1, "dropped items");
@@ -493,7 +497,7 @@ public class LaunchPadsBehaviourTests {
             BlockPos below = helper.absolutePos(PAD.below());
             InteractionResult result = stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(below).add(0, 0.5, 0), Direction.UP, below, false)));
             this.assertTrue(helper, helper.getBlockState(PAD).is(LaunchPads.advanced_launch_pad), "placing the dropped pad gave %s, block %s".formatted(result, helper.getBlockState(PAD)));
-            LaunchPadBlockEntity placed = helper.getBlockEntity(PAD, LaunchPadBlockEntity.class);
+            LaunchPadBlockEntity placed = helper.getBlockEntity(PAD);
             this.assertValueEqual(helper, placed.getData(), data, "settings of the placed pad");
             helper.succeed();
         });
@@ -508,10 +512,10 @@ public class LaunchPadsBehaviourTests {
         if(helper.getBlockState(targetPos).isAir())
             helper.setBlock(targetPos, Blocks.STONE);
         helper.setBlock(padPos, block);
-        LaunchPadBlockEntity pad = helper.getBlockEntity(padPos, LaunchPadBlockEntity.class);
+        LaunchPadBlockEntity pad = helper.getBlockEntity(padPos);
         TargetCheck failed = pad.setTarget(0, helper.absolutePos(targetPos), 2);
         if(failed != null)
-            helper.fail(Component.literal("Could not set the target to %s: %s".formatted(targetPos.toShortString(), failed.status())));
+            helper.fail("Could not set the target to %s: %s".formatted(targetPos.toShortString(), failed.status()));
         return pad;
     }
 
@@ -523,29 +527,26 @@ public class LaunchPadsBehaviourTests {
         scheduler.until(() -> {
             if(Flights.isFlying(entity)){
                 if(!launch)
-                    helper.fail(Component.literal(what + " was launched"));
+                    helper.fail(what + " was launched");
                 next.run();
                 return true;
             }
             if(scheduler.now() - start < LAUNCH_WINDOW)
                 return false;
             if(launch)
-                helper.fail(Component.literal(what + " wasn't launched"));
+                helper.fail(what + " wasn't launched");
             entity.discard();
             next.run();
             return true;
         });
     }
 
-    /**
-     * This version's assertions only take components.
-     */
     private void assertTrue(GameTestHelper helper, boolean value, String message){
-        helper.assertTrue(value, Component.literal(message));
+        helper.assertTrue(value, message);
     }
 
     private <N> void assertValueEqual(GameTestHelper helper, N value, N expected, String name){
-        helper.assertValueEqual(value, expected, Component.literal(name));
+        helper.assertValueEqual(value, expected, name);
     }
 
     private static Vec3 onPad(BlockPos pad){

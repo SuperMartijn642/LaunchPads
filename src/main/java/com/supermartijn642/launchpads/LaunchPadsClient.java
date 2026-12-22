@@ -40,7 +40,7 @@ public class LaunchPadsClient {
         });
         // Hidden together with the crosshair, all layers before the sleep overlay are skipped while the HUD is hidden
         eventBus.addListener((Consumer<AddGuiOverlayLayersEvent>)e -> e.getLayeredDraw().addAbove(ForgeLayeredDraw.PRE_SLEEP_STACK, LaunchPads.identifier("aim_hud"), ForgeLayeredDraw.CROSSHAIR, AimHud::render));
-        SpriteSources.ID_MAPPER.put(NeonSprites.TYPE, NeonSprites.CODEC);
+        SpriteSources.TYPES.put(NeonSprites.TYPE, NeonSprites.SOURCE_TYPE);
         handler.registerItemModelType(PadItemModel.TYPE, PadItemModel.Unbaked.CODEC);
         handler.registerBlockEntityRenderer(() -> LaunchPads.launch_pad_tile, LaunchPadRenderer::new);
         // The neon on the sides has transparent pixels

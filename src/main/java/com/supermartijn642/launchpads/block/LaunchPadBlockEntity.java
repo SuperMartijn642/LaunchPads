@@ -30,7 +30,6 @@ import com.supermartijn642.launchpads.pad.TrajectoryMode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
@@ -1037,15 +1036,15 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
 
     @Override
     protected void readData(CompoundTag tag){
-        this.data = tag.read("pad", PadData.CODEC, this.ops()).orElse(PadData.defaultFor(this.type)).normalized(this.type);
-        List<TargetCheck> checks = tag.read("checks", CHECKS_CODEC, this.ops()).orElse(List.of());
+        this.data = this.read(tag, "pad", PadData.CODEC).orElse(PadData.defaultFor(this.type)).normalized(this.type);
+        List<TargetCheck> checks = this.read(tag, "checks", CHECKS_CODEC).orElse(List.of());
         for(int i = 0; i < this.checks.length; i++)
             this.checks[i] = i < checks.size() ? checks.get(i) : TargetCheck.NO_TARGET;
-        this.toggledOn = tag.getBooleanOr("toggled_on", true);
-        this.on = tag.getBooleanOr("on", this.on);
-        this.ready = tag.getBooleanOr("ready", this.ready);
-        this.countdownStart = tag.getLongOr("countdown_start", -1);
-        this.countdownEnd = tag.getLongOr("countdown_end", -1);
+        this.toggledOn = readBoolean(tag, "toggled_on", true);
+        this.on = readBoolean(tag, "on", this.on);
+        this.ready = readBoolean(tag, "ready", this.ready);
+        this.countdownStart = readLong(tag, "countdown_start", -1);
+        this.countdownEnd = readLong(tag, "countdown_end", -1);
         this.checksDirty = true;
         this.pathDirty = true;
     }
@@ -1060,6 +1059,23 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
     }
 
     /**
+     * A value from the tag, or nothing when it's missing or can't be decoded.
+     */
+    private <T> Optional<T> read(CompoundTag tag, String key, Codec<T> codec){
+        Tag value = tag.get(key);
+        return value == null ? Optional.empty() : codec.parse(this.ops(), value)
+            .resultOrPartial(error -> LaunchPads.LOGGER.error("Failed to read field ({}={}): {}", key, value, error));
+    }
+
+    private static boolean readBoolean(CompoundTag tag, String key, boolean fallback){
+        return tag.contains(key, Tag.TAG_ANY_NUMERIC) ? tag.getBoolean(key) : fallback;
+    }
+
+    private static long readLong(CompoundTag tag, String key, long fallback){
+        return tag.contains(key, Tag.TAG_ANY_NUMERIC) ? tag.getLong(key) : fallback;
+    }
+
+    /**
      * The items in item filters need the registries, which Core Lib's read and write methods don't get.
      */
     private DynamicOps<Tag> ops(){
@@ -1068,7 +1084,7 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentGetter components){
+    protected void applyImplicitComponents(DataComponentInput components){
         super.applyImplicitComponents(components);
         PadData data = components.get(LaunchPadsComponents.PAD_DATA);
         if(data != null){

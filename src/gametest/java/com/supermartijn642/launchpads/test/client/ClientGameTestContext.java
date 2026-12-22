@@ -2,7 +2,6 @@ package com.supermartijn642.launchpads.test.client;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -13,12 +12,12 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -99,29 +98,25 @@ public class ClientGameTestContext {
      */
     public Path takeScreenshot(String name){
         String fileName = String.format(Locale.ROOT, "%04d_%s.png", this.screenshots++, name);
-        CompletableFuture<Path> saved = this.computeOnClient(client -> {
-            // Cleared like the client clears it before each frame
+        return this.computeOnClient(client -> {
+            // Cleared, then drawn into the render target like the client does each frame
             RenderTarget target = client.getMainRenderTarget();
-            RenderSystem.getDevice().createCommandEncoder().clearColorAndDepthTextures(target.getColorTexture(), 0, target.getDepthTexture(), 1.0);
+            target.clear();
+            target.bindWrite(true);
             client.gameRenderer.render(DeltaTracker.ONE, true);
-            CompletableFuture<Path> future = new CompletableFuture<>();
+            target.unbindWrite();
             Path file = client.gameDirectory.toPath().resolve("screenshots").resolve(fileName);
-            Screenshot.takeScreenshot(client.getMainRenderTarget(), image -> save(image, file, future));
-            return future;
+            save(Screenshot.takeScreenshot(target), file);
+            return file;
         });
-        // The image arrives once the GPU is done with it
-        while(!saved.isDone())
-            this.waitTick();
-        return saved.join();
     }
 
-    private static void save(NativeImage image, Path file, CompletableFuture<Path> future){
+    private static void save(NativeImage image, Path file){
         try(image){
             Files.createDirectories(file.getParent());
             image.writeToFile(file);
-            future.complete(file);
         }catch(IOException e){
-            future.completeExceptionally(e);
+            throw new UncheckedIOException(e);
         }
     }
 }
