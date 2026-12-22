@@ -1,6 +1,5 @@
 package com.supermartijn642.launchpads.client.screen;
 
-import com.supermartijn642.core.gui.GuiGraphicsHelper;
 import com.supermartijn642.launchpads.pad.NeonColor;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -299,7 +298,7 @@ public final class NeonGui {
     /**
      * The background of a 3D view: a soft light from a point above the middle.
      */
-    public static void view(GuiGraphicsHelper helper, GuiGraphics graphics, int x, int y, int width, int height){
+    public static void view(GuiGraphics graphics, int x, int y, int width, int height){
         NeonShape.Builder shape = NeonShape.builder();
         int columns = 16, rows = 10;
         for(int column = 0; column < columns; column++){
@@ -314,7 +313,7 @@ public final class NeonGui {
                 );
             }
         }
-        shape.submit(helper, graphics.pose(), null);
+        shape.submit(graphics, null);
     }
 
     private static int viewColor(int x, int y, int width, int height, float px, float py){

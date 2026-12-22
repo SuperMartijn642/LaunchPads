@@ -55,9 +55,9 @@ public class LaunchPadsClient {
     }
 
     // After the entities and block entities, before the see-through blocks
-    private static void renderTrajectories(RenderLevelStageEvent.AfterBlockEntities event){
+    private static void renderTrajectories(RenderLevelStageEvent event){
         Minecraft minecraft = Minecraft.getInstance();
-        if(minecraft.level == null)
+        if(event.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES || minecraft.level == null)
             return;
         double time = minecraft.level.getGameTime() + minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         TrajectoryRenderer.Batch batch = new TrajectoryRenderer.Batch(event.getCamera().getPosition(), time);

@@ -1,63 +1,22 @@
 package com.supermartijn642.launchpads.client.screen;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.supermartijn642.core.gui.GuiGraphicsHelper;
+import com.supermartijn642.core.gui.ScreenUtils;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.gui.render.state.GuiElementRenderState;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.RenderType;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix3x2f;
-import org.joml.Matrix3x2fc;
+import org.joml.Matrix4f;
 
 import java.util.Arrays;
 
 /**
  * Free-form coloured quads in a screen: thick and dashed lines, rings and discs at sub-pixel positions, which plain fills
- * can't draw. All quads of one shape are one GUI element.
+ * can't draw. All quads of one shape are drawn together.
  */
-public final class NeonShape implements GuiElementRenderState {
+public final class NeonShape {
 
-    private final Matrix3x2f pose;
-    private final float[] positions;
-    private final int[] colors;
-    private final int vertices;
-    private final @Nullable ScreenRectangle scissorArea, bounds;
-
-    private NeonShape(Matrix3x2f pose, float[] positions, int[] colors, int vertices, @Nullable ScreenRectangle scissorArea, @Nullable ScreenRectangle bounds){
-        this.pose = pose;
-        this.positions = positions;
-        this.colors = colors;
-        this.vertices = vertices;
-        this.scissorArea = scissorArea;
-        this.bounds = bounds;
-    }
-
-    @Override
-    public void buildVertices(VertexConsumer consumer, float z){
-        for(int i = 0; i < this.vertices; i++)
-            consumer.addVertexWith2DPose(this.pose, this.positions[i * 2], this.positions[i * 2 + 1], z).setColor(this.colors[i]);
-    }
-
-    @Override
-    public RenderPipeline pipeline(){
-        return RenderPipelines.GUI;
-    }
-
-    @Override
-    public TextureSetup textureSetup(){
-        return TextureSetup.noTexture();
-    }
-
-    @Override
-    public @Nullable ScreenRectangle scissorArea(){
-        return this.scissorArea;
-    }
-
-    @Override
-    public @Nullable ScreenRectangle bounds(){
-        return this.bounds;
+    private NeonShape(){
     }
 
     public static Builder builder(){
@@ -72,7 +31,6 @@ public final class NeonShape implements GuiElementRenderState {
         private float[] positions = new float[64];
         private int[] colors = new int[32];
         private int vertices;
-        private float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE, maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
 
         private Builder(){
         }
@@ -90,10 +48,6 @@ public final class NeonShape implements GuiElementRenderState {
             this.positions[this.vertices * 2 + 1] = y;
             this.colors[this.vertices] = color;
             this.vertices++;
-            this.minX = Math.min(this.minX, x);
-            this.minY = Math.min(this.minY, y);
-            this.maxX = Math.max(this.maxX, x);
-            this.maxY = Math.max(this.maxY, y);
         }
 
         /**
@@ -309,21 +263,22 @@ public final class NeonShape implements GuiElementRenderState {
 
         /**
          * Adds the shape to the screen.
-         * @param pose        the screen's current pose
+         * @param graphics    the screen's graphics, at its current pose
          * @param scissorArea the area to clip to, in the pose's coordinates, or {@code null} for none
          */
-        public void submit(GuiGraphicsHelper graphics, Matrix3x2fc pose, @Nullable ScreenRectangle scissorArea){
+        public void submit(GuiGraphics graphics, @Nullable ScreenRectangle scissorArea){
             if(this.vertices == 0)
                 return;
-            Matrix3x2f matrix = new Matrix3x2f(pose);
-            ScreenRectangle screenScissor = scissorArea == null ? null : scissorArea.transformMaxBounds(matrix);
-            int x = (int)Math.floor(this.minX), y = (int)Math.floor(this.minY);
-            ScreenRectangle bounds = new ScreenRectangle(x, y, (int)Math.ceil(this.maxX) - x + 1, (int)Math.ceil(this.maxY) - y + 1).transformMaxBounds(matrix);
-            if(screenScissor != null)
-                bounds = screenScissor.intersection(bounds);
-            if(bounds == null)
-                return;
-            graphics.submitGuiElement(new NeonShape(matrix, Arrays.copyOf(this.positions, this.vertices * 2), Arrays.copyOf(this.colors, this.vertices), this.vertices, screenScissor, bounds));
+            Runnable draw = () -> graphics.drawSpecial(bufferSource -> {
+                VertexConsumer buffer = bufferSource.getBuffer(RenderType.gui());
+                Matrix4f matrix = graphics.pose().last().pose();
+                for(int i = 0; i < this.vertices; i++)
+                    buffer.addVertex(matrix, this.positions[i * 2], this.positions[i * 2 + 1], 0).setColor(this.colors[i]);
+            });
+            if(scissorArea == null)
+                draw.run();
+            else
+                ScreenUtils.withScissor(graphics.pose(), scissorArea.left(), scissorArea.top(), scissorArea.width(), scissorArea.height(), draw);
         }
     }
 }

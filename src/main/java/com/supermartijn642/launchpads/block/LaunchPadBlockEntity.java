@@ -1,6 +1,7 @@
 package com.supermartijn642.launchpads.block;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DynamicOps;
 import com.supermartijn642.core.block.BaseBlockEntity;
 import com.supermartijn642.core.block.TickableBlockEntity;
 import com.supermartijn642.launchpads.LaunchPads;
@@ -28,9 +29,13 @@ import com.supermartijn642.launchpads.pad.TargetSlot;
 import com.supermartijn642.launchpads.pad.TrajectoryMode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -44,8 +49,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -119,6 +122,11 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
     private final Set<Integer> sortedItemTargets = new HashSet<>();
 
     private final PadClientState clientState = new PadClientState();
+
+    /**
+     * The registries of the last save or load, for before the pad is in a level.
+     */
+    private HolderLookup.Provider registries;
 
     public LaunchPadBlockEntity(BlockPos pos, BlockState state){
         super(LaunchPads.launch_pad_tile, pos, state);
@@ -997,34 +1005,66 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
     }
 
     @Override
-    protected void writeData(ValueOutput output){
-        output.store("pad", PadData.CODEC, this.data);
-        output.store("checks", CHECKS_CODEC, List.of(this.checks));
-        output.putBoolean("toggled_on", this.toggledOn);
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries){
+        this.registries = registries;
+        super.saveAdditional(tag, registries);
     }
 
     @Override
-    protected void writeClientData(ValueOutput output){
-        this.writeData(output);
-        output.putBoolean("on", this.on);
-        output.putBoolean("ready", this.ready);
-        output.putLong("countdown_start", this.countdownStart);
-        output.putLong("countdown_end", this.countdownEnd);
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries){
+        this.registries = registries;
+        super.loadAdditional(tag, registries);
     }
 
     @Override
-    protected void readData(ValueInput input){
-        this.data = input.read("pad", PadData.CODEC).orElse(PadData.defaultFor(this.type)).normalized(this.type);
-        List<TargetCheck> checks = input.read("checks", CHECKS_CODEC).orElse(List.of());
+    protected CompoundTag writeData(){
+        CompoundTag tag = new CompoundTag();
+        this.store(tag, "pad", PadData.CODEC, this.data);
+        this.store(tag, "checks", CHECKS_CODEC, List.of(this.checks));
+        tag.putBoolean("toggled_on", this.toggledOn);
+        return tag;
+    }
+
+    @Override
+    protected CompoundTag writeClientData(){
+        CompoundTag tag = this.writeData();
+        tag.putBoolean("on", this.on);
+        tag.putBoolean("ready", this.ready);
+        tag.putLong("countdown_start", this.countdownStart);
+        tag.putLong("countdown_end", this.countdownEnd);
+        return tag;
+    }
+
+    @Override
+    protected void readData(CompoundTag tag){
+        this.data = tag.read("pad", PadData.CODEC, this.ops()).orElse(PadData.defaultFor(this.type)).normalized(this.type);
+        List<TargetCheck> checks = tag.read("checks", CHECKS_CODEC, this.ops()).orElse(List.of());
         for(int i = 0; i < this.checks.length; i++)
             this.checks[i] = i < checks.size() ? checks.get(i) : TargetCheck.NO_TARGET;
-        this.toggledOn = input.getBooleanOr("toggled_on", true);
-        this.on = input.getBooleanOr("on", this.on);
-        this.ready = input.getBooleanOr("ready", this.ready);
-        this.countdownStart = input.getLongOr("countdown_start", -1);
-        this.countdownEnd = input.getLongOr("countdown_end", -1);
+        this.toggledOn = tag.getBooleanOr("toggled_on", true);
+        this.on = tag.getBooleanOr("on", this.on);
+        this.ready = tag.getBooleanOr("ready", this.ready);
+        this.countdownStart = tag.getLongOr("countdown_start", -1);
+        this.countdownEnd = tag.getLongOr("countdown_end", -1);
         this.checksDirty = true;
         this.pathDirty = true;
+    }
+
+    /**
+     * Keeps what can be encoded of a value, like reading keeps what can be decoded.
+     */
+    private <T> void store(CompoundTag tag, String key, Codec<T> codec, T value){
+        codec.encodeStart(this.ops(), value)
+            .resultOrPartial(error -> LaunchPads.LOGGER.error("Failed to encode field ({}={}): {}", key, value, error))
+            .ifPresent(encoded -> tag.put(key, encoded));
+    }
+
+    /**
+     * The items in item filters need the registries, which Core Lib's read and write methods don't get.
+     */
+    private DynamicOps<Tag> ops(){
+        HolderLookup.Provider registries = this.level == null ? this.registries : this.level.registryAccess();
+        return registries.createSerializationContext(NbtOps.INSTANCE);
     }
 
     @Override

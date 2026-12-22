@@ -39,7 +39,6 @@ public class PadItemModel implements ItemModel {
 
     @Override
     public void update(ItemStackRenderState output, ItemStack item, ItemModelResolver resolver, ItemDisplayContext displayContext, @Nullable ClientLevel level, @Nullable LivingEntity entity, int seed){
-        output.appendModelIdentityElement(this);
         PadData data = item.get(LaunchPadsComponents.PAD_DATA);
         DyeColor color = data == null ? NeonColor.DEFAULT : data.color();
         this.models.getOrDefault(color, this.fallback).update(output, item, resolver, displayContext, level, entity, seed);

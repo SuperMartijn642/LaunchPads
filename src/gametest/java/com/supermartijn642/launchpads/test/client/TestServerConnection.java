@@ -68,7 +68,7 @@ public class TestServerConnection {
     static void leaveWorld(Minecraft client){
         if(client.level == null)
             throw new IllegalStateException("Left the world before the test closed it");
-        client.level.disconnect(Component.translatable("menu.savingLevel"));
+        client.level.disconnect();
         client.disconnect(new GenericMessageScreen(Component.translatable("menu.savingLevel")), false);
     }
 }
