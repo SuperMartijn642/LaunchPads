@@ -194,7 +194,8 @@ public final class TrajectoryRenderer {
         }
 
         public void submit(SubmitNodeCollector collector, PoseStack poseStack){
-            this.quads.forEach((layer, quads) -> collector.submitCustomGeometry(
+            // Geometry with the same order is drawn in no fixed order per texture, so the order keeps the glow behind the dashes and markers
+            this.quads.forEach((layer, quads) -> collector.order(layer.order()).submitCustomGeometry(
                 poseStack,
                 layer.hidden ? RenderTypes.textSeeThrough(layer.texture) : RenderTypes.eyes(layer.texture),
                 (pose, buffer) -> {
@@ -327,6 +328,15 @@ public final class TrajectoryRenderer {
     }
 
     private record Layer(Identifier texture, boolean hidden) {
+
+        /**
+         * The glow is drawn first, then the parts behind blocks, then the dashes and markers themselves.
+         */
+        int order(){
+            if(this.texture.equals(DASH_GLOW) || this.texture.equals(MARKER_GLOW))
+                return 0;
+            return this.hidden ? 1 : 2;
+        }
     }
 
     private record Vertex(Vec3 position, float u, float v) {
