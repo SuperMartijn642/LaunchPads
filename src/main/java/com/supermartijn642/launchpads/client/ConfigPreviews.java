@@ -185,12 +185,13 @@ public class ConfigPreviews {
             this.update(this.arcHeight, arcHeight, clock);
             this.initialized = true;
 
-            int labelWidth = graphics.getText().width("±" + MAX_HEIGHT);
-            float ground = area.y() + area.height() / 2f, halfHeight = area.height() / 2f - 2;
+            int labelWidth = graphics.getText().width("+" + MAX_HEIGHT);
+            // The range and the arc share one scale, with room for the player at the top of the highest arc
+            float ground = area.y() + area.height() / 2f, halfHeight = (area.height() - HEAD_SIZE) / 2f - 2;
             float start = area.x() + PAD_SIZE / 2f + 2;
             float end = start + scale(this.range.get(clock), MAX_RANGE, area.right() - labelWidth - 6 - start);
             float reach = scale(this.verticalRange.get(clock), MAX_HEIGHT, halfHeight);
-            Arc arc = new Arc(start, end, ground, scale(this.arcHeight.get(clock), MAX_HEIGHT, halfHeight - HEAD_SIZE / 2f));
+            Arc arc = new Arc(start, end, ground, scale(this.arcHeight.get(clock), MAX_HEIGHT, halfHeight));
 
             // The area targets can be in
             int left = Math.round(start), top = Math.round(ground - reach), width = Math.round(end) - left + 1, height = Math.round(ground + reach) - top + 1;
@@ -198,6 +199,9 @@ public class ConfigPreviews {
             graphics.outline(left, top, width, height, REACH_OUTLINE_COLOR);
             graphics.fill(left, Math.round(ground), width, 1, this.getLineColor(Dimension.RANGE));
             graphics.fill(left + width - 1, top, 1, height, this.getLineColor(Dimension.VERTICAL_RANGE));
+            // The highest, level and lowest target
+            for(int y : new int[]{top, Math.round(ground), top + height - 1})
+                graphics.fill(left + width - 4, y - 1, 7, 2, y == Math.round(ground) ? ARC_COLOR : this.getLineColor(Dimension.VERTICAL_RANGE));
 
             // The arc and its height
             float middle = arc.x(0.5f), apex = arc.y(0.5f);
@@ -226,10 +230,13 @@ public class ConfigPreviews {
             int color = dimension == this.highlight ? HIGHLIGHT_COLOR : LABEL_COLOR;
             float lineHeight = graphics.getText().lineHeight();
             switch(dimension){
-                case RANGE -> ConfigPreviews.drawLabel(graphics, area, String.valueOf(range), arc.x(0.5f), arc.ground() + lineHeight / 2 + 3, color);
+                case RANGE -> ConfigPreviews.drawLabel(graphics, area, String.valueOf(range), arc.x(0.5f), arc.ground() + reach + lineHeight / 2 + 3, color);
                 case VERTICAL_RANGE -> {
-                    String text = "±" + verticalRange;
-                    ConfigPreviews.drawLabel(graphics, area, text, arc.endX() + graphics.getText().width(text) / 2f + 4, arc.ground() - Math.max(reach / 2, lineHeight / 2), color);
+                    // Targets can be above and below the pad
+                    String up = "+" + verticalRange, down = "-" + verticalRange;
+                    float offset = Math.max(reach / 2, lineHeight / 2 + 1);
+                    ConfigPreviews.drawLabel(graphics, area, up, arc.endX() + graphics.getText().width(up) / 2f + 5, arc.ground() - offset, color);
+                    ConfigPreviews.drawLabel(graphics, area, down, arc.endX() + graphics.getText().width(down) / 2f + 5, arc.ground() + offset, color);
                 }
                 case ARC_HEIGHT -> ConfigPreviews.drawLabel(graphics, area, String.valueOf(arcHeight), arc.x(0.5f), arc.ground() - arc.height() / 2, color);
             }
