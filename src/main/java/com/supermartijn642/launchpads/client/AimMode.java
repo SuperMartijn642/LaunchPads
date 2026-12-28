@@ -37,8 +37,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Optional;
 
 /**
- * Aim mode: the player picks a target for one of a pad's target slots by looking at a block. Left-click sets
- * the target, scrolling changes the arc height, right-click or Esc cancels.
+ * Aim mode: the player picks a target for one of a pad's target slots by looking at a block. Right-click sets
+ * the target, scrolling changes the arc height, left-click or Esc cancels.
  */
 public final class AimMode {
 
@@ -242,13 +242,31 @@ public final class AimMode {
      * @return whether the click was used by aim mode
      */
     public static boolean onAttack(){
+        if(pad != null){
+            suppressAttack = true;
+            cancel();
+            return true;
+        }
+        if(flash != null)
+            flash.skipReopen();
+        return false;
+    }
+
+    /**
+     * Right-click, also called every few ticks while the button is held.
+     * @return whether the click was used by aim mode
+     */
+    public static boolean onUse(){
+        // Still held from an earlier click, like the one that set the target
+        if(suppressUse)
+            return true;
         if(pad == null){
             if(flash != null)
                 flash.skipReopen();
             return false;
         }
         idleTicks = 0;
-        suppressAttack = true;
+        suppressUse = true;
         Aim current = aim;
         LaunchPadBlockEntity entity = padEntity();
         if(current == null || entity == null || !current.canSet()){
@@ -261,21 +279,6 @@ public final class AimMode {
         flash = new Flash(pad, level, NeonColor.of(entity.getData().color()), current);
         end();
         return true;
-    }
-
-    /**
-     * Right-click, also called every tick while the button is held.
-     * @return whether the click was used by aim mode
-     */
-    public static boolean onUse(){
-        if(pad != null){
-            suppressUse = true;
-            cancel();
-            return true;
-        }
-        if(flash != null)
-            flash.skipReopen();
-        return suppressUse;
     }
 
     /**
