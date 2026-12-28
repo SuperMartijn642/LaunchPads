@@ -925,7 +925,7 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
     }
 
     public void setTargetName(int index, String name){
-        if(index >= 0 && index < this.type.targets())
+        if(index >= 0 && index < this.type.targets() && this.data.target(index).hasTarget())
             this.changeData(this.data.withTarget(index, this.data.target(index).withName(name)));
     }
 
@@ -959,6 +959,9 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
         TargetCheck failed = TargetChecker.checkPlacement(this.level, this.worldPosition, this.type, target);
         if(failed != null)
             return failed;
+        // A player who aims at a block has it loaded: don't load chunks for anyone else
+        if(!this.level.isLoaded(pos))
+            return TargetCheck.of(TargetCheck.Status.OUT_OF_RANGE, (int)Math.ceil(TargetChecker.horizontalDistance(this.worldPosition, pos)), Double.NaN);
         TargetSlot slot = this.data.target(index).withTarget(target, this.level.getBlockState(pos).getBlock());
         slot = slot.withArcHeight(Math.clamp(arcHeight, TargetSlot.MIN_ARC_HEIGHT, this.type.maxArcHeight()));
         TargetCheck check = TargetChecker.check(this.level, this.worldPosition, this.type, slot, null);
@@ -1035,6 +1038,7 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
             this.data = data.normalized(this.type);
             this.checksDirty = true;
             this.pathDirty = true;
+            this.pendingSignalPick = true;
         }
     }
 
