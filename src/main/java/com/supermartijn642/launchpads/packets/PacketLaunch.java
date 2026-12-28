@@ -20,8 +20,12 @@ public class PacketLaunch implements BasePacket {
     public double gravity;
     public DyeColor color;
     public boolean safeFlight;
+    /**
+     * How many ticks the entity has been flying already, for players who only now see it.
+     */
+    public int moves;
 
-    public PacketLaunch(int entityId, int flightId, Vec3 start, Vec3 target, double apexY, double gravity, DyeColor color, boolean safeFlight){
+    public PacketLaunch(int entityId, int flightId, Vec3 start, Vec3 target, double apexY, double gravity, DyeColor color, boolean safeFlight, int moves){
         this.entityId = entityId;
         this.flightId = flightId;
         this.start = start;
@@ -30,6 +34,7 @@ public class PacketLaunch implements BasePacket {
         this.gravity = gravity;
         this.color = color;
         this.safeFlight = safeFlight;
+        this.moves = moves;
     }
 
     public PacketLaunch(){
@@ -45,6 +50,7 @@ public class PacketLaunch implements BasePacket {
         buffer.writeDouble(this.gravity);
         buffer.writeEnum(this.color);
         buffer.writeBoolean(this.safeFlight);
+        buffer.writeVarInt(this.moves);
     }
 
     @Override
@@ -57,6 +63,7 @@ public class PacketLaunch implements BasePacket {
         this.gravity = buffer.readDouble();
         this.color = buffer.readEnum(DyeColor.class);
         this.safeFlight = buffer.readBoolean();
+        this.moves = buffer.readVarInt();
     }
 
     @Override

@@ -74,6 +74,7 @@ public class LaunchPads implements ModInitializer {
         CHANNEL.registerMessage(PacketTargetSetting.class, PacketTargetSetting::new, PacketDirection.CLIENT_TO_SERVER, true);
         CHANNEL.registerMessage(PacketAim.class, PacketAim::new, PacketDirection.CLIENT_TO_SERVER, true);
         CHANNEL.registerMessage(PacketPlayerListRequest.class, PacketPlayerListRequest::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(PacketLaunchReceived.class, PacketLaunchReceived::new, PacketDirection.CLIENT_TO_SERVER, true);
 
         LaunchPadsConfig.init();
 
