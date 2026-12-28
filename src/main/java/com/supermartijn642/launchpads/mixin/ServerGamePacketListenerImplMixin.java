@@ -21,6 +21,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ServerGamePacketListenerImpl.class)
 public class ServerGamePacketListenerImplMixin {
 
+    /**
+     * How many ticks of a vehicle's flight may arrive at once. The server scales a player's limit by the number of packets it
+     * got since the last tick, but not a vehicle's.
+     */
+    private static final int VEHICLE_TICKS = 10;
+
     @Shadow
     public ServerPlayer player;
 
@@ -32,7 +38,7 @@ public class ServerGamePacketListenerImplMixin {
 
     @ModifyExpressionValue(method = "handleMovePlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/Vec3;lengthSqr()D"))
     private double playerExpectedDistance(double expected){
-        return expected + allowance(this.player);
+        return expected + allowance(this.player, 1);
     }
 
     /**
@@ -49,7 +55,7 @@ public class ServerGamePacketListenerImplMixin {
 
     @ModifyExpressionValue(method = "handleMoveVehicle", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/Vec3;lengthSqr()D"))
     private double vehicleExpectedDistance(double expected){
-        return expected + allowance(this.player.getRootVehicle());
+        return expected + allowance(this.player.getRootVehicle(), VEHICLE_TICKS);
     }
 
     /**
@@ -62,8 +68,8 @@ public class ServerGamePacketListenerImplMixin {
         Flights.afterClientMove(vehicle, vehicle.onGround());
     }
 
-    private static double allowance(Entity entity){
+    private static double allowance(Entity entity, int ticks){
         LaunchFlight flight = Flights.get(entity);
-        return flight == null ? 0 : flight.speedAllowanceSqr();
+        return flight == null ? 0 : flight.distanceAllowanceSqr(ticks);
     }
 }
