@@ -105,6 +105,7 @@ public final class Flights {
 
         Trajectory trajectory = Trajectory.create(entity.position(), target, apexY, Trajectory.gravityOf(entity));
         LaunchFlight flight = new LaunchFlight(nextId++, trajectory, pad, color, entity.tickCount);
+        flight.confirmed = !isClientMovedOnServer(entity);
         start(entity, flight);
         boolean safe = LaunchPadsConfig.safeFlight.get();
         setSafeFlight(entity, safe);
@@ -112,7 +113,7 @@ public final class Flights {
             setSafeFlight(passenger, safe);
         FlightEntity.of(entity).launchpads$setLanding(null);
 
-        PacketLaunch packet = new PacketLaunch(entity.getId(), flight.id, trajectory.start(), target, apexY, trajectory.gravity(), color, safe);
+        PacketLaunch packet = launchPacket(entity, flight);
         LaunchPads.CHANNEL.sendToAllTrackingEntity(entity, packet);
         if(entity instanceof ServerPlayer player)
             LaunchPads.CHANNEL.sendToPlayer(player, packet);
@@ -121,6 +122,29 @@ public final class Flights {
                 LaunchPads.CHANNEL.sendToPlayer(player, packet);
         }
         return true;
+    }
+
+    private static PacketLaunch launchPacket(Entity entity, LaunchFlight flight){
+        Trajectory trajectory = flight.trajectory;
+        return new PacketLaunch(entity.getId(), flight.id, trajectory.start(), trajectory.target(), trajectory.apexY(), trajectory.gravity(), flight.color, hasSafeFlight(entity), flight.moves());
+    }
+
+    /**
+     * Called on the server when a player starts to see an entity, which may be in flight already.
+     */
+    public static void onStartTracking(Entity entity, ServerPlayer player){
+        LaunchFlight flight = get(entity);
+        if(flight != null)
+            LaunchPads.CHANNEL.sendToPlayer(player, launchPacket(entity, flight));
+    }
+
+    /**
+     * Called on the server when the client of a player knows about the launch of the player or the vehicle they control.
+     */
+    public static void confirm(Player player, int flightId){
+        LaunchFlight flight = get(player.getRootVehicle());
+        if(flight != null && flight.id == flightId)
+            flight.confirmed = true;
     }
 
     /**
@@ -187,6 +211,8 @@ public final class Flights {
                 landSafely(entity);
             return;
         }
+        if(!flight.confirmed)
+            return;
         if(!onGround)
             flight.leftGround = true;
         else if(flight.leftGround)

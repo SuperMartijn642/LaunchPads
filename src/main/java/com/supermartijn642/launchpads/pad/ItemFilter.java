@@ -59,20 +59,21 @@ public record ItemFilter(boolean deny, boolean matchComponents, boolean matchTag
         ByteBufCodecs.BOOL, ItemFilter::deny,
         ByteBufCodecs.BOOL, ItemFilter::matchComponents,
         ByteBufCodecs.BOOL, ItemFilter::matchTags,
-        ByteBufCodecs.optional(ItemStackTemplate.STREAM_CODEC).apply(ByteBufCodecs.list(SLOTS)).map(ItemFilter::fixSize, slots -> slots), ItemFilter::slots,
+        ByteBufCodecs.optional(ItemStackTemplate.STREAM_CODEC).apply(ByteBufCodecs.list(SLOTS)), ItemFilter::slots,
         ItemFilter::new
     );
 
     public ItemFilter {
-        slots = fixSize(slots);
+        slots = fixSlots(slots);
     }
 
-    private static List<Optional<ItemStackTemplate>> fixSize(List<Optional<ItemStackTemplate>> slots){
-        if(slots.size() == SLOTS)
-            return List.copyOf(slots);
+    /**
+     * Gives the list one entry per slot and every item a count of 1.
+     */
+    private static List<Optional<ItemStackTemplate>> fixSlots(List<Optional<ItemStackTemplate>> slots){
         List<Optional<ItemStackTemplate>> fixed = new ArrayList<>(Collections.nCopies(SLOTS, Optional.empty()));
         for(int i = 0; i < Math.min(SLOTS, slots.size()); i++)
-            fixed.set(i, slots.get(i));
+            fixed.set(i, slots.get(i).map(template -> template.withCount(1)));
         return List.copyOf(fixed);
     }
 
@@ -140,7 +141,7 @@ public record ItemFilter(boolean deny, boolean matchComponents, boolean matchTag
 
     public ItemFilter withSlot(int index, Optional<ItemStackTemplate> item){
         List<Optional<ItemStackTemplate>> slots = new ArrayList<>(this.slots);
-        slots.set(index, item.map(template -> template.withCount(1)));
+        slots.set(index, item);
         return new ItemFilter(this.deny, this.matchComponents, this.matchTags, slots);
     }
 
