@@ -1,9 +1,9 @@
-// 26.3	2026-12-22T06:22:11.4910958	Core Lib Generators
+// this.cache.versionId	-999999999-01-01T00:00:00	Core Lib Generators
 25f9ddec437eb25c06dd7cb07052eaad005b4776 assets/launchpads/blockstates/advanced_launch_pad.json
 0fb1ed21b0e53b2522ade78339e77d0099b75e1e assets/launchpads/blockstates/launch_pad.json
 fc1b6c456d9fb5127c6aa87515e271de195c1217 assets/launchpads/items/advanced_launch_pad.json
 93a027ab17de6667a9697ccbb855aef5928aa231 assets/launchpads/items/launch_pad.json
-ceaa3fd3ab3fe853bd0b6176d04e8caae9fb8158 assets/launchpads/lang/en_us.json
+9e70efeadcf55e2c87f22a914e97a88cd90aed8e assets/launchpads/lang/en_us.json
 b8a1f5ffd3a4514993c9a7598f038805957511fc assets/launchpads/models/block/advanced_launch_pad/black.json
 0bb8731a5434e5a294fd1d56f894cc5461015a33 assets/launchpads/models/block/advanced_launch_pad/black_lit.json
 7cbf92c408bb5b3492490339f920c7f0187f9aab assets/launchpads/models/block/advanced_launch_pad/blue.json

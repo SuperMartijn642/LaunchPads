@@ -21,6 +21,7 @@ import com.supermartijn642.launchpads.test.client.TestDedicatedServerContext;
 import com.supermartijn642.launchpads.test.client.TestServerConnection;
 import com.supermartijn642.launchpads.test.client.TestServerContext;
 import com.supermartijn642.launchpads.test.client.TestSingleplayerContext;
+import com.supermartijn642.papyrus.api.Papyrus;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -80,6 +81,7 @@ public class LaunchPadsClientGameTests implements ClientGameTest {
             singleplayer.getConnection().waitForChunksDownload();
             context.runOnClient(client -> client.options.renderDistance().set(8));
             context.waitTicks(20);
+            this.configScreen(context);
             this.screenshots(context, singleplayer.getServer(), singleplayer.getConnection());
             if(ONLY_SCREENS)
                 return;
@@ -441,6 +443,40 @@ public class LaunchPadsClientGameTests implements ClientGameTest {
         if(context.computeOnClient(client -> client.gui.screen() == null))
             throw new AssertionError("The screen didn't open again after setting a target");
         this.screenshot(context, "aim_reopened");
+    }
+
+    /**
+     * The config screen in a small and a large window, with both tabs and the mouse on rows with a preview.
+     */
+    private void configScreen(ClientGameTestContext context){
+        for(int[] size : new int[][]{{1280, 720}, {1920, 1080}}){
+            String name = "config_" + size[0] + "_";
+            context.getInput().resizeWindow(size[0], size[1]);
+            context.waitTicks(5);
+            if(!context.computeOnClient(client -> Papyrus.openConfigScreen(LaunchPads.MODID)))
+                throw new AssertionError("There is no config screen");
+            context.waitTicks(10);
+            this.screenshot(context, name + "client");
+            this.configRows(context, name + "client", size);
+            // The tab with the server's values
+            context.getInput().setCursorPos(size[0] == 1280 ? 237 : 420, size[0] == 1280 ? 170 : 227);
+            context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+            context.waitTicks(10);
+            this.screenshot(context, name + "world");
+            this.configRows(context, name + "world", size);
+            context.runOnClient(client -> client.gui.setScreen(null));
+        }
+        context.getInput().resizeWindow(640, 480);
+        context.waitTicks(5);
+    }
+
+    private void configRows(ClientGameTestContext context, String name, int[] size){
+        context.getInput().setCursorPos(size[0] * 0.45, size[1] * 0.6);
+        for(int i = 1; i < 5; i++){
+            context.getInput().scroll(-3);
+            context.waitTicks(25);
+            this.screenshot(context, name + "_" + i);
+        }
     }
 
     private void screenshot(ClientGameTestContext context, String name){
