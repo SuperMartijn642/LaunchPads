@@ -286,6 +286,19 @@ public class LaunchPadsClientGameTests implements ClientGameTest {
         this.screenshot(context, "world_advanced_top");
         this.look(context, server, advanced.getX() + 0.5, advanced.getY() - 0.6, advanced.getZ() + 2.4, 180, 25);
         this.screenshot(context, "world_advanced");
+        // The lit parts of the sides in the dark, from angles at which overlapping faces flicker
+        server.runCommand("time set midnight");
+        context.waitTicks(10);
+        this.look(context, server, pad.getX() + 2.3, pad.getY() - 0.8, pad.getZ() + 1.9, 128, 20);
+        this.screenshot(context, "night_pad_near");
+        this.look(context, server, pad.getX() + 5.5, pad.getY() + 0.5, pad.getZ() + 3.5, 122, 18);
+        this.screenshot(context, "night_pad_far");
+        this.look(context, server, pad.getX() + 2.5, pad.getY() - 1.1, pad.getZ() + 0.5, 90, 10);
+        this.screenshot(context, "night_pad_side");
+        this.look(context, server, advanced.getX() + 2.3, advanced.getY() - 0.8, advanced.getZ() + 1.9, 128, 20);
+        this.screenshot(context, "night_advanced_near");
+        server.runCommand("time set noon");
+        context.waitTicks(10);
         // All trajectories, with each target as the active one, and without an active one
         server.runOnServer(s -> ((LaunchPadBlockEntity)connection.getServerLevel().getBlockEntity(advanced)).setTrajectory(TrajectoryMode.ALL));
         this.look(context, server, advanced.getX() - 7, advanced.getY() + 5, advanced.getZ() + 13, 180, 5);
@@ -429,7 +442,7 @@ public class LaunchPadsClientGameTests implements ClientGameTest {
 
         // The target that was set blinks and fades out, then the screen opens again
         int setTick = context.computeOnClient(client -> client.player.tickCount);
-        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
         for(int i = 0; i < 5; i++){
             context.waitTicks(i == 0 ? 1 : 2);
             this.screenshot(context, "aim_set_" + i);
