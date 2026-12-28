@@ -80,6 +80,29 @@ public class LaunchPadsGameTests {
         this.landingLanes(helper, EntityTypes.OAK_BOAT, 8);
     }
 
+    /**
+     * An arrow stuck in a pad is pulled out, and sticks in its target.
+     */
+    @GameTest(structure = "launchpads-test:arena", maxTicks = 300)
+    public void arrowLandsArc2(GameTestHelper helper){
+        this.landingLanes(helper, EntityTypes.ARROW, 2);
+    }
+
+    @GameTest(structure = "launchpads-test:arena", maxTicks = 300)
+    public void arrowLandsArc32(GameTestHelper helper){
+        this.landingLanes(helper, EntityTypes.ARROW, 32);
+    }
+
+    @GameTest(structure = "launchpads-test:arena", maxTicks = 300)
+    public void spectralArrowLandsArc8(GameTestHelper helper){
+        this.landingLanes(helper, EntityTypes.SPECTRAL_ARROW, 8);
+    }
+
+    @GameTest(structure = "launchpads-test:arena", maxTicks = 300)
+    public void tridentLandsArc8(GameTestHelper helper){
+        this.landingLanes(helper, EntityTypes.TRIDENT, 8);
+    }
+
     @GameTest(structure = "launchpads-test:long", maxTicks = 400)
     public void advancedLandsAt96Arc2(GameTestHelper helper){
         this.longLanes(helper, 2);
@@ -108,12 +131,13 @@ public class LaunchPadsGameTests {
     }
 
     /**
-     * A cow and an item on Advanced Launch Pads, 96 blocks across.
+     * A cow, an item and an arrow on Advanced Launch Pads, 96 blocks across.
      */
     private void longLanes(GameTestHelper helper, int arc){
         List<Lane> lanes = new ArrayList<>();
         lanes.add(this.lane(helper, LaunchPads.advanced_launch_pad, new BlockPos(1, 2, 1), new BlockPos(97, 2, 1), arc, EntityTypes.COW));
         lanes.add(this.lane(helper, LaunchPads.advanced_launch_pad, new BlockPos(1, 2, 4), new BlockPos(97, 2, 4), arc, EntityTypes.ITEM));
+        lanes.add(this.lane(helper, LaunchPads.advanced_launch_pad, new BlockPos(1, 2, 7), new BlockPos(97, 2, 7), arc, EntityTypes.ARROW));
         this.awaitLandings(helper, lanes);
     }
 
