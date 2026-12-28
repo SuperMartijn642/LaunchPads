@@ -15,4 +15,7 @@ public interface MouseHandlerAccessor {
 
     @Invoker("onMove")
     void launchpadsTest$onMove(long window, double x, double y);
+
+    @Invoker("onScroll")
+    void launchpadsTest$onScroll(long window, double x, double y);
 }
