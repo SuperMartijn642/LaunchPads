@@ -464,12 +464,14 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         context.waitTicks(10);
 
         // The target that was set blinks and fades out, then the screen opens again
+        int setTick = context.computeOnClient(client -> client.player.tickCount);
         context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
         for(int i = 0; i < 5; i++){
             context.waitTicks(i == 0 ? 1 : 2);
             this.screenshot(context, "aim_set_" + i);
         }
-        if(context.computeOnClient(client -> client.screen != null))
+        // Screenshots take more ticks on a busy computer, the target takes 28 ticks to fade out
+        if(context.computeOnClient(client -> client.screen != null && client.player.tickCount - setTick < 28))
             throw new AssertionError("The screen opened before the target faded out");
         context.waitTicks(25);
         connection.waitForClientboundPackets();

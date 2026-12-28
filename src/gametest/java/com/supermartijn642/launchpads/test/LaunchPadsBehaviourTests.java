@@ -18,6 +18,7 @@ import com.supermartijn642.launchpads.pad.TargetMode;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
@@ -30,7 +31,9 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -43,6 +46,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 
 /**
@@ -235,7 +239,7 @@ public class LaunchPadsBehaviourTests {
                 phase[0] = 2;
             }else if(phase[0] == 2 && flying){
                 int gap = scheduler.now() - landed[0];
-                int delay = LaunchPadsConfig.chainDelayTicks.get();
+                long delay = LaunchPadsConfig.chainDelayTicks.get();
                 helper.assertTrue(gap >= delay - 1 && gap <= delay + 5, "The second pad launched %s ticks after landing, the chain delay is %s".formatted(gap, delay));
                 helper.succeed();
                 return true;
@@ -460,6 +464,63 @@ public class LaunchPadsBehaviourTests {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         helper.assertTrue(!pad.isViewer(player) && !pad.isAimer(player), "A player who never opened the pad may change it");
         helper.succeed();
+    }
+
+    /**
+     * Items a client sends for a filter always count once, and ones that can't be saved are refused.
+     */
+    @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
+    public void filterItemsAreChecked(GameTestHelper helper){
+        List<Optional<ItemStackTemplate>> slots = List.of(Optional.of(new ItemStackTemplate(Items.DIRT, 5000)));
+        KindFilters filters = NO_KINDS.withItems(new ItemFilter(false, false, false, slots));
+        helper.assertValueEqual(filters.items().slots().getFirst().orElseThrow().count(), 1, "count of an item in a filter");
+        helper.assertTrue(filters.canBeSaved(helper.getLevel().registryAccess()), "A filter with a corrected count can't be saved");
+
+        ItemStack box = new ItemStack(Items.SHULKER_BOX);
+        box.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(Items.DIRT, 5000))));
+        KindFilters invalid = NO_KINDS.withItems(ItemFilter.EMPTY.withAdded(box));
+        helper.assertTrue(!invalid.canBeSaved(helper.getLevel().registryAccess()), "A filter with an invalid item counts as valid");
+        helper.succeed();
+    }
+
+    /**
+     * Setting a target outside the loaded chunks fails without loading them.
+     */
+    @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
+    public void unloadedTargetIsRefused(GameTestHelper helper){
+        helper.setBlock(PAD, LaunchPads.advanced_launch_pad);
+        LaunchPadBlockEntity pad = helper.getBlockEntity(PAD, LaunchPadBlockEntity.class);
+        // The test's own chunks are loaded, those further away may not be
+        for(Direction direction : Direction.Plane.HORIZONTAL){
+            BlockPos far = helper.absolutePos(PAD).relative(direction, 90);
+            if(helper.getLevel().isLoaded(far))
+                continue;
+            helper.assertTrue(pad.setTarget(0, far, 2) != null, "An unloaded target was accepted");
+            helper.assertTrue(!helper.getLevel().isLoaded(far), "Setting a target loaded its chunk");
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A comparator behind a block next to the pad turns off when the pad is broken.
+     */
+    @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
+    public void comparatorTurnsOffWhenBroken(GameTestHelper helper){
+        Scheduler scheduler = new Scheduler(helper);
+        BlockPos wall = PAD.north(), comparator = PAD.north(2);
+        helper.setBlock(comparator.below(), Blocks.STONE);
+        helper.setBlock(wall, Blocks.STONE);
+        // A comparator faces the side it reads from
+        helper.setBlock(comparator, Blocks.COMPARATOR.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH));
+        this.targetPad(helper, LaunchPads.launch_pad, PAD, TARGET);
+        scheduler.after(10, () -> {
+            helper.assertTrue(helper.getBlockState(comparator).getValue(BlockStateProperties.POWERED), "The comparator is off next to a ready pad");
+            helper.setBlock(PAD, Blocks.AIR);
+        });
+        scheduler.after(20, () -> {
+            helper.assertTrue(!helper.getBlockState(comparator).getValue(BlockStateProperties.POWERED), "The comparator is still on without the pad");
+            helper.succeed();
+        });
     }
 
     // Item
