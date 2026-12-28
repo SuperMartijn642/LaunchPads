@@ -236,6 +236,14 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
         return Component.translatable(pad.getPadType().translationKey());
     }
 
+    /**
+     * The pad may be replaced by another block entity while its screen is open.
+     */
+    @Override
+    protected @Nullable LaunchPadBlockEntity getObject(LaunchPadBlockEntity oldPad){
+        return this.blockEntityLevel.getBlockEntity(this.blockEntityPos) instanceof LaunchPadBlockEntity pad ? pad : null;
+    }
+
     @Override
     protected int width(LaunchPadBlockEntity pad){
         return switch(this.page){
@@ -263,6 +271,9 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
 
     @Override
     protected void update(LaunchPadBlockEntity pad){
+        // Another player may have cleared the target
+        if(!this.data(pad).target(this.shownTarget).hasTarget())
+            this.closeRename();
         this.preview.update();
         this.previousSpin = this.spin;
         this.spin += SPIN;

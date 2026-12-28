@@ -188,6 +188,13 @@ public class LaunchPadBlock extends BaseBlock implements EntityHoldingBlock, Sim
     }
 
     @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston){
+        super.onRemove(state, level, pos, newState, movedByPiston);
+        if(!state.is(newState.getBlock()))
+            level.updateNeighbourForOutputSignal(pos, state.getBlock());
+    }
+
+    @Override
     public void appendItemInformation(ItemStack stack, Consumer<Component> info, boolean advanced){
         PadData data = stack.getOrDefault(LaunchPadsComponents.PAD_DATA, PadData.defaultFor(this.type)).normalized(this.type);
         info.accept(Component.translatable(this.type.isAdvanced() ? "launchpads.tooltip.info.advanced" : "launchpads.tooltip.info").withStyle(ChatFormatting.GRAY));

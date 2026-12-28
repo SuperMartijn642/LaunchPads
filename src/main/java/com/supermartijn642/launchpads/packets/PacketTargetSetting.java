@@ -17,11 +17,18 @@ public class PacketTargetSetting extends PadPacket {
         NAME, ARC_HEIGHT, FILTERS, CLEAR
     }
 
+    /**
+     * The most bytes the filters of a target may take. They are sent to every player near the pad, and too much data at once
+     * disconnects them.
+     */
+    private static final int MAX_FILTERS_SIZE = 32 * 1024;
+
     private int index;
     private Setting setting;
     private String name = "";
     private int arcHeight;
     private KindFilters filters = KindFilters.DEFAULT;
+    private int filtersSize;
 
     private PacketTargetSetting(BlockPos pos, int index, Setting setting){
         super(pos);
@@ -76,7 +83,11 @@ public class PacketTargetSetting extends PadPacket {
         switch(this.setting){
             case NAME -> this.name = buffer.readUtf(TargetSlot.MAX_NAME_LENGTH);
             case ARC_HEIGHT -> this.arcHeight = buffer.readVarInt();
-            case FILTERS -> this.filters = KindFilters.STREAM_CODEC.decode((RegistryFriendlyByteBuf)buffer);
+            case FILTERS -> {
+                int start = buffer.readerIndex();
+                this.filters = KindFilters.STREAM_CODEC.decode((RegistryFriendlyByteBuf)buffer);
+                this.filtersSize = buffer.readerIndex() - start;
+            }
             case CLEAR -> {
             }
         }
@@ -89,7 +100,10 @@ public class PacketTargetSetting extends PadPacket {
         switch(this.setting){
             case NAME -> pad.setTargetName(this.index, this.name);
             case ARC_HEIGHT -> pad.setArcHeight(this.index, this.arcHeight);
-            case FILTERS -> pad.setFilters(this.index, this.filters);
+            case FILTERS -> {
+                if(this.filtersSize <= MAX_FILTERS_SIZE && this.filters.canBeSaved(context.getWorld().registryAccess()))
+                    pad.setFilters(this.index, this.filters);
+            }
             case CLEAR -> pad.clearTarget(this.index);
         }
     }
