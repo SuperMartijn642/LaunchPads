@@ -239,7 +239,7 @@ public class LaunchPadsBehaviourTests {
                 phase[0] = 2;
             }else if(phase[0] == 2 && flying){
                 int gap = scheduler.now() - landed[0];
-                int delay = LaunchPadsConfig.chainDelayTicks.get();
+                long delay = LaunchPadsConfig.chainDelayTicks.get();
                 this.assertTrue(helper, gap >= delay - 1 && gap <= delay + 5, "The second pad launched %s ticks after landing, the chain delay is %s".formatted(gap, delay));
                 helper.succeed();
                 return true;
