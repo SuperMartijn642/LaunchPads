@@ -4,11 +4,13 @@
   "package": "${mod_package}.${mixin_package}",
   "compatibilityLevel": "${mixin_compatibility_level}",
   "mixins": [
+    "AbstractArrowMixin",
     "EntityMixin",
     "FallDamageMixin",
     "LevelMixin",
     "LivingEntityMixin",
     "PlayerMixin",
+    "ProjectileMixin",
     "ServerEntityMixin",
     "ServerGamePacketListenerImplMixin",
     "ServerPlayerMixin"
