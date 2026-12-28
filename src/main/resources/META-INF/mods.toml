@@ -54,7 +54,7 @@ ordering = "NONE"
 side = "BOTH"
 # Add a dependency on SuperMartijn642's Config Lib
 [[dependencies.${ mod_id }]]
-modId = "supermartijn642configlib"
+modId = "papyrus"
 mandatory = true
 versionRange = "${config_library_dependency}"
 ordering = "NONE"
