@@ -71,7 +71,11 @@ public class LaunchPads {
         };
     }
 
-    public LaunchPads(FMLJavaModLoadingContext context){
+    // Forge for 1.21 can't pass the context to the constructor yet
+    @SuppressWarnings("removal")
+    public LaunchPads(){
+        FMLJavaModLoadingContext context = FMLJavaModLoadingContext.get();
+
         CHANNEL.registerMessage(PacketLaunch.class, PacketLaunch::new, PacketDirection.SERVER_TO_CLIENT, true);
         CHANNEL.registerMessage(PacketFlightEnd.class, PacketFlightEnd::new, PacketDirection.SERVER_TO_CLIENT, true);
         CHANNEL.registerMessage(PacketOpenPadScreen.class, PacketOpenPadScreen::new, PacketDirection.SERVER_TO_CLIENT, true);
