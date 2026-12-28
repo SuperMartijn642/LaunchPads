@@ -62,9 +62,9 @@ public final class AimHud {
 
         hint(graphics, font, centerX, graphics.guiHeight() - CONTROLS_OFFSET, Component.translatable(
             "launchpads.aim.controls",
-            LaunchPadBlock.gold(minecraft.options.keyAttack.getTranslatedKeyMessage()),
+            LaunchPadBlock.gold(minecraft.options.keyUse.getTranslatedKeyMessage()),
             LaunchPadBlock.gold(Component.translatable("launchpads.aim.scroll")),
-            LaunchPadBlock.gold(minecraft.options.keyUse.getTranslatedKeyMessage())
+            LaunchPadBlock.gold(minecraft.options.keyAttack.getTranslatedKeyMessage())
         ));
     }
 
