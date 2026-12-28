@@ -87,7 +87,7 @@ public class LaunchPadsLanguageGenerator extends LanguageGenerator {
         this.translation("launchpads.screen.range.tooltip", "Targets up to %s blocks away and %s blocks up or down");
         this.translation("launchpads.screen.preview.tooltip", "Drag to turn, scroll to zoom");
         this.translation("launchpads.screen.target_coordinates", "%s, %s, %s");
-        this.translation("launchpads.screen.other.tooltip", "Boats, minecarts, armor stands, TNT");
+        this.translation("launchpads.screen.other.tooltip", "Boats, minecarts, armor stands, TNT, arrows, tridents");
         this.translation("launchpads.screen.launched", "Launched");
         this.translation("launchpads.screen.not_launched", "Not launched");
 
@@ -207,14 +207,14 @@ public class LaunchPadsLanguageGenerator extends LanguageGenerator {
         this.config("launching.chainDelay", "Wait between pads", "How long an entity that was launched onto another pad waits there before that pad launches it");
         this.config("launching.safeFlight", "No fall damage", "Launched entities take no fall damage until they next touch the ground");
         this.config("launching.allowMonsters", "Launch monsters", "When off, the Monsters option is hidden in the screens of the pads");
-        this.config("launching.allowOther", "Launch other entities", "Boats, minecarts, armor stands and TNT. When off, the Other option is hidden in the screens of the pads");
+        this.config("launching.allowOther", "Launch other entities", "Boats, minecarts, armor stands, TNT, arrows and tridents. When off, the Other option is hidden in the screens of the pads");
         this.config("groupLaunch", "Group launch", "Limits for pads with Group launch turned on");
         this.config("groupLaunch.maxEntities", "Most entities", "How many entities a pad launches at once, players included");
         this.config("groupLaunch.maxPlayers", "Most players", "How many players a pad launches at once");
-        this.config("trajectories", "Trajectories", "The arcs of pads with Show trajectory turned on");
-        this.config("trajectories.display", "Visibility", "When you see the arcs");
+        this.config("trajectories", "Trajectories", "How you see the arcs of pads with Show trajectory turned on in their screen");
+        this.config("trajectories.display", "Show arcs", "Only of pads with Show trajectory turned on in their screen. Other players choose this for themselves");
         this.config("trajectories.display.always", "Always");
-        this.config("trajectories.display.holding_pad", "Holding a pad");
+        this.config("trajectories.display.holding_pad", "When holding a pad");
         this.config("trajectories.display.never", "Never");
         this.config("trajectories.distance", "View distance", "How many blocks away from the nearest part of an arc you still see it");
         this.config("trajectories.distance.hidden", "Trajectories are never shown");
