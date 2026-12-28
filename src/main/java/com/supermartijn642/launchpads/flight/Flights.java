@@ -10,11 +10,13 @@ import com.supermartijn642.launchpads.packets.PacketLaunch;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -81,7 +83,8 @@ public final class Flights {
     public static boolean launch(Entity entity, @Nullable BlockPos pad, DyeColor color, Vec3 target, double apexY){
         if(entity.level().isClientSide() || isFlying(entity))
             return false;
-        if(entity instanceof Projectile){
+        // Projectiles that rest on the ground without being arrows only exist in other mods: they get a push and fly on their own
+        if(entity instanceof Projectile && !(entity instanceof AbstractArrow)){
             Trajectory trajectory = Trajectory.create(entity.position(), target, apexY, Trajectory.gravityOf(entity));
             entity.setDeltaMovement(trajectory.launchVelocity());
             entity.hasImpulse = true;
@@ -140,6 +143,49 @@ public final class Flights {
         entity.setDeltaMovement(Vec3.ZERO);
         entity.setOnGround(false);
         entity.resetFallDistance();
+        if(entity instanceof AbstractArrow arrow){
+            FlightArrow.of(arrow).launchpads$release();
+            // It would take about ten ticks to turn around by itself
+            Vec3 velocity = flight.velocity();
+            arrow.setYRot((float)Math.toDegrees(Mth.atan2(velocity.x, velocity.z)));
+            arrow.setXRot((float)Math.toDegrees(Mth.atan2(velocity.y, velocity.horizontalDistance())));
+            arrow.yRotO = arrow.getYRot();
+            arrow.xRotO = arrow.getXRot();
+        }
+    }
+
+    /**
+     * Whether an entity is an arrow or trident that sticks in a block.
+     */
+    public static boolean isStuckArrow(Entity entity){
+        return entity instanceof AbstractArrow arrow && FlightArrow.of(arrow).launchpads$isStuck();
+    }
+
+    /**
+     * Called before an arrow moves: it flies with the speed of the arc instead of its own, which air drag slows down.
+     */
+    public static void beforeArrowTick(AbstractArrow arrow){
+        LaunchFlight flight = get(arrow);
+        if(flight == null)
+            return;
+        // A trident with Loyalty flies back to its owner by itself
+        if(arrow.isNoPhysics())
+            end(arrow, EndReason.SERVER);
+        else if(!isStuckArrow(arrow))
+            arrow.setDeltaMovement(flight.velocity());
+    }
+
+    /**
+     * Called after an arrow moved. An arrow lands where it gets stuck.
+     */
+    public static void afterArrowTick(AbstractArrow arrow){
+        LaunchFlight flight = get(arrow);
+        if(flight == null)
+            return;
+        if(!isStuckArrow(arrow))
+            flight.advance(arrow.tickCount);
+        else if(!arrow.level().isClientSide())
+            end(arrow, EndReason.LANDED);
     }
 
     public static void setSafeFlight(Entity entity, boolean safe){
@@ -264,7 +310,7 @@ public final class Flights {
             case TIMEOUT -> {
             }
             case SERVER -> {
-                if(!(entity instanceof Player)){
+                if(!(entity instanceof Player) && !(entity instanceof AbstractArrow)){
                     Vec3 delta = entity.getDeltaMovement();
                     entity.setDeltaMovement(0, delta.y, 0);
                 }

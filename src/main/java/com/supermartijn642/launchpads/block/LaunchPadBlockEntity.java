@@ -504,13 +504,14 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
     }
 
     /**
-     * The entities standing on the pad's top, without passengers.
+     * The entities standing on the pad's top and the arrows sticking in it, without passengers.
      */
     private List<Entity> entitiesOnPad(){
         double top = this.padTop();
         int x = this.worldPosition.getX(), z = this.worldPosition.getZ();
         AABB area = new AABB(x, top - ON_PAD_BELOW, z, x + 1, top + 1, z + 1);
-        return this.level.getEntities((Entity)null, area, entity -> !entity.isPassenger() && entity.onGround()
+        // Arrows below the top stick in the side, where they would only get stuck again
+        return this.level.getEntities((Entity)null, area, entity -> !entity.isPassenger() && (entity.onGround() || Flights.isStuckArrow(entity) && entity.getY() >= top)
             && entity.getBlockX() == x && entity.getBlockZ() == z
             && entity.getY() >= top - ON_PAD_BELOW && entity.getY() <= top + ON_PAD_ABOVE);
     }

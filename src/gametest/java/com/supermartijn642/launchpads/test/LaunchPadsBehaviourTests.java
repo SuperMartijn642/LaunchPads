@@ -93,6 +93,11 @@ public class LaunchPadsBehaviourTests {
         this.kindToggle(helper, EntityKind.OTHER, pos -> helper.spawn(EntityType.MINECART, pos));
     }
 
+    @GameTest(structure = "launchpads-test:modes", maxTicks = 200)
+    public void arrowsToggle(GameTestHelper helper){
+        this.kindToggle(helper, EntityKind.OTHER, pos -> helper.spawn(EntityType.ARROW, pos));
+    }
+
     /**
      * With every kind but this one on, the entity stays on the pad; with only this kind on, it's launched.
      */
@@ -240,7 +245,7 @@ public class LaunchPadsBehaviourTests {
                 phase[0] = 2;
             }else if(phase[0] == 2 && flying){
                 int gap = scheduler.now() - landed[0];
-                int delay = LaunchPadsConfig.chainDelayTicks.get();
+                long delay = LaunchPadsConfig.chainDelayTicks.get();
                 this.assertTrue(helper, gap >= delay - 1 && gap <= delay + 5, "The second pad launched %s ticks after landing, the chain delay is %s".formatted(gap, delay));
                 helper.succeed();
                 return true;
