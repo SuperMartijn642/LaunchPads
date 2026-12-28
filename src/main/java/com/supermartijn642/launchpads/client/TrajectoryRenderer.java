@@ -112,7 +112,8 @@ public final class TrajectoryRenderer {
                 if(i > 0)
                     lengths[i] = lengths[i - 1] + points[i].distanceTo(points[i - 1]);
             }
-            double flow = this.time / DASH_TICKS;
+            // Texture coordinates are floats, too coarse for the time of an old world
+            double flow = this.time / DASH_TICKS % 1;
             for(int i = 0; i < samples; i++){
                 double middle = duration * (i + 0.5) / samples;
                 Span span = spanAt(spans, middle);
