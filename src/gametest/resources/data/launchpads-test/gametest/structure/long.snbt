@@ -1,6 +1,6 @@
 {
     DataVersion: 2730,
-    size: [100, 72, 6],
+    size: [100, 72, 9],
     palette: ["minecraft:air"],
     data: [
         {pos: [0, 0, 0], state: "minecraft:air"}
