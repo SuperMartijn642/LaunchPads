@@ -3,6 +3,8 @@ package com.supermartijn642.launchpads.pad;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.supermartijn642.launchpads.LaunchPadsConfig;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -43,6 +45,13 @@ public record KindFilters(Set<EntityKind> kinds, PlayerFilter players, MobFilter
 
     private static Set<EntityKind> toSet(java.util.Collection<EntityKind> kinds){
         return kinds.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(kinds));
+    }
+
+    /**
+     * Whether the filters can be saved. Items sent by a client may hold data that can't.
+     */
+    public boolean canBeSaved(HolderLookup.Provider registries){
+        return CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), this).isSuccess();
     }
 
     public static boolean isKindAllowedByConfig(EntityKind kind){
