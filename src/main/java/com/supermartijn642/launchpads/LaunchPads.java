@@ -18,6 +18,7 @@ import com.supermartijn642.launchpads.packets.*;
 import com.supermartijn642.launchpads.pad.KnownPlayers;
 import com.supermartijn642.launchpads.pad.PadType;
 import com.supermartijn642.launchpads.recipe.PadUpgradeRecipe;
+import com.supermartijn642.papyrus.api.Papyrus;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -86,7 +87,7 @@ public class LaunchPads {
         CHANNEL.registerMessage(PacketPlayerListRequest.class, PacketPlayerListRequest::new, PacketDirection.CLIENT_TO_SERVER, true);
         CHANNEL.registerMessage(PacketLaunchReceived.class, PacketLaunchReceived::new, PacketDirection.CLIENT_TO_SERVER, true);
 
-        LaunchPadsConfig.init();
+        Papyrus.register(LaunchPadsConfig.class);
 
         register();
         registerGenerators();
