@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Aim mode takes the attack and use buttons: left-click sets the target, right-click cancels.
+ * Aim mode takes the attack and use buttons: right-click sets the target, left-click cancels.
  */
 @Mixin(Minecraft.class)
 public class MinecraftMixin {
