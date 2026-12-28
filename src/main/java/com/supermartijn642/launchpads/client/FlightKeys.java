@@ -23,13 +23,14 @@ public final class FlightKeys {
     private static boolean heldForward, heldBackward, heldLeft, heldRight;
 
     /**
+     * Ignores the keys held right now, including those still ignored from an earlier launch.
      * @param start where the player was launched from
      */
-    public static void capture(Input keys, Vec3 start){
-        forward = keys.up;
-        backward = keys.down;
-        left = keys.left;
-        right = keys.right;
+    public static void capture(Vec3 start){
+        forward = heldForward;
+        backward = heldBackward;
+        left = heldLeft;
+        right = heldRight;
         ticksLeft = IGNORE_TICKS;
         launchedFrom = start;
     }
