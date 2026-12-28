@@ -17,6 +17,7 @@ import com.supermartijn642.launchpads.packets.*;
 import com.supermartijn642.launchpads.pad.KnownPlayers;
 import com.supermartijn642.launchpads.pad.PadType;
 import com.supermartijn642.launchpads.recipe.PadUpgradeRecipe;
+import com.supermartijn642.papyrus.api.Papyrus;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.resources.Identifier;
@@ -76,7 +77,7 @@ public class LaunchPads implements ModInitializer {
         CHANNEL.registerMessage(PacketPlayerListRequest.class, PacketPlayerListRequest::new, PacketDirection.CLIENT_TO_SERVER, true);
         CHANNEL.registerMessage(PacketLaunchReceived.class, PacketLaunchReceived::new, PacketDirection.CLIENT_TO_SERVER, true);
 
-        LaunchPadsConfig.init();
+        Papyrus.register(LaunchPadsConfig.class);
 
         register();
         registerGenerators();
