@@ -1,85 +1,171 @@
 package com.supermartijn642.launchpads;
 
-import com.supermartijn642.configlib.api.ConfigBuilders;
-import com.supermartijn642.configlib.api.IConfigBuilder;
-
-import java.util.function.Supplier;
+import com.supermartijn642.launchpads.client.ConfigPreviews;
+import com.supermartijn642.launchpads.pad.PadType;
+import com.supermartijn642.papyrus.api.ConfigSide;
+import com.supermartijn642.papyrus.api.ConfigValue;
+import com.supermartijn642.papyrus.api.Message;
+import com.supermartijn642.papyrus.api.Papyrus;
+import com.supermartijn642.papyrus.api.builder.ConfigBuilder;
+import com.supermartijn642.papyrus.api.condition.Condition;
+import com.supermartijn642.papyrus.api.value.DurationUnit;
+import net.minecraft.world.item.Items;
 
 public class LaunchPadsConfig {
 
-    public static final Supplier<Integer> launchPadRange;
-    public static final Supplier<Integer> launchPadVerticalRange;
-    public static final Supplier<Integer> launchPadMaxArcHeight;
-    public static final Supplier<Integer> advancedLaunchPadRange;
-    public static final Supplier<Integer> advancedLaunchPadVerticalRange;
-    public static final Supplier<Integer> advancedLaunchPadMaxArcHeight;
-    public static final Supplier<Integer> cooldownTicks;
-    public static final Supplier<Integer> chainDelayTicks;
-    public static final Supplier<Boolean> safeFlight;
-    public static final Supplier<Boolean> allowMonsters;
-    public static final Supplier<Boolean> allowOther;
-    public static final Supplier<Integer> groupLaunchMaxEntities;
-    public static final Supplier<Integer> groupLaunchMaxPlayers;
+    public static final ConfigValue<Integer> launchPadRange;
+    public static final ConfigValue<Integer> launchPadVerticalRange;
+    public static final ConfigValue<Integer> launchPadMaxArcHeight;
+    public static final ConfigValue<Integer> advancedLaunchPadRange;
+    public static final ConfigValue<Integer> advancedLaunchPadVerticalRange;
+    public static final ConfigValue<Integer> advancedLaunchPadMaxArcHeight;
+    public static final ConfigValue<Long> cooldownTicks;
+    public static final ConfigValue<Long> chainDelayTicks;
+    public static final ConfigValue<Boolean> safeFlight;
+    public static final ConfigValue<Boolean> allowMonsters;
+    public static final ConfigValue<Boolean> allowOther;
+    public static final ConfigValue<Integer> groupLaunchMaxEntities;
+    public static final ConfigValue<Integer> groupLaunchMaxPlayers;
 
-    public static final Supplier<TrajectoryDisplay> trajectoryDisplay;
-    public static final Supplier<Integer> trajectoryDistance;
-    public static final Supplier<Boolean> launchAnimations;
-    public static final Supplier<Boolean> flightTrails;
-    public static final Supplier<Boolean> screenBlips;
+    public static final ConfigValue<TrajectoryDisplay> trajectoryDisplay;
+    public static final ConfigValue<Integer> trajectoryDistance;
+    public static final ConfigValue<Boolean> launchAnimations;
+    public static final ConfigValue<Boolean> flightTrails;
+    public static final ConfigValue<Boolean> screenBlips;
 
     static{
-        IConfigBuilder builder = ConfigBuilders.newTomlConfig(LaunchPads.MODID, null, false);
+        ConfigBuilder builder = Papyrus.builder(LaunchPads.MODID, ConfigSide.COMMON);
 
-        builder.push("General");
-
-        builder.push("launchPad");
-        launchPadRange = builder.comment("Horizontal range of the Launch Pad in blocks").define("range", 32, 4, 128);
-        launchPadVerticalRange = builder.comment("Vertical range of the Launch Pad, up or down, in blocks").define("verticalRange", 16, 2, 128);
-        launchPadMaxArcHeight = builder.comment("Maximum arc height of the Launch Pad's slider").define("maxArcHeight", 32, 2, 128);
+        // Previews only exist on the client and PadType reads the values below, so only use them inside lambdas
+        builder.push("pads")
+            .comment("How far each launch pad reaches")
+            .table()
+            .perWorld()
+            .icon(() -> Items.SPYGLASS);
+        builder.push("launchPad")
+            .icon(() -> LaunchPads.launch_pad_item)
+            .preview(context -> ConfigPreviews.ranges(context, PadType.LAUNCH_PAD, null));
+        launchPadRange = range(builder, false, 32, 128);
+        launchPadVerticalRange = verticalRange(builder, false, 16);
+        launchPadMaxArcHeight = maxArcHeight(builder, false, 32);
+        builder.pop();
+        builder.push("advancedLaunchPad")
+            .icon(() -> LaunchPads.advanced_launch_pad_item)
+            .preview(context -> ConfigPreviews.ranges(context, PadType.ADVANCED_LAUNCH_PAD, null));
+        advancedLaunchPadRange = range(builder, true, 96, 256);
+        advancedLaunchPadVerticalRange = verticalRange(builder, true, 48);
+        advancedLaunchPadMaxArcHeight = maxArcHeight(builder, true, 64);
+        builder.pop();
         builder.pop();
 
-        builder.push("advancedLaunchPad");
-        advancedLaunchPadRange = builder.comment("Horizontal range of the Advanced Launch Pad in blocks").define("range", 96, 4, 256);
-        advancedLaunchPadVerticalRange = builder.comment("Vertical range of the Advanced Launch Pad, up or down, in blocks").define("verticalRange", 48, 2, 128);
-        advancedLaunchPadMaxArcHeight = builder.comment("Maximum arc height of the Advanced Launch Pad's slider").define("maxArcHeight", 64, 2, 128);
+        builder.push("launching")
+            .comment("What launch pads launch, and how often")
+            .perWorld()
+            .icon(() -> Items.WIND_CHARGE);
+        cooldownTicks = builder.durationValue("cooldown", DurationUnit.TICKS)
+            .comment("How long until the same pad launches the same entity again.")
+            .range(0, 100)
+            .defaultValue(10L)
+            .live();
+        chainDelayTicks = builder.durationValue("chainDelay", DurationUnit.TICKS)
+            .comment("How long an entity that was launched onto another pad waits there before that pad launches it.")
+            .range(0, 100)
+            .defaultValue(10L)
+            .live();
+        safeFlight = builder.booleanValue("safeFlight")
+            .comment("Whether launched entities take no fall damage until they next touch the ground.")
+            .defaultValue(true)
+            .live();
+        allowMonsters = builder.booleanValue("allowMonsters")
+            .comment("Whether pads can launch monsters. When off, the Monsters option is hidden in the screens of the pads.")
+            .defaultValue(true)
+            .live();
+        allowOther = builder.booleanValue("allowOther")
+            .comment("Whether pads can launch boats, minecarts, armor stands and TNT. When off, the Other option is hidden in the screens of the pads.")
+            .defaultValue(true)
+            .live();
         builder.pop();
 
-        cooldownTicks = builder.comment("Ticks before the same pad launches the same entity again").define("cooldownTicks", 10, 0, 100);
-        chainDelayTicks = builder.comment("Ticks before a pad launches an entity that landed on it from a launch").define("chainDelayTicks", 10, 0, 100);
-        safeFlight = builder.comment("Should launched entities take no fall damage until they next touch the ground?").define("safeFlight", true);
-        allowMonsters = builder.comment("Can monsters be launched? If false, the Monsters toggle and its filter screen are hidden.").define("allowMonsters", true);
-        allowOther = builder.comment("Can other entities (minecarts, boats, TNT, projectiles...) be launched? If false, the Other toggle is hidden.").define("allowOther", true);
-
-        builder.push("groupLaunch");
-        groupLaunchMaxEntities = builder.comment("Maximum number of entities in one group launch").define("maxEntities", 16, 1, 64);
-        groupLaunchMaxPlayers = builder.comment("Maximum number of players in one group launch").define("maxPlayers", 2, 1, 16);
+        builder.push("groupLaunch")
+            .comment("Limits for pads with Group launch turned on")
+            .perWorld()
+            .icon(() -> LaunchPads.advanced_launch_pad_item);
+        groupLaunchMaxEntities = builder.intValue("maxEntities")
+            .comment("How many entities a pad launches at once, players included.")
+            .range(1, 64)
+            .defaultValue(16)
+            .live();
+        groupLaunchMaxPlayers = builder.intValue("maxPlayers")
+            .comment("How many players a pad launches at once.")
+            .range(1, 16)
+            .defaultValue(2)
+            .live();
         builder.pop();
 
+        builder.push("trajectories")
+            .comment("The arcs of pads with Show trajectory turned on")
+            .side(ConfigSide.CLIENT)
+            .icon(() -> LaunchPads.launch_pad_item)
+            .preview(context -> ConfigPreviews.trajectory(context));
+        trajectoryDisplay = builder.enumValue("display", TrajectoryDisplay.class)
+            .comment("When you see the arcs: always, only while holding a launch pad, or never.")
+            .defaultValue(TrajectoryDisplay.ALWAYS)
+            .live();
+        trajectoryDistance = builder.intValue("distance")
+            .comment("How many blocks away from the nearest part of an arc you still see it.")
+            .range(8, 128)
+            .defaultValue(48)
+            .live()
+            .condition(Condition.when(trajectoryDisplay, display -> display != TrajectoryDisplay.NEVER, Message.translatable("config.launchpads.trajectories.distance.hidden", "Trajectories are never shown")));
         builder.pop();
 
-        builder.push("Client");
-
-        builder.push("trajectory");
-        trajectoryDisplay = builder.dontSync().comment("When are trajectories shown in the world? ALWAYS, HOLDING_PAD or NEVER").define("display", TrajectoryDisplay.ALWAYS);
-        trajectoryDistance = builder.dontSync().comment("Up to how many blocks away from the nearest part of an arc is its trajectory shown?").define("distance", 48, 8, 128);
-        builder.pop();
-
-        builder.push("effects");
-        launchAnimations = builder.dontSync().comment("Should pads show their launch animations (piston, flash, rings)?").define("launchAnimations", true);
-        flightTrails = builder.dontSync().comment("Should flying entities leave a trail?").define("flightTrails", true);
-        builder.pop();
-
-        builder.push("sounds");
-        screenBlips = builder.dontSync().comment("Should the screens use electronic blips? If false, they use vanilla clicks.").define("screenBlips", true);
-        builder.pop();
-
+        builder.push("effects")
+            .comment("How launches look and how the screens of the pads sound")
+            .side(ConfigSide.CLIENT)
+            .icon(() -> Items.FIREWORK_ROCKET)
+            .preview(context -> ConfigPreviews.effects(context));
+        launchAnimations = builder.booleanValue("launchAnimations")
+            .comment("Whether pads show a moving plate, a flash and rings when they launch something.")
+            .defaultValue(true)
+            .live();
+        flightTrails = builder.booleanValue("flightTrails")
+            .comment("Whether launched entities leave a trail in the color of the pad.")
+            .defaultValue(true)
+            .live();
+        screenBlips = builder.booleanValue("screenBlips")
+            .comment("Whether the screens of the pads make electronic sounds. When off, they make the normal click.")
+            .defaultValue(true)
+            .live();
         builder.pop();
 
         builder.build();
     }
 
-    public static void init(){
-        // Loads the class
+    private static ConfigValue<Integer> range(ConfigBuilder builder, boolean advanced, int defaultValue, int max){
+        return builder.intValue("range")
+            .comment("How many blocks away from the pad its targets can be.")
+            .range(4, max)
+            .defaultValue(defaultValue)
+            .live()
+            .preview(context -> ConfigPreviews.ranges(context, advanced ? PadType.ADVANCED_LAUNCH_PAD : PadType.LAUNCH_PAD, ConfigPreviews.Dimension.RANGE));
+    }
+
+    private static ConfigValue<Integer> verticalRange(ConfigBuilder builder, boolean advanced, int defaultValue){
+        return builder.intValue("verticalRange")
+            .comment("How many blocks above or below the pad its targets can be.")
+            .range(2, 128)
+            .defaultValue(defaultValue)
+            .live()
+            .preview(context -> ConfigPreviews.ranges(context, advanced ? PadType.ADVANCED_LAUNCH_PAD : PadType.LAUNCH_PAD, ConfigPreviews.Dimension.VERTICAL_RANGE));
+    }
+
+    private static ConfigValue<Integer> maxArcHeight(ConfigBuilder builder, boolean advanced, int defaultValue){
+        return builder.intValue("maxArcHeight")
+            .comment("How many blocks an arc can rise above the pad or its target, whichever is higher.")
+            .range(2, 128)
+            .defaultValue(defaultValue)
+            .live()
+            .preview(context -> ConfigPreviews.ranges(context, advanced ? PadType.ADVANCED_LAUNCH_PAD : PadType.LAUNCH_PAD, ConfigPreviews.Dimension.ARC_HEIGHT));
     }
 
     public enum TrajectoryDisplay {
