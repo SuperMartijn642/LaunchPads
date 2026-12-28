@@ -38,8 +38,12 @@ public class LaunchFlight {
     private @Nullable Vec3 moveStart, moveIntended;
     private double maxDistanceSqr;
     /**
-     * Whether the client of a client-moved entity has reported it off the ground since the launch. Until then, its ground
-     * contact is the pad it stood on before the launch reached it.
+     * Whether the client that moves the entity knows about the launch. Until then, the positions it sends are from before the
+     * launch.
+     */
+    public boolean confirmed;
+    /**
+     * Whether the client of a client-moved entity has reported it off the ground since it confirmed the launch.
      */
     public boolean leftGround;
     /**
@@ -151,12 +155,26 @@ public class LaunchFlight {
         if(tick == this.lastMoveTick)
             return;
         this.lastMoveTick = tick;
-        this.moves++;
-        this.velocityY -= this.trajectory.gravity();
+        this.skip(1);
+    }
+
+    /**
+     * Follows the arc for the given number of ticks without moving the entity.
+     */
+    public void skip(int moves){
+        this.moves += moves;
+        this.velocityY -= this.trajectory.gravity() * moves;
         if(this.moves >= this.trajectory.duration()){
             this.velocityX = 0;
             this.velocityZ = 0;
         }
+    }
+
+    /**
+     * The flight time so far in ticks.
+     */
+    public int moves(){
+        return this.moves;
     }
 
     private static boolean blocked(double intended, double actual){
@@ -172,10 +190,10 @@ public class LaunchFlight {
     }
 
     /**
-     * Extra squared distance per tick the server allows a client to move during this flight.
+     * Extra squared distance the server allows a client to move in the given number of ticks during this flight.
      */
-    public double speedAllowanceSqr(){
-        double speed = Math.sqrt(this.trajectory.maxSpeedSqr()) + 1;
-        return speed * speed;
+    public double distanceAllowanceSqr(int ticks){
+        double distance = Math.sqrt(this.trajectory.maxSpeedSqr()) * ticks + 1;
+        return distance * distance;
     }
 }
