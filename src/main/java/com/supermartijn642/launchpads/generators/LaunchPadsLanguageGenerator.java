@@ -23,7 +23,7 @@ public class LaunchPadsLanguageGenerator extends LanguageGenerator {
         this.translation("launchpads.tooltip.targets", "Targets: %s of %s");
         this.translation("launchpads.tooltip.targets.entry", " %s: %s at %s");
         this.translation("launchpads.tooltip.range", "Range: %s blocks");
-        this.translation("launchpads.tooltip.color", "Colour: %s");
+        this.translation("launchpads.tooltip.color", "Color: %s");
 
         // Status
         this.translation("launchpads.status.clear_path", "Clear path");
@@ -69,7 +69,7 @@ public class LaunchPadsLanguageGenerator extends LanguageGenerator {
 
         // Pad screen
         this.translation("launchpads.screen.launches", "Launches");
-        this.translation("launchpads.screen.behaviour", "Behaviour");
+        this.translation("launchpads.screen.behaviour", "Behavior");
         this.translation("launchpads.screen.arc_height", "Arc height");
         this.translation("launchpads.screen.arc_height.tooltip", "How many blocks the arc rises above the pad or the target, whichever is higher. Scroll to change it by one");
         this.translation("launchpads.screen.arc_height.no_target", "Pick a target first");
@@ -87,7 +87,7 @@ public class LaunchPadsLanguageGenerator extends LanguageGenerator {
         this.translation("launchpads.screen.range.tooltip", "Targets up to %s blocks away and %s blocks up or down");
         this.translation("launchpads.screen.preview.tooltip", "Drag to turn, scroll to zoom");
         this.translation("launchpads.screen.target_coordinates", "%s, %s, %s");
-        this.translation("launchpads.screen.other.tooltip", "Boats, minecarts, armor stands, TNT, projectiles");
+        this.translation("launchpads.screen.other.tooltip", "Boats, minecarts, armor stands, TNT");
         this.translation("launchpads.screen.launched", "Launched");
         this.translation("launchpads.screen.not_launched", "Not launched");
 
@@ -193,6 +193,36 @@ public class LaunchPadsLanguageGenerator extends LanguageGenerator {
         this.translation("launchpads.screen.filter.monsters.tooltip", "Choose which monsters");
         this.translation("launchpads.screen.filter.items.tooltip", "Choose which items");
 
+        // Config
+        this.config("pads", "Ranges", "How far each launch pad reaches");
+        this.config("pads.launchPad", "Launch Pad");
+        this.config("pads.advancedLaunchPad", "Advanced Launch Pad");
+        for(String pad : new String[]{"launchPad", "advancedLaunchPad"}){
+            this.config("pads." + pad + ".range", "Range", "How many blocks away from the pad its targets can be");
+            this.config("pads." + pad + ".verticalRange", "Vertical range", "How many blocks above or below the pad its targets can be");
+            this.config("pads." + pad + ".maxArcHeight", "Highest arc", "How many blocks an arc can rise above the pad or its target, whichever is higher");
+        }
+        this.config("launching", "Launching", "What launch pads launch, and how often");
+        this.config("launching.cooldown", "Cooldown", "How long until the same pad launches the same entity again");
+        this.config("launching.chainDelay", "Wait between pads", "How long an entity that was launched onto another pad waits there before that pad launches it");
+        this.config("launching.safeFlight", "No fall damage", "Launched entities take no fall damage until they next touch the ground");
+        this.config("launching.allowMonsters", "Launch monsters", "When off, the Monsters option is hidden in the screens of the pads");
+        this.config("launching.allowOther", "Launch other entities", "Boats, minecarts, armor stands and TNT. When off, the Other option is hidden in the screens of the pads");
+        this.config("groupLaunch", "Group launch", "Limits for pads with Group launch turned on");
+        this.config("groupLaunch.maxEntities", "Most entities", "How many entities a pad launches at once, players included");
+        this.config("groupLaunch.maxPlayers", "Most players", "How many players a pad launches at once");
+        this.config("trajectories", "Trajectories", "The arcs of pads with Show trajectory turned on");
+        this.config("trajectories.display", "Visibility", "When you see the arcs");
+        this.config("trajectories.display.always", "Always");
+        this.config("trajectories.display.holding_pad", "Holding a pad");
+        this.config("trajectories.display.never", "Never");
+        this.config("trajectories.distance", "View distance", "How many blocks away from the nearest part of an arc you still see it");
+        this.config("trajectories.distance.hidden", "Trajectories are never shown");
+        this.config("effects", "Effects", "How launches look and how the screens of the pads sound");
+        this.config("effects.launchAnimations", "Launch animations", "Pads show a moving plate, a flash and rings when they launch something");
+        this.config("effects.flightTrails", "Flight trails", "Launched entities leave a trail in the color of the pad");
+        this.config("effects.screenBlips", "Electronic sounds", "The screens of the pads make electronic sounds. When off, they make the normal click");
+
         // Subtitles
         this.translation("subtitles.launchpads.launch_pad.launch", "Launch pad fires");
         this.translation("subtitles.launchpads.launch_pad.settle", "Launch pad settles");
@@ -210,6 +240,15 @@ public class LaunchPadsLanguageGenerator extends LanguageGenerator {
         this.advancement("liftoff", "Liftoff", "Be launched by a Launch Pad");
         this.advancement("pinpoint", "Pinpoint", "Land on target after a flight of at least 64 blocks");
         this.advancement("sorting_office", "Sorting office", "Have an Advanced Launch Pad sort items to two different targets");
+    }
+
+    private void config(String path, String name){
+        this.translation("config." + LaunchPads.MODID + "." + path, name);
+    }
+
+    private void config(String path, String name, String tooltip){
+        this.config(path, name);
+        this.config(path + ".tooltip", tooltip);
     }
 
     private void advancement(String name, String title, String description){
