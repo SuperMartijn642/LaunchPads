@@ -13,6 +13,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
@@ -185,6 +186,12 @@ public class LaunchPadBlock extends BaseBlock implements EntityHoldingBlock, Sim
     @Override
     protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos){
         return level.getBlockEntity(pos) instanceof LaunchPadBlockEntity entity && entity.isReady() ? 15 : 0;
+    }
+
+    @Override
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston){
+        super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
+        level.updateNeighbourForOutputSignal(pos, state.getBlock());
     }
 
     @Override
