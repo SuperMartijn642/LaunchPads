@@ -92,6 +92,11 @@ public class LaunchPadsBehaviourTests {
         this.kindToggle(helper, EntityKind.OTHER, pos -> helper.spawn(EntityType.MINECART, pos));
     }
 
+    @GameTest(template = "launchpads-test:modes", timeoutTicks = 200)
+    public void arrowsToggle(GameTestHelper helper){
+        this.kindToggle(helper, EntityKind.OTHER, pos -> helper.spawn(EntityType.ARROW, pos));
+    }
+
     /**
      * With every kind but this one on, the entity stays on the pad; with only this kind on, it's launched.
      */
