@@ -81,7 +81,7 @@ public class LaunchPadsConfig {
             .defaultValue(true)
             .live();
         allowOther = builder.booleanValue("allowOther")
-            .comment("Whether pads can launch boats, minecarts, armor stands and TNT. When off, the Other option is hidden in the screens of the pads.")
+            .comment("Whether pads can launch boats, minecarts, armor stands, TNT, arrows and tridents. When off, the Other option is hidden in the screens of the pads.")
             .defaultValue(true)
             .live();
         builder.pop();
@@ -108,7 +108,7 @@ public class LaunchPadsConfig {
             .icon(() -> LaunchPads.launch_pad_item)
             .preview(context -> ConfigPreviews.trajectory(context));
         trajectoryDisplay = builder.enumValue("display", TrajectoryDisplay.class)
-            .comment("When you see the arcs: always, only while holding a launch pad, or never.")
+            .comment("Which arcs you see: those of every pad with Show trajectory turned on in its screen, the same but only while you hold a launch pad, or none. Pads with Show trajectory turned off never show an arc.")
             .defaultValue(TrajectoryDisplay.ALWAYS)
             .live();
         trajectoryDistance = builder.intValue("distance")
