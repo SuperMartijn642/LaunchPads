@@ -720,7 +720,7 @@ public class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEntity> {
         NeonGui.primaryButton(graphics, pickX, y, pickWidth, 18, color, this.isHovered(pickX, y, pickWidth, 18));
         NeonGui.centered(graphics, font, pick, pickX, pickWidth, NeonGui.middle(y, 18) + 1, NeonGui.PRIMARY_TEXT);
         this.regions.add(new Region(pickX, y, pickWidth, 18, () -> AimMode.start(pad, this.shownTarget), null,
-            () -> this.wrap(Component.translatable("launchpads.screen.pick.tooltip", Minecraft.getInstance().options.keyAttack.getTranslatedKeyMessage()))));
+            () -> this.wrap(Component.translatable("launchpads.screen.pick.tooltip", Minecraft.getInstance().options.keyUse.getTranslatedKeyMessage()))));
     }
 
     /**
