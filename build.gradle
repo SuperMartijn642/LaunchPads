@@ -17,11 +17,18 @@ fabricApi {
     }
 }
 
+configurations {
+    configLibraryJar
+}
+
 dependencies {
     // Core library
     modImplementation "curse.maven:supermartijn642s-core-lib-454372:${core_library_file}"
     // Config library
     modImplementation "curse.maven:supermartijn642s-config-lib-438332:${config_library_file}"
+    // Loom doesn't load the jars inside remapped mods, and Papyrus needs the one it contains
+    configLibraryJar "curse.maven:supermartijn642s-config-lib-438332:${config_library_file}"
+    modRuntimeOnly zipTree(configurations.configLibraryJar.singleFile).matching { include "META-INF/jars/*.jar" }
 
     // Jade
     modCompileOnly "curse.maven:jade-324717:${jade_file}"
