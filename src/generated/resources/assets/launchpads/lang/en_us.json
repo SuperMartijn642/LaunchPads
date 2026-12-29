@@ -207,6 +207,7 @@
   "config.launchpads.effects.flightTrails.tooltip": "Launched entities leave a trail in the color of the pad",
   "config.launchpads.effects.screenBlips": "Electronic sounds",
   "config.launchpads.effects.screenBlips.tooltip": "The screens of the pads make electronic sounds. When off, they make the normal click",
+  "config.launchpads.effects.screenBlips.play": "Play screen sound",
   "subtitles.launchpads.launch_pad.launch": "Launch pad fires",
   "subtitles.launchpads.launch_pad.settle": "Launch pad settles",
   "subtitles.launchpads.launch_pad.hum": "Launch pad hums",
