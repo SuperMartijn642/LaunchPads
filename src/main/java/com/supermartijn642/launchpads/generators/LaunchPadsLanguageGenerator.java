@@ -222,6 +222,7 @@ public class LaunchPadsLanguageGenerator extends LanguageGenerator {
         this.config("effects.launchAnimations", "Launch animations", "Pads show a moving plate, a flash and rings when they launch something");
         this.config("effects.flightTrails", "Flight trails", "Launched entities leave a trail in the color of the pad");
         this.config("effects.screenBlips", "Electronic sounds", "The screens of the pads make electronic sounds. When off, they make the normal click");
+        this.config("effects.screenBlips.play", "Play screen sound");
 
         // Subtitles
         this.translation("subtitles.launchpads.launch_pad.launch", "Launch pad fires");
