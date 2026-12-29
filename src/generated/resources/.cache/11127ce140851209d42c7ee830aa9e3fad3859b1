@@ -1,4 +1,4 @@
-// this.cache.versionId	-999999999-01-01T00:00:00	Core Lib Generators
+// 1.21.8	2026-12-29T04:14:24.988968	Core Lib Generators
 25f9ddec437eb25c06dd7cb07052eaad005b4776 assets/launchpads/blockstates/advanced_launch_pad.json
 0fb1ed21b0e53b2522ade78339e77d0099b75e1e assets/launchpads/blockstates/launch_pad.json
 fc1b6c456d9fb5127c6aa87515e271de195c1217 assets/launchpads/items/advanced_launch_pad.json
@@ -102,12 +102,12 @@ e10dc6197e3512193680dc14aaf50123e55be867 assets/launchpads/models/item/launch_pa
 e247e0e7bd82c1cdd121b1cd307c00d5d2177a95 assets/launchpads/models/item/launch_pad/yellow.json
 922a9cb7756f9b18259f545265579d1a6450a33d data/launchpads/advancement/liftoff.json
 2087a35d89481e121aeb4a61bf05b8c143532691 data/launchpads/advancement/pinpoint.json
-f65814f76d42f8674bc58a2b7eef355f8cfab7ec data/launchpads/advancement/recipes/advanced_launch_pad.json
-da178fd135e383f8fc563750943d1d202f066bfc data/launchpads/advancement/recipes/launch_pad.json
+49d2dfc7fb7b833859375505be2d28ba2e005121 data/launchpads/advancement/recipes/misc/advanced_launch_pad.json
+1cde4fa4e19749e943532f4083cd5500ddfa8373 data/launchpads/advancement/recipes/misc/launch_pad.json
 2c19b92d3799d595c0fd5ec0dc41fea864d174ef data/launchpads/advancement/root.json
 9d9a2541fa48f2e15268930ad78e7867d50b22b1 data/launchpads/advancement/sorting_office.json
-08bff1c8654e2cfe94555a003eff4125170b013e data/launchpads/loot_table/blocks/advanced_launch_pad.json
-9e936a9b6310faae41849bc2084165df65a2d188 data/launchpads/loot_table/blocks/launch_pad.json
+00fa745b712ba1252b97133f0d7e20c31a73f0b3 data/launchpads/loot_table/blocks/advanced_launch_pad.json
+7756a86b6d5cd3ccffd6c07521aaa210d87df7ab data/launchpads/loot_table/blocks/launch_pad.json
 882a2b3e39308ac5531218ef853ec17546354b6e data/launchpads/recipe/advanced_launch_pad.json
 7f7858488c6238119f71358570ff19ffd013b917 data/launchpads/recipe/launch_pad.json
 686aba251015eaac35da9f79ed5acb902db26833 data/launchpads/tags/entity_type/never_launched.json
