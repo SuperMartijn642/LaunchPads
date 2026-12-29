@@ -5,8 +5,8 @@
 
 **Pads that throw you, items, and mobs in a clean arc, exactly onto the spot you chose!**
 
-[![Modrinth](https://img.shields.io/modrinth/dt/launch-pads?logo=modrinth&label=Modrinth&color=00AF5C)](https://modrinth.com/mod/launch-pads)
-[![CurseForge](https://img.shields.io/curseforge/dt/CURSEFORGE_ID?logo=curseforge&label=CurseForge&color=F16436)](https://www.curseforge.com/minecraft/mc-mods/launch-pads)
+[![Modrinth](https://img.shields.io/modrinth/dt/launch-pads-mod?logo=modrinth&label=Modrinth&color=00AF5C)](https://modrinth.com/mod/launch-pads-mod)
+[![CurseForge](https://img.shields.io/curseforge/dt/1914421?logo=curseforge&label=CurseForge&color=F16436)](https://www.curseforge.com/minecraft/mc-mods/launch-pads)
 [![Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/QEbGyUYB2e)
 </div>
 
@@ -26,7 +26,7 @@ Advanced Launch Pad you can pick up to 4 targets and sort items and mobs between
 - Redstone control for launching and for choosing the target
 - 16 colors
 
-For the full description and the recipes, see the <img width="16" height="16" src="https://cdn.simpleicons.org/modrinth/00AF5C" alt=""> [Modrinth](https://modrinth.com/mod/launch-pads)
+For the full description and the recipes, see the <img width="16" height="16" src="https://cdn.simpleicons.org/modrinth/00AF5C" alt=""> [Modrinth](https://modrinth.com/mod/launch-pads-mod)
 or <img width="16" height="16" src="https://cdn.simpleicons.org/curseforge/F16436" alt=""> [CurseForge](https://www.curseforge.com/minecraft/mc-mods/launch-pads) page.
 
 ![Separator](assets/separator-targets.webp)
