@@ -2,15 +2,19 @@ package com.supermartijn642.launchpads.client;
 
 import com.supermartijn642.launchpads.LaunchPads;
 import com.supermartijn642.launchpads.LaunchPadsConfig;
+import com.supermartijn642.launchpads.LaunchPadsSounds;
 import com.supermartijn642.launchpads.pad.NeonColor;
 import com.supermartijn642.launchpads.pad.PadType;
+import com.supermartijn642.papyrus.api.Message;
 import com.supermartijn642.papyrus.api.screen.*;
-import com.supermartijn642.papyrus.api.screen.preview.PreviewContext;
-import com.supermartijn642.papyrus.api.screen.preview.PreviewPainter;
-import com.supermartijn642.papyrus.api.screen.preview.Previews;
+import com.supermartijn642.papyrus.api.screen.preview.*;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
+
+import java.util.List;
 
 /**
  * The pictures beside the values in the config screen. They read the edited values, so they show changes before they are saved.
@@ -37,6 +41,8 @@ public class ConfigPreviews {
     private static final float STILL_PROGRESS = 0.35f;
     // Sizes in pixels
     private static final int PAD_SIZE = 16, HEAD_SIZE = 10;
+    // The volume the game plays sounds of screens at
+    private static final float SCREEN_SOUND_VOLUME = 0.25f;
 
     public static Widget ranges(PreviewContext context, PadType type, Dimension highlight){
         return Previews.draw(HEIGHT, new RangePainter(context, type, highlight));
@@ -47,7 +53,15 @@ public class ConfigPreviews {
     }
 
     public static Widget effects(PreviewContext context){
-        return Previews.draw(HEIGHT, new EffectsPainter(context));
+        PreviewSound screenSound = PreviewSound.of(
+            Message.translatable("config.launchpads.effects.screenBlips.play", "Play screen sound"),
+            () -> context.get(LaunchPadsConfig.screenBlips) ? LaunchPadsSounds.SCREEN_ON : SoundEvents.UI_BUTTON_CLICK.value(),
+            SoundSource.UI
+        ).volume(() -> SCREEN_SOUND_VOLUME);
+        ContainerWidget preview = new ContainerWidget(new EffectsLayout());
+        preview.add(Previews.draw(HEIGHT, new EffectsPainter(context)));
+        preview.add(Previews.sound(screenSound));
+        return preview;
     }
 
     public enum Dimension {
@@ -71,8 +85,8 @@ public class ConfigPreviews {
 
     private static void drawLabel(DrawContext graphics, Rect area, String text, float centerX, float centerY, int color){
         int width = graphics.getText().width(text), height = graphics.getText().lineHeight();
-        int x = Mth.clamp(Math.round(centerX - width / 2f), area.x() + 1, Math.max(area.x() + 1, area.right() - width - 1));
-        int y = Mth.clamp(Math.round(centerY - height / 2f), area.y() + 1, Math.max(area.y() + 1, area.bottom() - height - 1));
+        int x = Math.clamp(Math.round(centerX - width / 2f), area.x() + 1, Math.max(area.x() + 1, area.right() - width - 1));
+        int y = Math.clamp(Math.round(centerY - height / 2f), area.y() + 1, Math.max(area.y() + 1, area.bottom() - height - 1));
         graphics.fill(x - 1, y - 1, width + 2, height + 1, LABEL_BACKGROUND_COLOR);
         graphics.text(text, x, y, color, false);
     }
@@ -303,6 +317,44 @@ public class ConfigPreviews {
                 graphics.fill(left, y - 2, 1, 5, HIGHLIGHT_COLOR);
                 graphics.fill(right, y - 2, 1, 5, HIGHLIGHT_COLOR);
                 drawLabel(graphics, area, String.valueOf(distance), (left + right) / 2f, y + 6, HIGHLIGHT_COLOR);
+            }
+        }
+    }
+
+    /**
+     * Places the launch with the sound button below it, or beside it when the preview is a low strip.
+     */
+    private static class EffectsLayout implements Layout {
+
+        private static final int WIDTH = 150, BUTTON_WIDTH = 140, BUTTON_HEIGHT = 20;
+        private static final int LOW_HEIGHT = 70;
+
+        @Override
+        public int getPreferredWidth(List<? extends Widget> children){
+            return WIDTH;
+        }
+
+        @Override
+        public int getMinimumWidth(List<? extends Widget> children){
+            return 0;
+        }
+
+        @Override
+        public int getPreferredHeight(List<? extends Widget> children, int width){
+            return HEIGHT;
+        }
+
+        @Override
+        public void arrange(List<? extends Widget> children, Rect area){
+            Widget launch = children.get(0), button = children.get(1);
+            if(area.height() < LOW_HEIGHT && area.width() >= BUTTON_WIDTH + PAD_SIZE * 3){
+                int launchWidth = area.width() - BUTTON_WIDTH;
+                launch.setBounds(new Rect(area.x(), area.y(), launchWidth, area.height()));
+                button.setBounds(new Rect(area.x() + launchWidth, area.y(), BUTTON_WIDTH, area.height()));
+            }else{
+                int launchHeight = Math.max(0, area.height() - BUTTON_HEIGHT);
+                launch.setBounds(new Rect(area.x(), area.y(), area.width(), launchHeight));
+                button.setBounds(new Rect(area.x(), area.y() + launchHeight, area.width(), BUTTON_HEIGHT));
             }
         }
     }
