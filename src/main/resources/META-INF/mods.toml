@@ -52,10 +52,10 @@ mandatory = true
 versionRange = "${core_library_dependency}"
 ordering = "NONE"
 side = "BOTH"
-# Add a dependency on SuperMartijn642's Config Lib
+# Add a dependency on Papyrus
 [[dependencies.${ mod_id }]]
 modId = "papyrus"
 mandatory = true
-versionRange = "${config_library_dependency}"
+versionRange = "${papyrus_dependency}"
 ordering = "NONE"
 side = "BOTH"
