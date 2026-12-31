@@ -35,10 +35,6 @@ public class LaunchPads {
 
     public static final String MODID = "launchpads";
 
-    public static ResourceLocation identifier(String path){
-        return ResourceLocation.fromNamespaceAndPath(MODID, path);
-    }
-
     public static final Logger LOGGER = CommonUtils.getLogger(MODID);
 
     public static final PacketChannel CHANNEL = PacketChannel.create(MODID);
@@ -58,6 +54,10 @@ public class LaunchPads {
     @RegistryEntryAcceptor(namespace = MODID, identifier = "advanced_launch_pad", registry = RegistryEntryAcceptor.Registry.ITEMS)
     public static Item advanced_launch_pad_item;
 
+    public static ResourceLocation identifier(String path){
+        return ResourceLocation.fromNamespaceAndPath(MODID, path);
+    }
+
     public static LaunchPadBlock getBlock(PadType type){
         return switch(type){
             case LAUNCH_PAD -> launch_pad;
@@ -72,7 +72,9 @@ public class LaunchPads {
         };
     }
 
-    // Forge for 1.21 can't pass the context to the constructor yet
+    /**
+     * Forge for 1.21 can't pass the context to the constructor yet.
+     */
     @SuppressWarnings("removal")
     public LaunchPads(){
         FMLJavaModLoadingContext context = FMLJavaModLoadingContext.get();

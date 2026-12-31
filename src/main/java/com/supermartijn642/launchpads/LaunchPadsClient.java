@@ -1,16 +1,9 @@
 package com.supermartijn642.launchpads;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.supermartijn642.core.ClientUtils;
 import com.supermartijn642.core.registry.ClientRegistrationHandler;
-import com.supermartijn642.launchpads.client.AimArc;
-import com.supermartijn642.launchpads.client.AimMode;
-import com.supermartijn642.launchpads.client.FlightTrails;
-import com.supermartijn642.launchpads.client.LaunchPadRenderer;
-import com.supermartijn642.launchpads.client.NeonSprites;
-import com.supermartijn642.launchpads.client.PadItemModel;
-import com.supermartijn642.launchpads.client.PlayerSearchResults;
-import com.supermartijn642.launchpads.client.TrajectoryDisplay;
-import com.supermartijn642.launchpads.client.TrajectoryRenderer;
+import com.supermartijn642.launchpads.client.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.client.renderer.texture.atlas.SpriteSources;
@@ -49,9 +42,11 @@ public class LaunchPadsClient {
         handler.registerBlockModelCutoutRenderType(() -> LaunchPads.advanced_launch_pad);
     }
 
-    // After the entities and block entities, before the see-through blocks
+    /**
+     * After the entities and block entities, before the see-through blocks.
+     */
     private static void renderTrajectories(RenderLevelStageEvent event){
-        Minecraft minecraft = Minecraft.getInstance();
+        Minecraft minecraft = ClientUtils.getMinecraft();
         if(event.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES || minecraft.level == null)
             return;
         double time = minecraft.level.getGameTime() + minecraft.getTimer().getGameTimeDeltaPartialTick(false);

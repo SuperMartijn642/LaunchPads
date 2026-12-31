@@ -12,10 +12,7 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
-/**
- * The sounds and particles of a landing, sent from the server.
- */
-public final class FlightEffects {
+public class FlightEffects {
 
     private static final int RING_PARTICLES = 12;
 
