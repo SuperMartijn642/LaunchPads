@@ -8,13 +8,13 @@ import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/**
- * Esc cancels aim mode instead of opening the pause menu.
- */
 @Mixin(KeyboardHandler.class)
 public class KeyboardHandlerMixin {
 
-    @WrapOperation(method = "keyPress", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;pauseGame(Z)V"))
+    @WrapOperation(
+        method = "keyPress",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;pauseGame(Z)V")
+    )
     private void pauseGame(Minecraft minecraft, boolean pauseOnly, Operation<Void> original){
         if(AimMode.isAiming())
             AimMode.cancel();
