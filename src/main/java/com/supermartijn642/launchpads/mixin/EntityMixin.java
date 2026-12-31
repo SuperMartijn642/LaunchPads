@@ -70,51 +70,79 @@ public abstract class EntityMixin implements FlightEntity {
         this.launchpads$landing = landing;
     }
 
-    @Inject(method = "getGravity", at = @At("HEAD"), cancellable = true)
+    @Inject(
+        method = "getGravity",
+        at = @At("HEAD"),
+        cancellable = true
+    )
     private void getGravity(CallbackInfoReturnable<Double> ci){
         if(this.launchpads$flight != null)
             ci.setReturnValue(0d);
     }
 
-    @Inject(method = "move", at = @At("HEAD"))
+    @Inject(
+        method = "move",
+        at = @At("HEAD")
+    )
     private void moveHead(MoverType type, Vec3 delta, CallbackInfo ci, @Local(argsOnly = true) LocalRef<Vec3> deltaRef){
         if(type == MoverType.SELF && this.launchpads$flight != null)
             deltaRef.set(Flights.beforeMove((Entity)(Object)this, delta));
     }
 
-    @Inject(method = "move", at = @At("RETURN"))
+    @Inject(
+        method = "move",
+        at = @At("RETURN")
+    )
     private void moveReturn(MoverType type, Vec3 delta, CallbackInfo ci){
         if(type == MoverType.SELF)
             Flights.afterMove((Entity)(Object)this);
     }
 
-    @Inject(method = "rideTick", at = @At("TAIL"))
+    @Inject(
+        method = "rideTick",
+        at = @At("TAIL")
+    )
     private void rideTick(CallbackInfo ci){
         Flights.tick((Entity)(Object)this);
     }
 
-    @Inject(method = "saveWithoutId", at = @At("TAIL"))
+    @Inject(
+        method = "saveWithoutId",
+        at = @At("TAIL")
+    )
     private void saveWithoutId(CompoundTag tag, CallbackInfoReturnable<CompoundTag> ci){
         if(this.launchpads$safeFlight)
             tag.putBoolean(SAFE_FLIGHT_KEY, true);
     }
 
-    @Inject(method = "load", at = @At("TAIL"))
+    @Inject(
+        method = "load",
+        at = @At("TAIL")
+    )
     private void load(CompoundTag tag, CallbackInfo ci){
         this.launchpads$safeFlight = tag.getBoolean(SAFE_FLIGHT_KEY);
     }
 
-    @Inject(method = "changeDimension", at = @At("HEAD"))
+    @Inject(
+        method = "changeDimension",
+        at = @At("HEAD")
+    )
     private void changeDimension(DimensionTransition transition, CallbackInfoReturnable<Entity> ci){
         this.launchpads$endByTeleport();
     }
 
-    @Inject(method = "teleportTo(Lnet/minecraft/server/level/ServerLevel;DDDLjava/util/Set;FF)Z", at = @At("HEAD"))
+    @Inject(
+        method = "teleportTo(Lnet/minecraft/server/level/ServerLevel;DDDLjava/util/Set;FF)Z",
+        at = @At("HEAD")
+    )
     private void teleportToLevel(ServerLevel level, double x, double y, double z, Set<RelativeMovement> relative, float yRot, float xRot, CallbackInfoReturnable<Boolean> ci){
         this.launchpads$endByTeleport();
     }
 
-    @Inject(method = "teleportTo(DDD)V", at = @At("HEAD"))
+    @Inject(
+        method = "teleportTo(DDD)V",
+        at = @At("HEAD")
+    )
     private void teleportTo(double x, double y, double z, CallbackInfo ci){
         this.launchpads$endByTeleport();
     }

@@ -4,17 +4,18 @@ import com.supermartijn642.launchpads.client.FlightKeys;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.KeyboardInput;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Releases the movement keys that were held at launch.
- */
 @Mixin(KeyboardInput.class)
 public class KeyboardInputMixin extends Input {
 
-    @Inject(method = "tick", at = @At("TAIL"))
+    @Inject(
+        method = "tick",
+        at = @At("TAIL")
+    )
     private void tick(boolean movingSlowly, float slowdown, CallbackInfo ci){
         if(!FlightKeys.filter(this))
             return;
@@ -23,6 +24,7 @@ public class KeyboardInputMixin extends Input {
         this.leftImpulse = impulse(this.left, this.right) * factor;
     }
 
+    @Unique
     private static float impulse(boolean positive, boolean negative){
         return positive == negative ? 0 : positive ? 1 : -1;
     }
