@@ -1,17 +1,9 @@
 package com.supermartijn642.launchpads;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.supermartijn642.core.ClientUtils;
 import com.supermartijn642.core.registry.ClientRegistrationHandler;
-import com.supermartijn642.launchpads.client.AimArc;
-import com.supermartijn642.launchpads.client.AimHud;
-import com.supermartijn642.launchpads.client.AimMode;
-import com.supermartijn642.launchpads.client.FlightTrails;
-import com.supermartijn642.launchpads.client.LaunchPadRenderer;
-import com.supermartijn642.launchpads.client.NeonSprites;
-import com.supermartijn642.launchpads.client.PadItemModel;
-import com.supermartijn642.launchpads.client.PlayerSearchResults;
-import com.supermartijn642.launchpads.client.TrajectoryDisplay;
-import com.supermartijn642.launchpads.client.TrajectoryRenderer;
+import com.supermartijn642.launchpads.client.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.LevelRenderState;
@@ -45,9 +37,11 @@ public class LaunchPadsClient {
         handler.registerBlockModelCutoutRenderType(() -> LaunchPads.advanced_launch_pad);
     }
 
-    // Called from a mixin, as Core Lib's event comes after water has been drawn
+    /**
+     * Called from a mixin, as Core Lib's event comes after water has been drawn.
+     */
     public static void renderTrajectories(PoseStack poseStack, LevelRenderState state, SubmitNodeCollector collector){
-        Minecraft minecraft = Minecraft.getInstance();
+        Minecraft minecraft = ClientUtils.getMinecraft();
         if(minecraft.level == null)
             return;
         double time = minecraft.level.getGameTime() + minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);

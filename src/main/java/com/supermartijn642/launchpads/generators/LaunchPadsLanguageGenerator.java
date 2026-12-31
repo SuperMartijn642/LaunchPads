@@ -40,7 +40,7 @@ public class LaunchPadsLanguageGenerator extends LanguageGenerator {
         this.translation("launchpads.coordinates", "%s, %s, %s");
 
         // Action bar
-        this.translation("launchpads.action.target", "Target: %s · %s · %s");
+        this.translation("launchpads.action.target", "Target: %s \u00B7 %s \u00B7 %s");
         this.translation("launchpads.action.switched", "Switched to target %s: %s");
         this.translation("launchpads.action.only_target", "%s is the only target");
         this.translation("launchpads.action.target_set", "Target set: %s");
@@ -50,19 +50,19 @@ public class LaunchPadsLanguageGenerator extends LanguageGenerator {
 
         // Jade
         this.translation("config.jade.plugin_launchpads.launch_pad", "Launch Pads");
-        this.translation("launchpads.waila.target", "Target: %s · %s");
+        this.translation("launchpads.waila.target", "Target: %s \u00B7 %s");
         this.translation("launchpads.waila.active_target", "Target %s of %s");
         this.translation("launchpads.waila.target_mode", "Target mode: %s");
 
         // Aim HUD
         this.translation("launchpads.aim.look", "Look at a block");
         this.translation("launchpads.aim.no_block", "Pick where the pad launches to");
-        this.translation("launchpads.aim.controls", "%s: set target · %s: arc height · %s: cancel");
+        this.translation("launchpads.aim.controls", "%s: set target \u00B7 %s: arc height \u00B7 %s: cancel");
         this.translation("launchpads.aim.scroll", "Scroll");
         this.translation("launchpads.aim.scroll_up", "Scroll up");
-        this.translation("launchpads.aim.line", "%s · %s");
+        this.translation("launchpads.aim.line", "%s \u00B7 %s");
         this.translation("launchpads.aim.flight", "%s s");
-        this.translation("launchpads.aim.details", "flight %s s · arc %s");
+        this.translation("launchpads.aim.details", "flight %s s \u00B7 arc %s");
         this.translation("launchpads.aim.raise_arc", "%s to raise the arc");
         this.translation("launchpads.aim.stopped.distance", "Stopped picking a target: too far from the pad");
         this.translation("launchpads.aim.stopped.idle", "Stopped picking a target");
@@ -148,7 +148,7 @@ public class LaunchPadsLanguageGenerator extends LanguageGenerator {
 
         // Filter screens
         this.translation("launchpads.screen.back", "Back to the pad");
-        this.translation("launchpads.screen.filter_title", "%s → %s");
+        this.translation("launchpads.screen.filter_title", "%s \u2192 %s");
         this.translation("launchpads.screen.all.players", "All players");
         this.translation("launchpads.screen.all.animals", "All animals");
         this.translation("launchpads.screen.all.monsters", "All monsters");
