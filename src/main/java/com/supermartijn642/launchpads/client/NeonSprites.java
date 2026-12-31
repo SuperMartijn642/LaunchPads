@@ -29,14 +29,7 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * A sprite source that turns the pad's cyan textures into one set per dye, so the art only has to be drawn once.
- * <p>
- * For every texture and dye it adds two sprites: {@code <output>/<dye>/<name>}, the whole texture with its neon recoloured, and
- * {@code <output>/<dye>/<name>_neon}, only the neon pixels, drawn full bright over the first. Which pixels are neon is listed in the
- * atlas file: {@code neon} colours are recoloured, {@code keep} colours (the red notch) glow but keep their colour. A neon colour
- * is placed on the cyan ramp black, dim, glow, core, hot, white and gets the colour at the same place on the dye's ramp, so the
- * off and flash shades follow the dye too. Frames smaller than {@code size} are centred in a frame of that size (the 14x14
- * plates and 8x8 chevrons, so their mipmaps stay clean). Animations are kept.
+ * The pad textures are only drawn in cyan, this adds a recoloured set per dye. Smaller frames are padded to the given size to keep their mipmaps clean.
  */
 public record NeonSprites(List<ResourceLocation> textures, String output, int size, List<Integer> neon, List<Integer> keep) implements SpriteSource {
 
@@ -49,6 +42,7 @@ public record NeonSprites(List<ResourceLocation> textures, String output, int si
                 if(hex.length() == 6)
                     return DataResult.success(Integer.parseInt(hex, 16));
             }catch(NumberFormatException ignored){
+                // Not a number, so the error below is returned
             }
             return DataResult.error(() -> "Not a colour: " + string);
         },
@@ -62,11 +56,6 @@ public record NeonSprites(List<ResourceLocation> textures, String output, int si
         HEX_COLOR.listOf().optionalFieldOf("keep", List.of()).forGetter(NeonSprites::keep)
     ).apply(instance, NeonSprites::new));
 
-    /**
-     * The sprite of a pad texture in a dye's colours, in the block atlas.
-     * @param name the texture's file name, e.g. {@code lp_side}
-     * @param neon whether to get only the neon pixels
-     */
     public static ResourceLocation sprite(String name, DyeColor color, boolean neon){
         return LaunchPads.identifier("block/pad/" + color.getName() + "/" + name + (neon ? "_neon" : ""));
     }
@@ -145,9 +134,6 @@ public record NeonSprites(List<ResourceLocation> textures, String output, int si
         return CODEC;
     }
 
-    /**
-     * Maps the neon colours of the cyan art to one dye.
-     */
     private static final class Recolor {
 
         private final Int2IntMap colors = new Int2IntOpenHashMap();
@@ -168,10 +154,6 @@ public record NeonSprites(List<ResourceLocation> textures, String output, int si
             }
         }
 
-        /**
-         * @param argb      a pixel of the cyan art
-         * @param neonOnly  whether pixels that don't glow become transparent
-         */
         int apply(int argb, boolean neonOnly){
             int alpha = argb >>> 24;
             if(alpha == 0)
@@ -187,7 +169,7 @@ public record NeonSprites(List<ResourceLocation> textures, String output, int si
         }
 
         /**
-         * Finds the closest point to a colour on the first ramp and returns the same point on the second.
+         * Takes the closest point on the first ramp to the same point on the second, so the off and flash shades follow the dye too.
          */
         private static int map(int rgb, int[] fromRamp, int[] toRamp){
             int bestSegment = 0;
