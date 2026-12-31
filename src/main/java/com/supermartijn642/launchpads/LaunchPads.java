@@ -33,10 +33,6 @@ public class LaunchPads {
 
     public static final String MODID = "launchpads";
 
-    public static Identifier identifier(String path){
-        return Identifier.fromNamespaceAndPath(MODID, path);
-    }
-
     public static final Logger LOGGER = CommonUtils.getLogger(MODID);
 
     public static final PacketChannel CHANNEL = PacketChannel.create(MODID);
@@ -55,6 +51,10 @@ public class LaunchPads {
     public static Item launch_pad_item;
     @RegistryEntryAcceptor(namespace = MODID, identifier = "advanced_launch_pad", registry = RegistryEntryAcceptor.Registry.ITEMS)
     public static Item advanced_launch_pad_item;
+
+    public static Identifier identifier(String path){
+        return Identifier.fromNamespaceAndPath(MODID, path);
+    }
 
     public static LaunchPadBlock getBlock(PadType type){
         return switch(type){
