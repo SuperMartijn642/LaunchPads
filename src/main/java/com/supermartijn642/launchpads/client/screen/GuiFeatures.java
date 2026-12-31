@@ -10,9 +10,6 @@ import org.lwjgl.opengl.GL11;
 
 import java.util.function.BiConsumer;
 
-/**
- * Draws into a buffer source, like a block entity renderer does, into a picture in the GUI.
- */
 final class GuiFeatures {
 
     /**
