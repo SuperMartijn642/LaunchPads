@@ -6,15 +6,8 @@ import net.minecraft.sounds.SoundEvent;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * The mod's sound events. Each is defined in {@code sounds.json} as a vanilla sound with its own pitch and volume. Where two
- * vanilla sounds play together, the second is its own event ending in {@code _air}.
- */
-public final class LaunchPadsSounds {
+public class LaunchPadsSounds {
 
-    /**
-     * How many blocks away the settle sound is heard. It's played by the client, so it's checked there.
-     */
     public static final float SETTLE_RANGE = 8;
 
     private static final Map<String,SoundEvent> SOUNDS = new LinkedHashMap<>();
@@ -50,8 +43,7 @@ public final class LaunchPadsSounds {
     }
 
     /**
-     * @param range how many blocks away players hear the sound; the distance in {@code sounds.json} is ignored for sounds that
-     *              refer to another sound event
+     * The distance in 'sounds.json' is ignored for sounds that refer to another sound event.
      */
     private static SoundEvent create(String path, float range){
         return create(path, SoundEvent.createFixedRangeEvent(LaunchPads.identifier(path), range));
@@ -62,9 +54,6 @@ public final class LaunchPadsSounds {
         return sound;
     }
 
-    /**
-     * @return the paths of all sound events, in order
-     */
     public static Iterable<String> getPaths(){
         return SOUNDS.keySet();
     }

@@ -6,12 +6,11 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 
-/**
- * Measures how large an entity is drawn, by collecting its models instead of drawing them. Hitboxes don't work for fitting
- * entities in a frame: a horse sticks far out of its hitbox and a ghast's tentacles hang below it.
- */
 final class ModelBounds implements MultiBufferSource, VertexConsumer {
 
+    /**
+     * Hitboxes don't work for this: a horse sticks far out of its hitbox and a ghast's tentacles hang below it.
+     */
     private float minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE, radius;
 
     boolean isEmpty(){
@@ -26,9 +25,6 @@ final class ModelBounds implements MultiBufferSource, VertexConsumer {
         return this.maxY - this.minY;
     }
 
-    /**
-     * The largest distance from the vertical axis, so a turning model fits at every angle.
-     */
     float radius(){
         return this.radius;
     }

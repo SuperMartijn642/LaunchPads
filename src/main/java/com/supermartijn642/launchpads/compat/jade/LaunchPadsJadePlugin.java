@@ -8,9 +8,6 @@ import net.minecraft.resources.ResourceLocation;
 import snownee.jade.api.*;
 import snownee.jade.api.config.IPluginConfig;
 
-/**
- * Shows the pad's target and status in Jade's tooltip.
- */
 @WailaPlugin(LaunchPads.MODID)
 public class LaunchPadsJadePlugin implements IBlockComponentProvider, IWailaPlugin {
 
