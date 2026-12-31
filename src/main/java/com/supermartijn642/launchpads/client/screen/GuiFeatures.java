@@ -8,9 +8,6 @@ import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 
 import java.util.function.BiConsumer;
 
-/**
- * Draws submitted features, like a block entity renderer's, into a picture in the GUI. Core Lib has this from 26.1 on.
- */
 final class GuiFeatures {
 
     static void submit(GuiGraphicsHelper helper, int x, int y, int width, int height, BiConsumer<PoseStack,SubmitNodeCollector> submitter){
