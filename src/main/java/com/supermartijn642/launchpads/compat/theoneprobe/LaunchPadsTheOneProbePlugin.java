@@ -13,9 +13,6 @@ import net.neoforged.fml.event.lifecycle.InterModEnqueueEvent;
 
 import java.util.function.Function;
 
-/**
- * Shows the pad's target and status in The One Probe's overlay.
- */
 public class LaunchPadsTheOneProbePlugin {
 
     public static void interModEnqueue(InterModEnqueueEvent e){

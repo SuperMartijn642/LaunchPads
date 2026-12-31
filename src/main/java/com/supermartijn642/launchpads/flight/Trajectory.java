@@ -3,16 +3,11 @@ package com.supermartijn642.launchpads.flight;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
-/**
- * A launch arc: a parabola without air drag from a start position to a target point, with its highest point at {@code apexY}.
- * The preview, the path check, the trajectory display and the flight all use this one formula.
- */
 public record Trajectory(Vec3 start, Vec3 target, double apexY, double gravity, double velocityX, double velocityZ, double upSpeed, double duration) {
 
-    /**
-     * Gravity for entities without their own, and the gravity the screens show (a player's).
-     */
     public static final double DEFAULT_GRAVITY = 0.08;
+    private static final double PATH_STEP = 0.5;
+    private static final int MAX_PATH_SAMPLES = 2048;
 
     public static Trajectory create(Vec3 start, Vec3 target, double apexY, double gravity){
         double up = Math.max(apexY - start.y, 0);
@@ -23,17 +18,13 @@ public record Trajectory(Vec3 start, Vec3 target, double apexY, double gravity, 
     }
 
     /**
-     * The gravity an entity flies with: its own, or {@link #DEFAULT_GRAVITY} if it has none. Must be called before its flight
-     * starts, since a flying entity reports no gravity.
+     * Must be called before the flight starts, since a flying entity reports no gravity.
      */
     public static double gravityOf(Entity entity){
         double gravity = entity.getGravity();
         return gravity < 1e-5 ? DEFAULT_GRAVITY : gravity;
     }
 
-    /**
-     * The apex height for a pad top and a target top.
-     */
     public static double apexY(double padTopY, double targetTopY, int arcHeight){
         return Math.max(padTopY, targetTopY) + arcHeight;
     }
@@ -42,17 +33,25 @@ public record Trajectory(Vec3 start, Vec3 target, double apexY, double gravity, 
         return new Vec3(this.start.x + this.velocityX * time, this.start.y + this.upSpeed * time - this.gravity * time * time / 2, this.start.z + this.velocityZ * time);
     }
 
+    public int samples(){
+        return this.samples(PATH_STEP, 1, MAX_PATH_SAMPLES);
+    }
+
+    public int samples(double step, int min, int max){
+        return Math.clamp((int)Math.ceil(this.duration * Math.sqrt(this.maxSpeedSqr()) / step), min, max);
+    }
+
+    public double sampleTime(int index, int samples){
+        return this.duration * index / samples;
+    }
+
     /**
-     * The velocity of the first tick. Moving by the velocity and then lowering it by the gravity puts the entity on the arc
-     * after every tick.
+     * Half a tick of gravity less, so moving by it and then lowering it by the gravity stays on the arc.
      */
     public Vec3 launchVelocity(){
         return new Vec3(this.velocityX, this.upSpeed - this.gravity / 2, this.velocityZ);
     }
 
-    /**
-     * The highest speed squared along the arc, at the start or at the end.
-     */
     public double maxSpeedSqr(){
         double vertical = Math.max(this.upSpeed, this.gravity * this.duration - this.upSpeed);
         return this.velocityX * this.velocityX + this.velocityZ * this.velocityZ + vertical * vertical;
