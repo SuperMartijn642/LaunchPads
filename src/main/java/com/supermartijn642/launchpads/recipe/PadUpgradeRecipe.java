@@ -19,10 +19,6 @@ import net.minecraft.world.level.Level;
 
 import java.util.List;
 
-/**
- * A shaped recipe whose result, a pad, takes over the data of the pad among its ingredients: colour, power mode and trajectory,
- * and its target becomes target 1. Uses the same json as a shaped recipe.
- */
 public class PadUpgradeRecipe extends NormalCraftingRecipe {
 
     public static final MapCodec<PadUpgradeRecipe> MAP_CODEC = RecordCodecBuilder.mapCodec(
