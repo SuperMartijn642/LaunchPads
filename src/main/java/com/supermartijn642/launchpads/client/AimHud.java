@@ -1,10 +1,11 @@
 package com.supermartijn642.launchpads.client;
 
-import com.supermartijn642.launchpads.block.LaunchPadBlock;
+import com.supermartijn642.core.TextComponents;
 import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
 import com.supermartijn642.launchpads.client.screen.NeonGui;
 import com.supermartijn642.launchpads.pad.NeonColor;
 import com.supermartijn642.launchpads.pad.TargetCheck;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -49,21 +50,21 @@ public final class AimHud {
             TargetCheck check = aim.check();
             boolean clear = check.isUsable() && !check.hitsSomething();
             Component details = clear
-                ? Component.translatable("launchpads.aim.details", LaunchPadBlock.gold(Component.literal(String.format(Locale.ROOT, "%.1f", aim.trajectory().duration() / 20))), LaunchPadBlock.gold(AimMode.arcHeight()))
+                ? Component.translatable("launchpads.aim.details", TextComponents.string(String.format(Locale.ROOT, "%.1f", aim.trajectory().duration() / 20)).color(ChatFormatting.GOLD).get(), TextComponents.number(AimMode.arcHeight()).color(ChatFormatting.GOLD).get())
                 : check.statusText(pad.getPadType());
             // A blocked path can still be set as target, the others can't
             NeonGui.Icon icon = clear ? NeonGui.Icon.CHECK : check.isUsable() ? NeonGui.Icon.WARNING : NeonGui.Icon.BAD;
             int iconColor = clear ? NeonGui.OK : check.isUsable() ? NeonGui.WARNING : NeonGui.BAD;
             panel(graphics, font, centerX, panelY, NeonGui.blockIcon(aim.block()), aim.block().getName(), details, NeonGui.core(color), clear ? NeonGui.MUTED : iconColor, icon, iconColor, clear ? NeonGui.core(color) : iconColor);
             if(check.isUsable() && !clear)
-                hint(graphics, font, centerX, panelY + PANEL_HEIGHT + 4, Component.translatable("launchpads.aim.raise_arc", LaunchPadBlock.gold(Component.translatable("launchpads.aim.scroll_up"))));
+                hint(graphics, font, centerX, panelY + PANEL_HEIGHT + 4, Component.translatable("launchpads.aim.raise_arc", TextComponents.translation("launchpads.aim.scroll_up").color(ChatFormatting.GOLD).get()));
         }
 
         hint(graphics, font, centerX, graphics.guiHeight() - CONTROLS_OFFSET, Component.translatable(
             "launchpads.aim.controls",
-            LaunchPadBlock.gold(minecraft.options.keyUse.getTranslatedKeyMessage()),
-            LaunchPadBlock.gold(Component.translatable("launchpads.aim.scroll")),
-            LaunchPadBlock.gold(minecraft.options.keyAttack.getTranslatedKeyMessage())
+            TextComponents.fromTextComponent(minecraft.options.keyUse.getTranslatedKeyMessage().copy()).color(ChatFormatting.GOLD).get(),
+            TextComponents.translation("launchpads.aim.scroll").color(ChatFormatting.GOLD).get(),
+            TextComponents.fromTextComponent(minecraft.options.keyAttack.getTranslatedKeyMessage().copy()).color(ChatFormatting.GOLD).get()
         ));
     }
 
