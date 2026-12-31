@@ -9,30 +9,64 @@ import com.supermartijn642.launchpads.pad.NeonColor;
 import net.minecraft.Util;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.util.Mth;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
 
-/**
- * A text field in the neon look. Left-click places the cursor and right-click clears the text.
- */
 public class NeonTextField extends TextFieldWidget {
 
     private static final long DOUBLE_CLICK_TIME = 250;
 
-    private final NeonColor color;
+    private NeonColor color;
     private String hint = "";
+    private boolean visible = true;
     private long lastClickTime;
     private boolean dragged;
     private int dragX, dragY;
 
-    public NeonTextField(int x, int y, int width, int height, String text, int maxLength, Consumer<String> changeListener, NeonColor color){
-        super(x, y, width, height, text, maxLength, changeListener);
+    public NeonTextField(int x, int y, int width, int height, int maxLength, @Nullable Consumer<String> changeListener, NeonColor color){
+        super(x, y, width, height, "", maxLength, changeListener);
         this.color = color;
         this.setTextColors(NeonGui.INK, NeonGui.MUTED, NeonGui.MUTED);
     }
 
+    public void show(String text, String hint, NeonColor color){
+        this.setTextSuppressed(text);
+        this.cursorPosition = this.selectionPos = this.getText().length();
+        this.hint = hint;
+        this.color = color;
+        this.visible = true;
+    }
+
+    public void hide(){
+        this.visible = false;
+        this.dragged = false;
+        this.setSelected(false);
+    }
+
+    public boolean isVisible(){
+        return this.visible;
+    }
+
+    public boolean contains(int mouseX, int mouseY){
+        return NeonGui.inside(mouseX, mouseY, this.x, this.y, this.width(), this.height);
+    }
+
+    @Override
+    public int width(){
+        return this.visible ? super.width() : 0;
+    }
+
+    @Override
+    public void update(){
+        if(this.visible)
+            super.update();
+    }
+
     @Override
     public void render(WidgetRenderContext context, GuiGraphicsHelper graphics, int mouseX, int mouseY){
+        if(!this.visible)
+            return;
         // Core Lib doesn't pass drags on to widgets, so they're followed from frame to frame
         if(this.dragged && this.selected && (mouseX != this.dragX || mouseY != this.dragY)){
             this.cursorPosition = this.getMousePositionIndex(mouseX);
@@ -55,15 +89,15 @@ public class NeonTextField extends TextFieldWidget {
     }
 
     /**
-     * Grey text shown while the field is empty. Core Lib's suggestion always gets "..." added, also when it fits.
+     * Core Lib's suggestion always gets "..." added, also when it fits.
      */
     public void setHint(String hint){
-        this.hint = hint == null ? "" : hint;
+        this.hint = hint;
     }
 
     @Override
     public boolean mousePressed(int mouseX, int mouseY, int button, boolean hasBeenHandled){
-        if(!hasBeenHandled && NeonGui.inside(mouseX, mouseY, this.x, this.y, this.width, this.height)){
+        if(!hasBeenHandled && this.contains(mouseX, mouseY)){
             this.setSelected(true);
             if(button == InputConstants.MOUSE_BUTTON_RIGHT)
                 this.clear();
@@ -103,9 +137,6 @@ public class NeonTextField extends TextFieldWidget {
         return super.mouseReleased(mouseX, mouseY, button, hasBeenHandled);
     }
 
-    /**
-     * The position in the text under the mouse.
-     */
     private int getMousePositionIndex(int mouseX){
         int offset = Mth.floor(mouseX) - this.x - 4;
         String visible = ClientUtils.getFontRenderer().plainSubstrByWidth(this.getText().substring(this.lineScrollOffset), Math.min(offset, this.width - 8));
