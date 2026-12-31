@@ -1,5 +1,6 @@
 package com.supermartijn642.launchpads.client;
 
+import com.supermartijn642.core.ClientUtils;
 import com.supermartijn642.launchpads.LaunchPadsConfig;
 import com.supermartijn642.launchpads.flight.Flights;
 import com.supermartijn642.launchpads.flight.LaunchFlight;
@@ -15,18 +16,12 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/**
- * The trail of dust in the pad's colour behind flying entities, see {@link LaunchPadsConfig#flightTrails}.
- */
-public final class FlightTrails {
+public class FlightTrails {
 
-    /**
-     * Distance between two trail particles, in blocks.
-     */
     private static final double SPACING = 0.4;
     private static final int MAX_PER_TICK = 12;
     /**
-     * Particles closer than this to the camera of a player watching their own flight are left out, so they don't block the view.
+     * Closer to the camera, the particles would block the view of a player watching their own flight.
      */
     private static final double CAMERA_CLEARANCE = 2;
 
@@ -37,7 +32,7 @@ public final class FlightTrails {
     }
 
     public static void tick(){
-        Minecraft minecraft = Minecraft.getInstance();
+        Minecraft minecraft = ClientUtils.getMinecraft();
         if(minecraft.level == null || minecraft.isPaused()){
             if(minecraft.level == null)
                 FLYING.clear();

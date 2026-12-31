@@ -1,5 +1,6 @@
 package com.supermartijn642.launchpads.client;
 
+import com.supermartijn642.core.ClientUtils;
 import com.supermartijn642.launchpads.LaunchPads;
 import com.supermartijn642.launchpads.flight.Flights;
 import com.supermartijn642.launchpads.flight.LaunchFlight;
@@ -7,16 +8,12 @@ import com.supermartijn642.launchpads.flight.Trajectory;
 import com.supermartijn642.launchpads.packets.PacketFlightEnd;
 import com.supermartijn642.launchpads.packets.PacketLaunch;
 import com.supermartijn642.launchpads.packets.PacketLaunchReceived;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/**
- * Starts and ends flights on the client from the server's packets.
- */
-public final class ClientFlights {
+public class ClientFlights {
 
     public static void onLaunch(Level level, PacketLaunch packet){
         Entity entity = level.getEntity(packet.entityId);
@@ -33,11 +30,9 @@ public final class ClientFlights {
         flight.skip(packet.moves);
         Flights.start(entity, flight);
         FlightTrails.track(entity, flight);
-        Flights.setSafeFlight(entity, packet.safeFlight);
-        for(Entity passenger : entity.getIndirectPassengers())
-            Flights.setSafeFlight(passenger, packet.safeFlight);
+        Flights.setSafeFlightWithPassengers(entity, packet.safeFlight);
 
-        LocalPlayer player = Minecraft.getInstance().player;
+        LocalPlayer player = ClientUtils.getMinecraft().player;
         if(player != null && (entity == player || entity.hasIndirectPassenger(player))){
             if(entity.isLocalInstanceAuthoritative())
                 LaunchPads.CHANNEL.sendToServer(new PacketLaunchReceived(packet.flightId));

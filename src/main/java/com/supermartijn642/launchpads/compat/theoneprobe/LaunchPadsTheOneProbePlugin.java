@@ -9,9 +9,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
-/**
- * Shows the pad's target and status in The One Probe's overlay.
- */
 public class LaunchPadsTheOneProbePlugin implements TheOneProbePlugin, IProbeInfoProvider {
 
     @Override
