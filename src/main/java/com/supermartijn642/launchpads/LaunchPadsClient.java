@@ -1,25 +1,13 @@
 package com.supermartijn642.launchpads;
 
+import com.supermartijn642.core.ClientUtils;
 import com.supermartijn642.core.registry.ClientRegistrationHandler;
-import com.supermartijn642.launchpads.client.AimArc;
-import com.supermartijn642.launchpads.client.AimHud;
-import com.supermartijn642.launchpads.client.AimMode;
-import com.supermartijn642.launchpads.client.FlightTrails;
-import com.supermartijn642.launchpads.client.LaunchPadRenderer;
-import com.supermartijn642.launchpads.client.NeonSprites;
-import com.supermartijn642.launchpads.client.PadItemModel;
-import com.supermartijn642.launchpads.client.PlayerSearchResults;
-import com.supermartijn642.launchpads.client.TrajectoryDisplay;
-import com.supermartijn642.launchpads.client.TrajectoryRenderer;
+import com.supermartijn642.launchpads.client.*;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RegisterSpriteSourcesEvent;
-import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
+import net.neoforged.neoforge.client.event.*;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -42,7 +30,7 @@ public class LaunchPadsClient {
         });
         eventBus.addListener((Consumer<RegisterGuiLayersEvent>)e -> e.registerAbove(VanillaGuiLayers.CROSSHAIR, LaunchPads.identifier("aim_hud"), (graphics, deltaTracker) -> {
             // Hidden together with the crosshair
-            if(!Minecraft.getInstance().gui.hud.isHidden())
+            if(!ClientUtils.getMinecraft().gui.hud.isHidden())
                 AimHud.render(graphics, deltaTracker);
         }));
         NeoForge.EVENT_BUS.addListener(LaunchPadsClient::renderTrajectories);
@@ -52,7 +40,7 @@ public class LaunchPadsClient {
     }
 
     private static void renderTrajectories(SubmitCustomGeometryEvent event){
-        Minecraft minecraft = Minecraft.getInstance();
+        Minecraft minecraft = ClientUtils.getMinecraft();
         if(minecraft.level == null)
             return;
         double time = minecraft.level.getGameTime() + minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
