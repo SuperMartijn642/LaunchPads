@@ -10,11 +10,8 @@ import net.minecraft.world.item.Item;
 import java.util.EnumMap;
 import java.util.Map;
 
-public final class LaunchPadsTags {
+public class LaunchPadsTags {
 
-    /**
-     * Entities pads never launch: bosses, shulkers, and fixed or technical entities.
-     */
     public static final TagKey<EntityType<?>> NEVER_LAUNCHED = TagKey.create(Registries.ENTITY_TYPE, LaunchPads.identifier("never_launched"));
     public static final TagKey<EntityType<?>> BOSSES = TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath("c", "bosses"));
     public static final TagKey<Item> LAUNCH_PADS = TagKey.create(Registries.ITEM, LaunchPads.identifier("launch_pads"));
@@ -28,8 +25,5 @@ public final class LaunchPadsTags {
 
     public static TagKey<Item> dyes(DyeColor color){
         return DYES_BY_COLOR.get(color);
-    }
-
-    private LaunchPadsTags(){
     }
 }

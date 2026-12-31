@@ -34,11 +34,6 @@ public final class TargetChecker {
      * Room needed above a target: 2 blocks, or 1 when only items can be sent there.
      */
     public static final double ROOM_HEIGHT = 2, ITEM_ROOM_HEIGHT = 1;
-    /**
-     * Distance between two boxes of the path check, in blocks along the arc.
-     */
-    private static final double PATH_STEP = 0.5;
-    private static final int MAX_PATH_SAMPLES = 2048;
     private static final double LIFT = 0.01;
 
     /**
@@ -143,12 +138,10 @@ public final class TargetChecker {
      * Like {@link #findPathHit(Level, Trajectory)}, with the time of the hit.
      */
     public static Optional<PathHit> findFirstHit(Level level, Trajectory trajectory){
-        double speed = Math.sqrt(trajectory.maxSpeedSqr());
-        int samples = (int)Math.min(Math.ceil(trajectory.duration() * speed / PATH_STEP), MAX_PATH_SAMPLES);
-        samples = Math.max(samples, 1);
+        int samples = trajectory.samples();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for(int i = 0; i <= samples; i++){
-            double time = trajectory.duration() * i / samples;
+            double time = trajectory.sampleTime(i, samples);
             Vec3 point = trajectory.pointAt(time);
             AABB box = new AABB(point.x - BOX_WIDTH / 2, point.y + LIFT, point.z - BOX_WIDTH / 2, point.x + BOX_WIDTH / 2, point.y + LIFT + PATH_BOX_HEIGHT, point.z + BOX_WIDTH / 2);
             VoxelShape boxShape = Shapes.create(box);

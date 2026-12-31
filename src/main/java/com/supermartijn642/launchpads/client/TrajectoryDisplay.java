@@ -1,18 +1,13 @@
 package com.supermartijn642.launchpads.client;
 
+import com.supermartijn642.core.ClientUtils;
 import com.supermartijn642.launchpads.LaunchPadsConfig;
 import com.supermartijn642.launchpads.block.LaunchPadBlock;
 import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
 import com.supermartijn642.launchpads.client.screen.NeonGui;
 import com.supermartijn642.launchpads.flight.Trajectory;
-import com.supermartijn642.launchpads.pad.NeonColor;
-import com.supermartijn642.launchpads.pad.PadData;
-import com.supermartijn642.launchpads.pad.TargetCheck;
-import com.supermartijn642.launchpads.pad.TargetMode;
-import com.supermartijn642.launchpads.pad.TargetSlot;
-import com.supermartijn642.launchpads.pad.TrajectoryMode;
+import com.supermartijn642.launchpads.pad.*;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
@@ -20,30 +15,15 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Collections;
-import java.util.List;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-/**
- * The trajectory display: draws the arcs of pads that have Show trajectory on, for players near any part of the arc.
- */
-public final class TrajectoryDisplay {
+public class TrajectoryDisplay {
 
     private static final Set<LaunchPadBlockEntity> PADS = Collections.newSetFromMap(new WeakHashMap<>());
-    /**
-     * How strongly the part of an arc after a block in the way is drawn.
-     */
-    private static final float FAINT = 0.35f;
-    /**
-     * When a pad shows all its targets, the arc of the active one is wide, with moving dashes, and the others are thin, faint and
-     * still.
-     */
     private static final float ACTIVE_WIDTH = 1.4f, OTHER_WIDTH = 0.6f, OTHER_ALPHA = 0.5f;
     private static final float ACTIVE_MARKER = 1.15f, OTHER_MARKER = 0.75f;
 
-    /**
-     * Remembers a pad loaded on the client, called every tick from the pad.
-     */
     public static void track(LaunchPadBlockEntity pad){
         PADS.add(pad);
     }
@@ -53,7 +33,7 @@ public final class TrajectoryDisplay {
     }
 
     public static void render(TrajectoryRenderer.Batch batch){
-        Minecraft minecraft = Minecraft.getInstance();
+        Minecraft minecraft = ClientUtils.getMinecraft();
         Player player = minecraft.player;
         if(minecraft.level == null || player == null)
             return;
@@ -105,29 +85,19 @@ public final class TrajectoryDisplay {
         float alpha = other ? OTHER_ALPHA : 1;
         float width = active ? ACTIVE_WIDTH : other ? OTHER_WIDTH : 1;
         float markerScale = active ? ACTIVE_MARKER : other ? OTHER_MARKER : 1;
-        double duration = trajectory.duration();
         if(!check.isUsable()){
-            batch.arc(trajectory, List.of(new TrajectoryRenderer.Span(0, duration, bad, bad, alpha, false)), width);
+            batch.arc(trajectory, bad, bad, alpha, false, width);
             batch.marker(trajectory.target(), bad, bad, true, alpha, markerScale, false);
         }else if(check.pathHit().isPresent()){
-            BlockPos hit = check.pathHit().get();
-            double hitTime = TrajectoryRenderer.hitTime(trajectory, hit);
-            batch.arc(trajectory, List.of(
-                new TrajectoryRenderer.Span(0, hitTime, bad, bad, alpha, false),
-                new TrajectoryRenderer.Span(hitTime, duration, core, glow, FAINT * alpha, false)
-            ), width);
-            batch.cross(trajectory.pointAt(hitTime), bad);
+            double hitTime = TrajectoryRenderer.hitTime(trajectory, check.pathHit().get());
+            batch.blockedArc(trajectory, hitTime, core, glow, bad, alpha, width);
             batch.marker(trajectory.target(), core, glow, false, alpha, markerScale, !other);
         }else{
-            batch.arc(trajectory, List.of(new TrajectoryRenderer.Span(0, duration, core, glow, alpha, !other)), width);
+            batch.arc(trajectory, core, glow, alpha, !other, width);
             batch.marker(trajectory.target(), core, glow, false, alpha, markerScale, !other);
         }
     }
 
-    /**
-     * The colour of one of the Advanced Launch Pad's targets when it shows all of them: each in its own shade of the pad's colour,
-     * except the active one, which has the pad's colour itself.
-     */
     public static int shade(NeonColor color, int index){
         return switch(index){
             case 1 -> NeonColor.blend(color.core(), color.hot(), 0.55f);
@@ -144,8 +114,5 @@ public final class TrajectoryDisplay {
                 return true;
         }
         return false;
-    }
-
-    private TrajectoryDisplay(){
     }
 }
