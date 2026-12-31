@@ -1,15 +1,13 @@
 package com.supermartijn642.launchpads.client;
 
+import com.supermartijn642.core.ClientUtils;
+import com.supermartijn642.core.TextComponents;
 import com.supermartijn642.launchpads.LaunchPads;
 import com.supermartijn642.launchpads.LaunchPadsSounds;
 import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
 import com.supermartijn642.launchpads.flight.Trajectory;
 import com.supermartijn642.launchpads.packets.PacketAim;
-import com.supermartijn642.launchpads.pad.NeonColor;
-import com.supermartijn642.launchpads.pad.PadType;
-import com.supermartijn642.launchpads.pad.TargetCheck;
-import com.supermartijn642.launchpads.pad.TargetChecker;
-import com.supermartijn642.launchpads.pad.TargetSlot;
+import com.supermartijn642.launchpads.pad.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -19,10 +17,10 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -35,32 +33,16 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
-/**
- * Aim mode: the player picks a target for one of a pad's target slots by looking at a block. Right-click sets
- * the target, scrolling changes the arc height, left-click or Esc cancels.
- */
-public final class AimMode {
+public class AimMode {
 
-    /**
-     * Aim mode ends after this many ticks without moving, looking or pressing anything.
-     */
     private static final int IDLE_TIMEOUT = 30 * 20;
-    /**
-     * How many blocks without collision (plants, double plants) the aimed block may be moved down.
-     */
     private static final int MAX_STEP_DOWN = 2;
 
-    /**
-     * How long a target that was just set blinks, how often, and how long it then fades out.
-     */
     static final int FLASH_BLINK_TICKS = 12, FLASH_BLINKS = 3, FLASH_FADE_TICKS = 16;
 
     private static @Nullable Flash flash;
     private static @Nullable BlockPos pad;
     private static @Nullable ClientLevel level;
-    /**
-     * Counts the times aim mode started, so the hum of an earlier one stops.
-     */
     private static int session;
     private static int index;
     private static int arcHeight;
@@ -69,81 +51,13 @@ public final class AimMode {
     private static @Nullable Vec3 lastPosition;
     private static float lastYaw, lastPitch;
     private static @Nullable Aim aim;
-    /**
-     * Set while the button that ended aim mode is still held, so it doesn't mine or use an item afterwards.
-     */
     private static boolean suppressAttack, suppressUse;
-
-    /**
-     * What the player is aiming at.
-     * @param target     the target block
-     * @param block      that block
-     * @param check      the check of the target with the current arc height
-     * @param trajectory the arc to the target
-     * @param hit        the first block along the arc, when the target is usable
-     * @param outOfRange whether the target is outside the pad's range; the arc is red beyond {@link #rangeTime}
-     * @param rangeTime  the flight time at which the arc leaves the pad's range
-     */
-    public record Aim(BlockPos target, Block block, TargetCheck check, Trajectory trajectory, Optional<TargetChecker.PathHit> hit, boolean outOfRange, double rangeTime) {
-
-        public boolean canSet(){
-            return this.check.isUsable();
-        }
-
-        public Vec3 landingPoint(){
-            return this.trajectory.pointAt(this.trajectory.duration());
-        }
-    }
-
-    /**
-     * A target that was just set, shown blinking and fading out in its pad's colour.
-     */
-    public static final class Flash {
-
-        private final BlockPos pad;
-        private final ClientLevel level;
-        private final NeonColor color;
-        private final Aim aim;
-        private int age;
-        /**
-         * Whether the pad's screen opens again after the flash, unless the player does something else.
-         */
-        private boolean reopen = true;
-
-        private Flash(BlockPos pad, ClientLevel level, NeonColor color, Aim aim){
-            this.pad = pad;
-            this.level = level;
-            this.color = color;
-            this.aim = aim;
-        }
-
-        public NeonColor color(){
-            return this.color;
-        }
-
-        public Aim aim(){
-            return this.aim;
-        }
-
-        public int age(){
-            return this.age;
-        }
-
-        /**
-         * Leaves the pad's screen closed.
-         */
-        private void skipReopen(){
-            if(this.reopen)
-                LaunchPads.CHANNEL.sendToServer(PacketAim.stop(this.pad));
-            this.reopen = false;
-        }
-    }
 
     public static void start(LaunchPadBlockEntity padEntity, int targetIndex){
         if(flash != null)
             flash.skipReopen();
         flash = null;
-        Minecraft minecraft = Minecraft.getInstance();
+        Minecraft minecraft = ClientUtils.getMinecraft();
         pad = padEntity.getBlockPos();
         level = minecraft.level;
         session++;
@@ -163,9 +77,6 @@ public final class AimMode {
         minecraft.getSoundManager().play(new ChargeSound());
     }
 
-    /**
-     * Ends aim mode without changes and tells the server.
-     */
     public static void stop(){
         if(pad == null)
             return;
@@ -173,9 +84,6 @@ public final class AimMode {
         end();
     }
 
-    /**
-     * Ends aim mode with the cancel sound.
-     */
     public static void cancel(){
         if(pad == null)
             return;
@@ -189,9 +97,6 @@ public final class AimMode {
         aim = null;
     }
 
-    /**
-     * Forgets aim mode without telling the server, when leaving the world.
-     */
     public static void reset(){
         end();
         flash = null;
@@ -234,12 +139,6 @@ public final class AimMode {
         return entity instanceof LaunchPadBlockEntity launchPad ? launchPad : null;
     }
 
-    // Input
-
-    /**
-     * Left-click.
-     * @return whether the click was used by aim mode
-     */
     public static boolean onAttack(){
         if(pad != null){
             suppressAttack = true;
@@ -251,10 +150,6 @@ public final class AimMode {
         return false;
     }
 
-    /**
-     * Right-click, also called every few ticks while the button is held.
-     * @return whether the click was used by aim mode
-     */
     public static boolean onUse(){
         // Still held from an earlier click, like the one that set the target
         if(suppressUse)
@@ -280,9 +175,6 @@ public final class AimMode {
         return true;
     }
 
-    /**
-     * Whether holding the attack button should do nothing.
-     */
     public static boolean blocksAttack(){
         return pad != null || suppressAttack;
     }
@@ -300,10 +192,8 @@ public final class AimMode {
         }
     }
 
-    // Tick
-
     public static void tick(){
-        Minecraft minecraft = Minecraft.getInstance();
+        Minecraft minecraft = ClientUtils.getMinecraft();
         if(suppressAttack && !minecraft.options.keyAttack.isDown())
             suppressAttack = false;
         if(suppressUse && !minecraft.options.keyUse.isDown())
@@ -320,7 +210,7 @@ public final class AimMode {
         }
         if(player.position().distanceTo(Vec3.atCenterOf(pad)) > entity.aimRange()){
             cancel();
-            player.displayClientMessage(Component.translatable("launchpads.aim.stopped.distance"), true);
+            player.displayClientMessage(TextComponents.translation("launchpads.aim.stopped.distance").get(), true);
             return;
         }
 
@@ -335,7 +225,7 @@ public final class AimMode {
         lastPitch = player.getXRot();
         if(idleTicks >= IDLE_TIMEOUT){
             cancel();
-            player.displayClientMessage(Component.translatable("launchpads.aim.stopped.idle"), true);
+            player.displayClientMessage(TextComponents.translation("launchpads.aim.stopped.idle").get(), true);
             return;
         }
 
@@ -364,12 +254,8 @@ public final class AimMode {
         return minecraft.options.keyAttack.isDown() || minecraft.options.keyUse.isDown() || minecraft.options.keyJump.isDown() || minecraft.options.keyShift.isDown();
     }
 
-    /**
-     * Finds the block the player looks at and checks it as a target of the pad.
-     */
     private static @Nullable Aim findAim(LaunchPadBlockEntity entity){
-        Minecraft minecraft = Minecraft.getInstance();
-        LocalPlayer player = minecraft.player;
+        Player player = ClientUtils.getPlayer();
         if(player == null || level == null)
             return null;
         PadType type = entity.getPadType();
@@ -417,8 +303,7 @@ public final class AimMode {
     }
 
     /**
-     * Plants and other blocks without collision aim at the block under them; water stays a target, and so does lava, so the
-     * player sees it can't be landed on.
+     * Water stays a target, and so does lava, so the player sees it can't be landed on.
      */
     private static BlockPos stepDown(BlockPos pos){
         if(level == null)
@@ -434,12 +319,55 @@ public final class AimMode {
     }
 
     private static void playSound(SoundEvent sound){
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, 1, 1));
+        ClientUtils.getMinecraft().getSoundManager().play(SimpleSoundInstance.forUI(sound, 1, 1));
     }
 
-    /**
-     * The charge hum while aiming: beacon ambient rising from pitch 1.4 to 1.8 over 3 seconds.
-     */
+    public record Aim(BlockPos target, Block block, TargetCheck check, Trajectory trajectory, Optional<TargetChecker.PathHit> hit, boolean outOfRange, double rangeTime) {
+
+        public boolean canSet(){
+            return this.check.isUsable();
+        }
+
+        public Vec3 landingPoint(){
+            return this.trajectory.pointAt(this.trajectory.duration());
+        }
+    }
+
+    public static final class Flash {
+
+        private final BlockPos pad;
+        private final ClientLevel level;
+        private final NeonColor color;
+        private final Aim aim;
+        private int age;
+        private boolean reopen = true;
+
+        private Flash(BlockPos pad, ClientLevel level, NeonColor color, Aim aim){
+            this.pad = pad;
+            this.level = level;
+            this.color = color;
+            this.aim = aim;
+        }
+
+        public NeonColor color(){
+            return this.color;
+        }
+
+        public Aim aim(){
+            return this.aim;
+        }
+
+        public int age(){
+            return this.age;
+        }
+
+        private void skipReopen(){
+            if(this.reopen)
+                LaunchPads.CHANNEL.sendToServer(PacketAim.stop(this.pad));
+            this.reopen = false;
+        }
+    }
+
     private static class ChargeSound extends AbstractTickableSoundInstance {
 
         private static final int RISE_TICKS = 3 * 20;
@@ -464,8 +392,5 @@ public final class AimMode {
             }
             this.pitch = Mth.lerp(Math.min(AimMode.aimTicks / (float)RISE_TICKS, 1), 1, END_PITCH);
         }
-    }
-
-    private AimMode(){
     }
 }
