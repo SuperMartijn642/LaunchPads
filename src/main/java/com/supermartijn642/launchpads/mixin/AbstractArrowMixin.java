@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Arrows move themselves instead of through {@link net.minecraft.world.entity.Entity#move}, so their flights are followed here.
+ * Arrows move themselves instead of through {@code Entity#move}, so their flights are followed here.
  */
 @Mixin(AbstractArrow.class)
 public abstract class AbstractArrowMixin implements FlightArrow {
@@ -38,12 +38,18 @@ public abstract class AbstractArrowMixin implements FlightArrow {
         this.shakeTime = 0;
     }
 
-    @Inject(method = "tick", at = @At("HEAD"))
+    @Inject(
+        method = "tick",
+        at = @At("HEAD")
+    )
     private void tickHead(CallbackInfo ci){
         Flights.beforeArrowTick((AbstractArrow)(Object)this);
     }
 
-    @Inject(method = "tick", at = @At("RETURN"))
+    @Inject(
+        method = "tick",
+        at = @At("RETURN")
+    )
     private void tickReturn(CallbackInfo ci){
         Flights.afterArrowTick((AbstractArrow)(Object)this);
     }
