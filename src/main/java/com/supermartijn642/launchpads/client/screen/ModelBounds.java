@@ -25,12 +25,11 @@ import org.joml.Quaternionf;
 
 import java.util.List;
 
-/**
- * Measures how large an entity is drawn, by collecting its models instead of drawing them. Hitboxes don't work for fitting
- * entities in a frame: a horse sticks far out of its hitbox and a ghast's tentacles hang below it.
- */
 final class ModelBounds implements SubmitNodeCollector {
 
+    /**
+     * Hitboxes don't work for this: a horse sticks far out of its hitbox and a ghast's tentacles hang below it.
+     */
     private float minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE, radius;
 
     boolean isEmpty(){
@@ -45,9 +44,6 @@ final class ModelBounds implements SubmitNodeCollector {
         return this.maxY - this.minY;
     }
 
-    /**
-     * The largest distance from the vertical axis, so a turning model fits at every angle.
-     */
     float radius(){
         return this.radius;
     }

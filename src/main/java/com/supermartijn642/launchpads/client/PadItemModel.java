@@ -21,12 +21,11 @@ import org.jspecify.annotations.Nullable;
 import java.util.EnumMap;
 import java.util.Map;
 
-/**
- * Item model {@code launchpads:pad_color}: shows the model of the pad item's colour. A pad isn't a dye, so vanilla's
- * {@code dye} component can't be used to select on.
- */
 public class PadItemModel implements ItemModel {
 
+    /**
+     * A pad isn't a dye, so vanilla's 'dye' component can't be used to select on.
+     */
     public static final String TYPE = "pad_color";
 
     private final Map<DyeColor,ItemModel> models;

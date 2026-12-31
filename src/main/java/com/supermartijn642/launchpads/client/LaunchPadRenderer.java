@@ -5,7 +5,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.supermartijn642.launchpads.LaunchPads;
 import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
-import com.supermartijn642.launchpads.generators.LaunchPadsModelGenerator;
 import com.supermartijn642.launchpads.pad.PadData;
 import com.supermartijn642.launchpads.pad.PadType;
 import com.supermartijn642.launchpads.pad.TargetCheck;
@@ -31,53 +30,29 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
-/**
- * Draws a pad's moving parts: the launch plate, the chevron insert on it and the telescopic piston under it. The base is the block
- * model.
- * <p>
- * At rest the plate lies flat on the base and only the chevrons turn to the target. On a launch three sleeves shoot out one after the
- * other, each leaning a little more toward the target, with the plate on top tilted 22.5° toward it; then everything settles back.
- * Every part is drawn twice: in the world's light, and its neon pixels full bright. The sprites are the dyed ones from
- * {@link NeonSprites}.
- */
 public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEntity,LaunchPadRenderer.State> {
+
+    public static final String CHEVRON_TEXTURE = "lp_chevrons";
 
     private static final RenderType CUTOUT = RenderTypes.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS);
     private static final RenderType TRANSLUCENT = RenderTypes.entityTranslucent(TextureAtlas.LOCATION_BLOCKS);
 
-    /**
-     * The launch: the plate rises, holds, settles back with a small overshoot, and the neon flash fades, all in ticks
-     */
     public static final int RISE_TICKS = 2, HOLD_TICKS = 2, SETTLE_TICKS = 8, FLASH_TICKS = 10;
     private static final float OVERSHOOT = 0.03f;
-    /**
-     * How far the plate is thrown up, in pixels, and how far it tilts toward the target, in degrees
-     */
     private static final float PLATE_RISE = 8, PLATE_TILT = 22.5f;
-    /**
-     * The piston: a collar fixed in the shaft and three sleeves inside it. All are equally high and rest on the shaft's floor. Half
-     * widths in pixels, and how far each sleeve leans on the one below it in degrees (4°, 9° and 15° in all)
-     */
     private static final float SLEEVE_HEIGHT = 3.5f, COLLAR_HALF_WIDTH = 6;
     private static final float[] SLEEVE_HALF_WIDTHS = {5, 4, 3};
     private static final float[] SLEEVE_LEANS = {4, 5, 6};
-    /**
-     * At rest the plate is sunk halfway into the base
-     */
     private static final float PLATE_HALF_WIDTH = 7, PLATE_THICKNESS = 1, PLATE_SUNK = 0.5f, CHEVRONS_HALF_WIDTH = 5, CHEVRONS_HEIGHT = 0.25f;
-    /**
-     * The first filled pixel in each row of the plate's disc, its edge follows these
-     */
     private static final int[] PLATE_ROWS = {5, 3, 2, 1, 1, 0, 0, 0, 0, 1, 1, 2, 3, 5};
-    /**
-     * Pictures below each other in the countdown texture, each with one more part of the rings lit
-     */
     private static final int COUNTDOWN_STEPS = 8;
 
-    /**
-     * How far the plate is up, 1 at the top and slightly below 0 during the overshoot.
-     * @param time game time with the partial tick
-     */
+    private final MaterialSet sprites;
+
+    public LaunchPadRenderer(BlockEntityRendererProvider.Context context){
+        this.sprites = context.materials();
+    }
+
     public static float extension(PadClientState state, double time){
         if(state.launchTime == Long.MIN_VALUE)
             return 0;
@@ -97,12 +72,6 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
 
     private static float smoothstep(float x){
         return x * x * (3 - 2 * x);
-    }
-
-    private final MaterialSet sprites;
-
-    public LaunchPadRenderer(BlockEntityRendererProvider.Context context){
-        this.sprites = context.materials();
     }
 
     @Override
@@ -125,7 +94,7 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
         double sinceLaunch = time - clientState.launchTime;
         state.flash = clientState.launchTime == Long.MIN_VALUE || sinceLaunch >= FLASH_TICKS ? 0 : 1 - (float)Math.max(0, sinceLaunch) / FLASH_TICKS;
 
-        String plate = LaunchPadsModelGenerator.plateTexture(type);
+        String plate = type.plateTexture();
         String plateState;
         state.countdownStep = -1;
         if(type.isAdvanced() && entity.getCountdownEnd() >= 0 && time < entity.getCountdownEnd()){
@@ -141,7 +110,7 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
             plateState = "_none";
         else
             plateState = "_range";
-        String chevrons = LaunchPadsModelGenerator.CHEVRON_TEXTURE + (entity.isReady() ? "_ready" : "_off");
+        String chevrons = CHEVRON_TEXTURE + (entity.isReady() ? "_ready" : "_off");
 
         DyeColor color = data.color();
         state.plate = this.sprite(plate + plateState, color, false);
@@ -224,9 +193,6 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
         poseStack.popPose();
     }
 
-    /**
-     * Draws the collar (0) or a sleeve (1 to 3) with its top at the current position.
-     */
     private void submitSleeve(State state, PoseStack poseStack, SubmitNodeCollector output, int index, float halfWidth){
         int light = state.lightCoords;
         submitTwice(poseStack, output, state.sleeve, state.sleeveNeon, light, (pose, buffer, sprite, lightCoords) ->
@@ -238,9 +204,6 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
         );
     }
 
-    /**
-     * The plate's edge, along the steps of its disc. The colour is in the texture's first pixels.
-     */
     private static void plateEdge(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, int light){
         int size = PLATE_ROWS.length;
         for(int row = 0; row < size; row++){
@@ -259,20 +222,10 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
         }
     }
 
-    /**
-     * Draws a part in the world's light, then its neon pixels full bright.
-     */
     private static void submitTwice(PoseStack poseStack, SubmitNodeCollector output, TextureAtlasSprite sprite, TextureAtlasSprite neon, int light, Part part){
         output.submitCustomGeometry(poseStack, CUTOUT, (pose, buffer) -> part.draw(pose, buffer, sprite, light));
         output.submitCustomGeometry(poseStack, CUTOUT, (pose, buffer) -> part.draw(pose, buffer, neon, LightTexture.FULL_BRIGHT));
     }
-
-    @FunctionalInterface
-    private interface Part {
-        void draw(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, int light);
-    }
-
-    // The faces below take positions and uvs in pixels, uvs like a block model's
 
     private static void up(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, float x0, float y, float z0, float x1, float z1, float u0, float v0, float u1, float v1, int light, int color){
         vertex(pose, buffer, sprite, x0, y, z0, u0, v0, 0, 1, 0, light, color);
@@ -288,9 +241,6 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
         vertex(pose, buffer, sprite, x1, y, z1, u1, v0, 0, -1, 0, light, color);
     }
 
-    /**
-     * The four sides of a box, each with the same uvs.
-     */
     private static void sides(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, float x0, float y0, float z0, float x1, float y1, float z1, float u0, float v0, float u1, float v1, int light, int color){
         north(pose, buffer, sprite, x0, y0, z0, x1, y1, u0, v0, u1, v1, light, color);
         south(pose, buffer, sprite, x0, y0, z1, x1, y1, u0, v0, u1, v1, light, color);
@@ -331,20 +281,16 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
             .setNormal(pose, nx, ny, nz);
     }
 
+    @FunctionalInterface
+    private interface Part {
+        void draw(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, int light);
+    }
+
     public static class State extends BlockEntityRenderState {
 
-        /**
-         * Top of the base, in pixels
-         */
         private float top;
-        /**
-         * Where the chevrons point, in degrees, 0 is north
-         */
         private float yaw;
         private float extension, flash;
-        /**
-         * Which picture of the countdown to show, -1 when it isn't running
-         */
         private int countdownStep = -1;
         private TextureAtlasSprite plate, plateNeon, plateFlash, plateBottom, chevrons, chevronsNeon, sleeve, sleeveNeon, sleeveTop;
     }
