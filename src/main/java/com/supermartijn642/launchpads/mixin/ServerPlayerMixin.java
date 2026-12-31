@@ -15,8 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.Set;
 
 /**
- * Teleports end a flight. Server players override the entity teleport methods without calling them. Corrections of a
- * player's position by the server don't count.
+ * {@link ServerPlayer} overrides the entity teleport methods without calling them.
  */
 @Mixin(ServerPlayer.class)
 public class ServerPlayerMixin {
@@ -25,32 +24,50 @@ public class ServerPlayerMixin {
      * In this version only server players check fall damage for a position sent by their client like this, vehicles are handled
      * in {@link ServerGamePacketListenerImplMixin}.
      */
-    @Inject(method = "doCheckFallDamage", at = @At("RETURN"))
+    @Inject(
+        method = "doCheckFallDamage",
+        at = @At("RETURN")
+    )
     private void doCheckFallDamage(double xa, double ya, double za, boolean onGround, CallbackInfo ci){
         Flights.afterClientMove((ServerPlayer)(Object)this, onGround);
     }
 
-    @Inject(method = "changeDimension", at = @At("HEAD"))
+    @Inject(
+        method = "changeDimension",
+        at = @At("HEAD")
+    )
     private void changeDimension(DimensionTransition transition, CallbackInfoReturnable<Entity> ci){
         Flights.end((ServerPlayer)(Object)this, Flights.EndReason.TELEPORT);
     }
 
-    @Inject(method = "teleportTo(Lnet/minecraft/server/level/ServerLevel;DDDLjava/util/Set;FF)Z", at = @At("HEAD"))
+    @Inject(
+        method = "teleportTo(Lnet/minecraft/server/level/ServerLevel;DDDLjava/util/Set;FF)Z",
+        at = @At("HEAD")
+    )
     private void teleportToLevel(ServerLevel level, double x, double y, double z, Set<RelativeMovement> relative, float yRot, float xRot, CallbackInfoReturnable<Boolean> ci){
         Flights.end((ServerPlayer)(Object)this, Flights.EndReason.TELEPORT);
     }
 
-    @Inject(method = "teleportTo(Lnet/minecraft/server/level/ServerLevel;DDDFF)V", at = @At("HEAD"))
+    @Inject(
+        method = "teleportTo(Lnet/minecraft/server/level/ServerLevel;DDDFF)V",
+        at = @At("HEAD")
+    )
     private void teleportToLevel(ServerLevel level, double x, double y, double z, float yRot, float xRot, CallbackInfo ci){
         Flights.end((ServerPlayer)(Object)this, Flights.EndReason.TELEPORT);
     }
 
-    @Inject(method = "teleportTo(DDD)V", at = @At("HEAD"))
+    @Inject(
+        method = "teleportTo(DDD)V",
+        at = @At("HEAD")
+    )
     private void teleportTo(double x, double y, double z, CallbackInfo ci){
         Flights.end((ServerPlayer)(Object)this, Flights.EndReason.TELEPORT);
     }
 
-    @Inject(method = "teleportRelative", at = @At("HEAD"))
+    @Inject(
+        method = "teleportRelative",
+        at = @At("HEAD")
+    )
     private void teleportRelative(double dx, double dy, double dz, CallbackInfo ci){
         Flights.end((ServerPlayer)(Object)this, Flights.EndReason.TELEPORT);
     }
