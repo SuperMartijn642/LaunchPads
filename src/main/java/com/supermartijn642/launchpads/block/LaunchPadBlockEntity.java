@@ -5,27 +5,12 @@ import com.supermartijn642.core.block.BaseBlockEntity;
 import com.supermartijn642.core.block.TickableBlockEntity;
 import com.supermartijn642.launchpads.LaunchPads;
 import com.supermartijn642.launchpads.LaunchPadsComponents;
-import com.supermartijn642.launchpads.LaunchPadsConfig;
 import com.supermartijn642.launchpads.LaunchPadsSounds;
-import com.supermartijn642.launchpads.LaunchPadsTags;
-import com.supermartijn642.launchpads.LaunchPadsTriggers;
 import com.supermartijn642.launchpads.client.PadClientState;
 import com.supermartijn642.launchpads.client.PadEffects;
-import com.supermartijn642.launchpads.flight.FlightEntity;
-import com.supermartijn642.launchpads.flight.Flights;
 import com.supermartijn642.launchpads.flight.Trajectory;
 import com.supermartijn642.launchpads.packets.PacketOpenPadScreen;
-import com.supermartijn642.launchpads.pad.EntityKind;
-import com.supermartijn642.launchpads.pad.KindFilters;
-import com.supermartijn642.launchpads.pad.NeonColor;
-import com.supermartijn642.launchpads.pad.PadData;
-import com.supermartijn642.launchpads.pad.PadType;
-import com.supermartijn642.launchpads.pad.PowerMode;
-import com.supermartijn642.launchpads.pad.TargetCheck;
-import com.supermartijn642.launchpads.pad.TargetChecker;
-import com.supermartijn642.launchpads.pad.TargetMode;
-import com.supermartijn642.launchpads.pad.TargetSlot;
-import com.supermartijn642.launchpads.pad.TrajectoryMode;
+import com.supermartijn642.launchpads.pad.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponentGetter;
@@ -46,56 +31,17 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
-/**
- * A pad's data and everything it does: checking its targets, its redstone behaviour and launching what stands on it.
- */
 public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlockEntity {
 
-    /**
-     * Block event sent to clients when the pad launches, with the index of the last target used.
-     */
     public static final int LAUNCH_EVENT = 1;
     private static final Codec<List<TargetCheck>> CHECKS_CODEC = TargetCheck.CODEC.listOf();
     private static final int CHECK_INTERVAL = 20, PATH_CHECK_INTERVAL = 40, IDLE_PATH_CHECK_INTERVAL = 120, CLEANUP_INTERVAL = 20;
-    /**
-     * Ticks before trying again to launch an entity no target had room for.
-     */
-    private static final int RETRY_TICKS = 10;
-    private static final int COUNTDOWN_SOUND_INTERVAL = 10;
-    /**
-     * Ticks a player stands on the pad before it says why it doesn't launch them.
-     */
-    private static final int EXPLAIN_TICKS = 20;
-    /**
-     * How far below and above the pad's top an entity's feet may be to count as standing on it.
-     */
-    private static final double ON_PAD_BELOW = 0.05, ON_PAD_ABOVE = 0.1;
-    /**
-     * An entity that lands back on the pad that launched it without getting this far away must step off first.
-     */
-    private static final double STEP_OFF_DISTANCE = 1;
-    /**
-     * How far a player with the pad's screen open may be from it.
-     */
     public static final double VIEWER_RANGE = 16;
-    /**
-     * How far from the pad aim mode keeps working, at least.
-     */
     public static final double AIM_RANGE = 128;
 
     private final PadType type;
@@ -105,18 +51,12 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
     private boolean on, ready;
     private long countdownStart = -1, countdownEnd = -1;
 
-    // Server only, not saved
     private boolean initialized, stateComputed;
     private int signal;
     private boolean checksDirty = true, pathDirty = true;
     private boolean pendingPulse, pendingSignalPick;
-    private final Map<UUID,Long> cooldowns = new HashMap<>();
-    private final Map<UUID,Long> countdownEnds = new HashMap<>();
-    private long groupCountdownEnd = -1, pulseCountdownEnd = -1;
-    private final Set<UUID> mustStepOff = new HashSet<>();
-    private final Map<UUID,Integer> waitingPlayers = new HashMap<>();
     private final Set<UUID> viewers = new HashSet<>(), aimers = new HashSet<>();
-    private final Set<Integer> sortedItemTargets = new HashSet<>();
+    private final LaunchPadLauncher launcher;
 
     private final PadClientState clientState = new PadClientState();
 
@@ -125,7 +65,8 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
         this.type = ((LaunchPadBlock)state.getBlock()).getType();
         this.data = PadData.defaultFor(this.type);
         this.checks = new TargetCheck[this.type.targets()];
-        java.util.Arrays.fill(this.checks, TargetCheck.NO_TARGET);
+        Arrays.fill(this.checks, TargetCheck.NO_TARGET);
+        this.launcher = new LaunchPadLauncher(this);
     }
 
     public PadType getPadType(){
@@ -140,9 +81,6 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
         return this.checks[index];
     }
 
-    /**
-     * Whether the pad is on and has a usable target. Also shown by the comparator output.
-     */
     public boolean isReady(){
         return this.ready;
     }
@@ -151,18 +89,18 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
         return this.on;
     }
 
-    /**
-     * Game time the shown countdown started, or -1 when there is none.
-     */
     public long getCountdownStart(){
         return this.countdownStart;
     }
 
-    /**
-     * Game time the shown countdown ends, or -1 when there is none.
-     */
     public long getCountdownEnd(){
         return this.countdownEnd;
+    }
+
+    void setCountdown(long start, long end){
+        this.countdownStart = start;
+        this.countdownEnd = end;
+        this.dataChanged();
     }
 
     public PadClientState getClientState(){
@@ -177,16 +115,10 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
         return new Vec3(this.worldPosition.getX() + 0.5, this.padTop(), this.worldPosition.getZ() + 0.5);
     }
 
-    /**
-     * The arc height a target uses: its own, capped by the pad's maximum.
-     */
     public int arcHeight(TargetSlot slot){
         return Math.min(slot.arcHeight(), this.type.maxArcHeight());
     }
 
-    /**
-     * The arc to a target, or {@code null} when it has no position.
-     */
     public @Nullable Trajectory trajectory(int index){
         return this.trajectory(index, this.checks[index]);
     }
@@ -202,10 +134,7 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
         return Trajectory.create(start, new Vec3(target.getX() + 0.5, top, target.getZ() + 0.5), apex, Trajectory.DEFAULT_GRAVITY);
     }
 
-    /**
-     * The landing height of a target, or the top of a full block when its chunk was never loaded.
-     */
-    private static double topOf(TargetCheck check, BlockPos target){
+    static double topOf(TargetCheck check, BlockPos target){
         return check.hasTop() ? check.top() : target.getY() + 1;
     }
 
@@ -233,7 +162,7 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
         this.handleRedstone(time);
         if((time + offset) % CLEANUP_INTERVAL == 0)
             this.cleanUp(time);
-        this.handleEntities(time);
+        this.launcher.handleEntities(time);
     }
 
     private void updateChecks(boolean checkTime, boolean pathTime){
@@ -285,9 +214,6 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
             this.playSound(ready ? LaunchPadsSounds.TURN_ON : LaunchPadsSounds.TURN_OFF);
     }
 
-    /**
-     * Keeps the block state's colour and lit neon (which pick the block model) in line with the pad.
-     */
     private void syncBlockState(){
         BlockState state = this.getBlockState();
         if(!state.hasProperty(LaunchPadBlock.COLOR))
@@ -299,14 +225,11 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
     /**
      * Entities in water can't be launched, so a waterlogged pad does nothing.
      */
-    private boolean isWaterlogged(){
+    boolean isWaterlogged(){
         BlockState state = this.getBlockState();
         return state.hasProperty(LaunchPadBlock.WATERLOGGED) && state.getValue(LaunchPadBlock.WATERLOGGED);
     }
 
-    /**
-     * The pad is ready when the active target is usable, or for the Advanced pad outside Manual, when any target is.
-     */
     private boolean hasUsableTarget(){
         if(!this.type.isAdvanced() || this.data.targetMode() == TargetMode.MANUAL)
             return this.checks[this.data.activeTarget()].isUsable();
@@ -317,9 +240,6 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
         return false;
     }
 
-    /**
-     * Called when the redstone signal around the pad changes.
-     */
     public void onSignal(int signal){
         if(!this.initialized)
             return;
@@ -354,14 +274,8 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
                 this.toggledOn = !this.toggledOn;
                 this.setChanged();
                 this.updateState();
-            }else if(this.data.effectivePower() == PowerMode.LAUNCH_ON_PULSE && this.ready){
-                int delay = this.delayTicks();
-                if(delay > 0){
-                    if(this.pulseCountdownEnd < 0 && !this.eligibleEntities(time).isEmpty())
-                        this.pulseCountdownEnd = time + delay;
-                }else
-                    this.launchOnPulse(time);
-            }
+            }else if(this.data.effectivePower() == PowerMode.LAUNCH_ON_PULSE && this.ready)
+                this.launcher.launchOnPulse(time);
         }
 
         if(pick && mode == TargetMode.SIGNAL_STRENGTH_PICKS && this.signal > 0){
@@ -369,13 +283,6 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
             if(!filled.isEmpty())
                 this.switchActiveTarget(filled.get(Math.min(this.signal * filled.size() / 16, filled.size() - 1)));
         }
-    }
-
-    private void launchOnPulse(long time){
-        List<Entity> eligible = this.eligibleEntities(time);
-        if(eligible.isEmpty())
-            return;
-        this.launchBatch(this.data.groupLaunch() && this.type.isAdvanced() ? this.selectGroup(eligible) : eligible, time);
     }
 
     private void cleanUp(long time){
@@ -391,355 +298,14 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
             ServerPlayer player = server.getPlayerList().getPlayer(id);
             return player == null || player.level() != this.level;
         });
-        this.cooldowns.values().removeIf(end -> end <= time);
+        this.launcher.removeExpiredCooldowns(time);
     }
 
-    private void handleEntities(long time){
-        List<Entity> onPad = this.entitiesOnPad();
-        if(onPad.isEmpty() && this.isIdle())
-            return;
-        Set<UUID> present = new HashSet<>();
-        for(Entity entity : onPad){
-            present.add(entity.getUUID());
-            FlightEntity flightEntity = FlightEntity.of(entity);
-            FlightEntity.Landing landing = flightEntity.launchpads$getLanding();
-            if(landing != null && this.worldPosition.equals(landing.pad()) && this.worldPosition.equals(landing.landedOn()) && landing.maxDistance() < STEP_OFF_DISTANCE){
-                this.mustStepOff.add(entity.getUUID());
-                flightEntity.launchpads$setLanding(new FlightEntity.Landing(landing.pad(), null, landing.maxDistance(), landing.gameTime()));
-            }
-        }
-        this.mustStepOff.retainAll(present);
-        this.explainWaiting(onPad);
-
-        if(!this.ready){
-            this.countdownEnds.clear();
-            this.groupCountdownEnd = -1;
-            this.pulseCountdownEnd = -1;
-            this.updateCountdown(time);
-            return;
-        }
-
-        List<Entity> eligible = onPad.stream().filter(entity -> this.canLaunch(entity, time)).toList();
-        int delay = this.delayTicks();
-        if(this.data.effectivePower() == PowerMode.LAUNCH_ON_PULSE){
-            this.countdownEnds.clear();
-            this.groupCountdownEnd = -1;
-            if(this.pulseCountdownEnd >= 0){
-                if(eligible.isEmpty())
-                    this.pulseCountdownEnd = -1;
-                else if(time >= this.pulseCountdownEnd){
-                    this.pulseCountdownEnd = -1;
-                    this.launchBatch(this.data.groupLaunch() && this.type.isAdvanced() ? this.selectGroup(eligible) : eligible, time);
-                }
-            }
-        }else if(this.type.isAdvanced() && this.data.groupLaunch()){
-            this.countdownEnds.clear();
-            this.pulseCountdownEnd = -1;
-            if(eligible.isEmpty())
-                this.groupCountdownEnd = -1;
-            else{
-                if(this.groupCountdownEnd < 0)
-                    this.groupCountdownEnd = time + delay;
-                if(time >= this.groupCountdownEnd){
-                    this.groupCountdownEnd = -1;
-                    this.launchBatch(this.selectGroup(eligible), time);
-                }
-            }
-        }else{
-            this.groupCountdownEnd = -1;
-            this.pulseCountdownEnd = -1;
-            Set<UUID> ids = new HashSet<>();
-            List<Entity> due = new ArrayList<>();
-            for(Entity entity : eligible){
-                ids.add(entity.getUUID());
-                long end = this.countdownEnds.computeIfAbsent(entity.getUUID(), id -> time + delay);
-                if(time >= end)
-                    due.add(entity);
-            }
-            this.countdownEnds.keySet().retainAll(ids);
-            for(Entity entity : due)
-                this.countdownEnds.remove(entity.getUUID());
-            if(!due.isEmpty())
-                this.launchBatch(due, time);
-        }
-        this.updateCountdown(time);
-    }
-
-    /**
-     * Whether nothing is left to clean up from entities that were on the pad.
-     */
-    private boolean isIdle(){
-        return this.mustStepOff.isEmpty() && this.countdownEnds.isEmpty() && this.waitingPlayers.isEmpty()
-            && this.groupCountdownEnd < 0 && this.pulseCountdownEnd < 0 && this.countdownEnd < 0;
-    }
-
-    /**
-     * Syncs the earliest running countdown to clients and plays its ticks.
-     */
-    private void updateCountdown(long time){
-        long end = -1;
-        if(this.pulseCountdownEnd >= 0)
-            end = this.pulseCountdownEnd;
-        else if(this.groupCountdownEnd >= 0)
-            end = this.groupCountdownEnd;
-        else{
-            for(long value : this.countdownEnds.values()){
-                if(value > time && (end < 0 || value < end))
-                    end = value;
-            }
-        }
-        if(end <= time)
-            end = -1;
-        if(end != this.countdownEnd){
-            this.countdownEnd = end;
-            this.countdownStart = end < 0 ? -1 : end - this.delayTicks();
-            this.dataChanged();
-        }
-        if(end > time && (end - time) % COUNTDOWN_SOUND_INTERVAL == 0)
-            this.playSound(LaunchPadsSounds.COUNTDOWN);
-    }
-
-    private int delayTicks(){
-        return this.type.isAdvanced() ? this.data.launchDelay() * 10 : 0;
-    }
-
-    /**
-     * The entities standing on the pad's top and the arrows sticking in it, without passengers.
-     */
-    private List<Entity> entitiesOnPad(){
-        double top = this.padTop();
-        int x = this.worldPosition.getX(), z = this.worldPosition.getZ();
-        AABB area = new AABB(x, top - ON_PAD_BELOW, z, x + 1, top + 1, z + 1);
-        // Arrows below the top stick in the side, where they would only get stuck again
-        return this.level.getEntities((Entity)null, area, entity -> !entity.isPassenger() && (entity.onGround() || Flights.isStuckArrow(entity) && entity.getY() >= top)
-            && entity.getBlockX() == x && entity.getBlockZ() == z
-            && entity.getY() >= top - ON_PAD_BELOW && entity.getY() <= top + ON_PAD_ABOVE);
-    }
-
-    private List<Entity> eligibleEntities(long time){
-        return this.entitiesOnPad().stream().filter(entity -> this.canLaunch(entity, time)).toList();
-    }
-
-    private boolean canLaunch(Entity entity, long time){
-        if(!entity.isAlive() || entity.isInLiquid() || Flights.isFlying(entity))
-            return false;
-        for(Entity part : parts(entity)){
-            if(part.getType().is(LaunchPadsTags.NEVER_LAUNCHED) || part instanceof Player player && this.staysOnPad(player))
-                return false;
-        }
-        UUID id = entity.getUUID();
-        if(this.mustStepOff.contains(id))
-            return false;
-        Long cooldown = this.cooldowns.get(id);
-        if(cooldown != null && time < cooldown)
-            return false;
-        FlightEntity.Landing landing = FlightEntity.of(entity).launchpads$getLanding();
-        if(landing != null && this.worldPosition.equals(landing.landedOn()) && time - landing.gameTime() < LaunchPadsConfig.chainDelayTicks.get())
-            return false;
-        return this.targetFor(entity) >= 0;
-    }
-
-    /**
-     * Whether a player is on the pad for something else than being launched: sneaking, flying, using its screen or aiming it.
-     */
-    private boolean staysOnPad(Player player){
-        return player.isShiftKeyDown() || player.isSpectator() || player.getAbilities().flying || this.viewers.contains(player.getUUID()) || this.aimers.contains(player.getUUID());
-    }
-
-    /**
-     * Tells players who wait on the pad for a launch that won't come why.
-     */
-    private void explainWaiting(List<Entity> onPad){
-        Set<UUID> waiting = new HashSet<>();
-        for(Entity entity : onPad){
-            if(!(entity instanceof ServerPlayer player) || this.staysOnPad(player) || this.mustStepOff.contains(player.getUUID()))
-                continue;
-            Component reason = this.waitReason(player);
-            if(reason == null)
-                continue;
-            waiting.add(player.getUUID());
-            if(this.waitingPlayers.merge(player.getUUID(), 1, Integer::sum) == EXPLAIN_TICKS)
-                player.displayClientMessage(reason, true);
-        }
-        this.waitingPlayers.keySet().retainAll(waiting);
-    }
-
-    private @Nullable Component waitReason(Player player){
-        if(!this.on)
-            return Component.translatable("launchpads.wait.off");
-        if(this.isWaterlogged() || player.isInLiquid())
-            return Component.translatable("launchpads.wait.liquid");
-        if(!this.ready)
-            return this.checks[this.data.activeTarget()].statusText(this.type);
-        return this.targetFor(player) >= 0 ? null : Component.translatable("launchpads.wait.filtered");
-    }
-
-    /**
-     * The target the pad's filters give an entity, or -1.
-     */
-    private int targetFor(Entity entity){
-        if(this.type.isAdvanced() && this.data.targetMode() == TargetMode.SORT_BY_FILTER)
-            return this.sortTarget(entity);
-        return this.data.active().filters().allows(entity) ? this.data.activeTarget() : -1;
-    }
-
-    /**
-     * Where the pad would launch an entity standing on it, or null when it wouldn't.
-     */
     public @Nullable BlockPos nextTarget(Entity entity){
-        if(!this.ready || entity instanceof Player player && this.staysOnPad(player))
-            return null;
-        int index = this.targetFor(entity);
-        return index < 0 ? null : this.data.target(index).pos().map(GlobalPos::pos).orElse(null);
+        return this.launcher.nextTarget(entity);
     }
 
-    /**
-     * The first saved target whose filters take the entity, or -1.
-     */
-    private int sortTarget(Entity entity){
-        for(int i = 0; i < this.checks.length; i++){
-            TargetSlot slot = this.data.target(i);
-            if(slot.hasTarget() && slot.filters().allows(entity))
-                return i;
-        }
-        return -1;
-    }
-
-    /**
-     * The entities of one group launch: nearest to the centre first, within the entity and player limits.
-     */
-    private List<Entity> selectGroup(List<Entity> eligible){
-        Vec3 center = this.launchPoint();
-        List<Entity> sorted = new ArrayList<>(eligible);
-        sorted.sort(Comparator.comparingDouble(entity -> {
-            double dx = entity.getX() - center.x, dz = entity.getZ() - center.z;
-            return dx * dx + dz * dz;
-        }));
-        int maxEntities = LaunchPadsConfig.groupLaunchMaxEntities.get(), maxPlayers = LaunchPadsConfig.groupLaunchMaxPlayers.get();
-        int entities = 0, players = 0;
-        List<Entity> group = new ArrayList<>();
-        for(Entity entity : sorted){
-            int count = 0, playerCount = 0;
-            for(Entity part : parts(entity)){
-                count++;
-                if(part instanceof Player)
-                    playerCount++;
-            }
-            if(entities + count > maxEntities || players + playerCount > maxPlayers)
-                continue;
-            group.add(entity);
-            entities += count;
-            players += playerCount;
-        }
-        return group;
-    }
-
-    private static List<Entity> parts(Entity entity){
-        List<Entity> parts = new ArrayList<>();
-        parts.add(entity);
-        for(Entity passenger : entity.getIndirectPassengers())
-            parts.add(passenger);
-        return parts;
-    }
-
-    private static @Nullable Player firstPlayer(Entity entity){
-        for(Entity part : parts(entity)){
-            if(part instanceof Player player)
-                return player;
-        }
-        return null;
-    }
-
-    private void launchBatch(List<Entity> entities, long time){
-        TargetMode mode = this.type.isAdvanced() ? this.data.targetMode() : TargetMode.MANUAL;
-        List<Integer> randomOrder = null;
-        if(mode == TargetMode.RANDOM){
-            randomOrder = new ArrayList<>(this.filledTargets(0));
-            Collections.shuffle(randomOrder, new java.util.Random(this.level.getRandom().nextLong()));
-        }
-
-        PadData data = this.data;
-        int firstTarget = -1, lastTarget = -1;
-        boolean sortedItems = false;
-        for(Entity entity : entities){
-            int target = -1;
-            for(int index : this.candidates(entity, mode, randomOrder)){
-                if(this.canSendTo(entity, index)){
-                    target = index;
-                    break;
-                }
-            }
-            if(target < 0 || !this.launch(entity, target)){
-                this.cooldowns.put(entity.getUUID(), time + RETRY_TICKS);
-                continue;
-            }
-            if(firstTarget < 0)
-                firstTarget = target;
-            lastTarget = target;
-            this.cooldowns.put(entity.getUUID(), time + LaunchPadsConfig.cooldownTicks.get());
-            for(Entity part : parts(entity)){
-                if(part instanceof ServerPlayer player)
-                    LaunchPadsTriggers.LIFTOFF.trigger(player);
-            }
-            if(mode == TargetMode.ROUND_TRIP){
-                Player player = firstPlayer(entity);
-                if(player != null)
-                    data = data.withRoundTrip(player.getUUID(), target);
-            }
-            if(mode == TargetMode.SORT_BY_FILTER && EntityKind.of(entity) == EntityKind.ITEMS){
-                this.sortedItemTargets.add(target);
-                sortedItems = true;
-            }
-        }
-        if(lastTarget < 0)
-            return;
-
-        if(sortedItems && this.sortedItemTargets.size() >= 2 && this.level instanceof ServerLevel serverLevel){
-            Vec3 center = Vec3.atCenterOf(this.worldPosition);
-            double range = LaunchPadsTriggers.SORTING_OFFICE_RANGE;
-            for(ServerPlayer player : serverLevel.getPlayers(player -> player.distanceToSqr(center) <= range * range))
-                LaunchPadsTriggers.SORTING_OFFICE.trigger(player);
-        }
-
-        this.playSound(this.type.isAdvanced() ? LaunchPadsSounds.ADVANCED_LAUNCH : LaunchPadsSounds.LAUNCH);
-        this.playSound(this.type.isAdvanced() ? LaunchPadsSounds.ADVANCED_LAUNCH_AIR : LaunchPadsSounds.LAUNCH_AIR);
-        this.level.blockEvent(this.worldPosition, this.getBlockState().getBlock(), LAUNCH_EVENT, lastTarget);
-
-        if(mode == TargetMode.CYCLE){
-            List<Integer> next = this.filledTargets(firstTarget + 1);
-            if(!next.isEmpty())
-                data = data.withActiveTarget(next.getFirst());
-        }else if(mode == TargetMode.RANDOM || mode == TargetMode.SORT_BY_FILTER)
-            data = data.withActiveTarget(lastTarget);
-        this.changeData(data);
-    }
-
-    /**
-     * The targets to try for an entity, in order.
-     */
-    private List<Integer> candidates(Entity entity, TargetMode mode, @Nullable List<Integer> randomOrder){
-        int active = this.data.activeTarget();
-        return switch(mode){
-            case MANUAL -> List.of(active);
-            case SORT_BY_FILTER -> {
-                int own = this.sortTarget(entity);
-                yield own < 0 ? List.of() : List.of(own);
-            }
-            case RANDOM -> randomOrder == null ? List.of() : randomOrder;
-            case ROUND_TRIP -> {
-                Player player = firstPlayer(entity);
-                if(player == null)
-                    yield this.filledTargets(active);
-                yield this.filledTargets(this.data.lastRoundTripTarget(player.getUUID()).map(last -> last + 1).orElse(0));
-            }
-            case CYCLE, PULSE_CYCLES, SIGNAL_STRENGTH_PICKS, PULSE_RANDOMIZES -> this.filledTargets(active);
-        };
-    }
-
-    /**
-     * The indices of the saved targets, starting at {@code start} and wrapping around.
-     */
-    private List<Integer> filledTargets(int start){
+    List<Integer> filledTargets(int start){
         List<Integer> filled = new ArrayList<>();
         int count = this.type.targets();
         for(int i = 0; i < count; i++){
@@ -750,39 +316,12 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
         return filled;
     }
 
-    /**
-     * The first usable saved target from {@code start} on, wrapping around, or -1.
-     */
     private int nextUsable(int start){
         for(int index : this.filledTargets(start)){
             if(this.checks[index].isUsable())
                 return index;
         }
         return -1;
-    }
-
-    private boolean canSendTo(Entity entity, int index){
-        TargetSlot slot = this.data.target(index);
-        TargetCheck check = this.checks[index];
-        if(slot.pos().isEmpty() || !check.isUsable())
-            return false;
-        if(check.unloaded())
-            return firstPlayer(entity) != null;
-        double width = 0, height = 0;
-        for(Entity part : parts(entity)){
-            width = Math.max(width, part.getBbWidth());
-            height = Math.max(height, part.getBoundingBox().maxY - entity.getY());
-        }
-        BlockPos target = slot.pos().get().pos();
-        return TargetChecker.hasRoom(this.level, target, topOf(check, target), width, height);
-    }
-
-    private boolean launch(Entity entity, int index){
-        TargetSlot slot = this.data.target(index);
-        BlockPos target = slot.pos().orElseThrow().pos();
-        double top = topOf(this.checks[index], target);
-        double apex = Trajectory.apexY(this.padTop(), top, this.arcHeight(slot));
-        return Flights.launch(entity, this.worldPosition, this.data.color(), new Vec3(target.getX() + 0.5, top, target.getZ() + 0.5), apex);
     }
 
     private void switchActiveTarget(int index){
@@ -792,11 +331,11 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
         this.playSound(LaunchPadsSounds.TARGET_SWITCH);
     }
 
-    private void playSound(SoundEvent sound){
+    void playSound(SoundEvent sound){
         this.level.playSound(null, this.worldPosition, sound, SoundSource.BLOCKS, 1, 1);
     }
 
-    private void changeData(PadData data){
+    void changeData(PadData data){
         data = data.normalized(this.type);
         if(data.equals(this.data))
             return;
@@ -806,7 +345,7 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
             this.pendingSignalPick = true;
         }
         if(data.targetMode() != this.data.targetMode()){
-            this.sortedItemTargets.clear();
+            this.launcher.clearSortedItemTargets();
             this.pendingSignalPick = true;
         }
         this.data = data;
@@ -825,9 +364,6 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
             serverLevel.sendParticles(new DustParticleOptions(NeonColor.of(color).core(), 1), this.worldPosition.getX() + 0.5, this.padTop() + 0.1, this.worldPosition.getZ() + 0.5, 6, 0.3, 0.05, 0.3, 0);
     }
 
-    /**
-     * Sneak + right-click on the Advanced pad: steps to the next saved target, usable or not.
-     */
     public void switchToNextTarget(Player player){
         List<Integer> filled = this.filledTargets(this.data.activeTarget() + 1);
         if(filled.isEmpty()){
@@ -836,36 +372,19 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
         }
         int next = filled.getFirst();
         if(next == this.data.activeTarget()){
-            player.displayClientMessage(Component.translatable("launchpads.action.only_target", this.coloredName(next))
-                .append(" · ").append(this.checks[next].statusText(this.type)), true);
+            player.displayClientMessage(LaunchPadMessages.onlyTarget(this, next), true);
             return;
         }
         this.switchActiveTarget(next);
-        player.displayClientMessage(Component.translatable("launchpads.action.switched", LaunchPadBlock.gold(next + 1), this.coloredName(next))
-            .append(" · ").append(this.checks[next].statusText(this.type)), true);
+        player.displayClientMessage(LaunchPadMessages.switched(this, next), true);
     }
 
-    /**
-     * The name of a target in the pad's colour.
-     */
     public Component coloredName(int index){
         return this.data.target(index).displayName().copy().withColor(NeonColor.of(this.data.color()).core());
     }
 
-    /**
-     * Sneak + right-click on the Launch Pad: shows the target in the action bar. Client side.
-     */
     public static void showTarget(LaunchPadBlockEntity entity, Player player){
-        int index = entity.data.activeTarget();
-        TargetSlot slot = entity.data.target(index);
-        Component status = entity.checks[index].statusText(entity.type);
-        if(slot.pos().isEmpty())
-            player.displayClientMessage(status, true);
-        else{
-            BlockPos pos = slot.pos().get().pos();
-            Component coordinates = LaunchPadBlock.gold(Component.translatable("launchpads.coordinates", pos.getX(), pos.getY(), pos.getZ()));
-            player.displayClientMessage(Component.translatable("launchpads.action.target", entity.coloredName(index), coordinates, status), true);
-        }
+        player.displayClientMessage(LaunchPadMessages.target(entity, entity.data.activeTarget()), true);
         BlockPos pos = entity.worldPosition;
         entity.level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, LaunchPadsSounds.SHOW_TARGET, SoundSource.BLOCKS, 1, 1, false);
     }
@@ -920,41 +439,38 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
         this.changeData(this.data.withLaunchDelay(launchDelay));
     }
 
+    private boolean isValidTarget(int index){
+        return index >= 0 && index < this.type.targets();
+    }
+
     public void setActiveTarget(int index){
-        if(index >= 0 && index < this.type.targets())
+        if(this.isValidTarget(index))
             this.changeData(this.data.withActiveTarget(index));
     }
 
     public void setTargetName(int index, String name){
-        if(index >= 0 && index < this.type.targets() && this.data.target(index).hasTarget())
+        if(this.isValidTarget(index) && this.data.target(index).hasTarget())
             this.changeData(this.data.withTarget(index, this.data.target(index).withName(name)));
     }
 
     public void setArcHeight(int index, int arcHeight){
-        if(index >= 0 && index < this.type.targets()){
+        if(this.isValidTarget(index)){
             int clamped = Math.clamp(arcHeight, TargetSlot.MIN_ARC_HEIGHT, this.type.maxArcHeight());
             this.changeData(this.data.withTarget(index, this.data.target(index).withArcHeight(clamped)));
         }
     }
 
     public void setFilters(int index, KindFilters filters){
-        if(index >= 0 && index < this.type.targets())
+        if(this.isValidTarget(index))
             this.changeData(this.data.withTarget(index, this.data.target(index).withFilters(filters)));
     }
 
-    /**
-     * How far from the pad a player can aim it.
-     */
     public double aimRange(){
         return Math.max(AIM_RANGE, this.type.range());
     }
 
-    /**
-     * Sets a target from aim mode, if it can be set.
-     * @return the failed check, or {@code null} when the target was set
-     */
     public @Nullable TargetCheck setTarget(int index, BlockPos pos, int arcHeight){
-        if(index < 0 || index >= this.type.targets())
+        if(!this.isValidTarget(index))
             return TargetCheck.NO_TARGET;
         GlobalPos target = GlobalPos.of(this.level.dimension(), pos);
         TargetCheck failed = TargetChecker.checkPlacement(this.level, this.worldPosition, this.type, target);
@@ -977,15 +493,14 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
     }
 
     public void clearTarget(int index){
-        if(index < 0 || index >= this.type.targets())
+        if(!this.isValidTarget(index))
             return;
         // In Manual the player picks the active target, the other modes go on with the next one
         int next = index;
         if(this.data.targetMode() != TargetMode.MANUAL && index == this.data.activeTarget()){
-            for(int filled : this.filledTargets(index + 1)){
-                next = filled;
-                break;
-            }
+            List<Integer> filled = this.filledTargets(index + 1);
+            if(!filled.isEmpty())
+                next = filled.getFirst();
         }
         PadData data = this.data.withTarget(index, this.data.target(index).withoutTarget());
         this.changeData(next == index ? data : data.withActiveTarget(next));
