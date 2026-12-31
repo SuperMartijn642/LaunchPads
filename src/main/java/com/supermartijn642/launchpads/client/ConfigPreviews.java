@@ -16,9 +16,6 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
-/**
- * The pictures beside the values in the config screen. They read the edited values, so they show changes before they are saved.
- */
 public class ConfigPreviews {
 
     private static final int HEIGHT = 100;
@@ -35,13 +32,9 @@ public class ConfigPreviews {
 
     private static final int ARC_SEGMENTS = 32;
     private static final int RESIZE_DURATION = 300;
-    // One launch: the flight and the time until the next one
     private static final int FLIGHT_DURATION = 1800, CYCLE_DURATION = 2700;
-    // How far along the arc things are shown when animations are off
     private static final float STILL_PROGRESS = 0.35f;
-    // Sizes in pixels
     private static final int PAD_SIZE = 16, HEAD_SIZE = 10;
-    // The volume the game plays sounds of screens at
     private static final float SCREEN_SOUND_VOLUME = 0.25f;
 
     public static Widget ranges(PreviewContext context, PadType type, Dimension highlight){
@@ -62,11 +55,6 @@ public class ConfigPreviews {
         preview.add(Previews.draw(HEIGHT, new EffectsPainter(context)));
         preview.add(Previews.sound(screenSound));
         return preview;
-    }
-
-    public enum Dimension {
-
-        RANGE, VERTICAL_RANGE, ARC_HEIGHT
     }
 
     private static void drawPad(DrawContext graphics, PadType type, float x, float ground){
@@ -91,9 +79,11 @@ public class ConfigPreviews {
         graphics.text(text, x, y, color, false);
     }
 
-    /**
-     * An arc between two points at the same height, in pixels.
-     */
+    public enum Dimension {
+
+        RANGE, VERTICAL_RANGE, ARC_HEIGHT
+    }
+
     private record Arc(float startX, float endX, float ground, float height) {
 
         float x(float progress){
@@ -113,9 +103,6 @@ public class ConfigPreviews {
         }
     }
 
-    /**
-     * Repeats a launch.
-     */
     private static abstract class LaunchPainter implements PreviewPainter {
 
         protected final PreviewContext context;
@@ -135,9 +122,6 @@ public class ConfigPreviews {
             return clock.getMode() == AnimationMode.ON;
         }
 
-        /**
-         * How far along the arc the player is, 1 after landing.
-         */
         protected float getProgress(AnimationClock clock){
             if(!this.isAnimated(clock))
                 return STILL_PROGRESS;
@@ -156,9 +140,6 @@ public class ConfigPreviews {
         protected abstract void drawLaunch(DrawContext graphics, Rect area, AnimationClock clock);
     }
 
-    /**
-     * The area a pad can reach seen from the side, with its highest arc to the furthest target.
-     */
     private static class RangePainter extends LaunchPainter {
 
         private static final int MAX_RANGE = 256, MAX_HEIGHT = 128;
@@ -183,7 +164,9 @@ public class ConfigPreviews {
                 value.set(size, clock);
         }
 
-        // Sizes grow with their cube root, so both small and large ones are clear
+        /**
+         * Sizes grow with their cube root, so both small and large ones are clear.
+         */
         private static float scale(float blocks, int maxBlocks, float pixels){
             return (float)Math.cbrt(blocks / maxBlocks) * pixels;
         }
@@ -257,9 +240,6 @@ public class ConfigPreviews {
         }
     }
 
-    /**
-     * A player at the furthest distance from which they see an arc, holding a pad now and then if that matters.
-     */
     private static class TrajectoryPainter extends LaunchPainter {
 
         private static final int MAX_DISTANCE = 128, HOLD_DURATION = 1600;
@@ -321,9 +301,6 @@ public class ConfigPreviews {
         }
     }
 
-    /**
-     * Places the launch with the sound button below it, or beside it when the preview is a low strip.
-     */
     private static class EffectsLayout implements Layout {
 
         private static final int WIDTH = 150, BUTTON_WIDTH = 140, BUTTON_HEIGHT = 20;
@@ -359,12 +336,8 @@ public class ConfigPreviews {
         }
     }
 
-    /**
-     * A launch with the effects which are turned on.
-     */
     private static class EffectsPainter extends LaunchPainter {
 
-        // Parts of the flight
         private static final float RINGS_DURATION = 0.4f, FLASH_DURATION = 0.15f, TRAIL_LENGTH = 0.3f;
         private static final int RINGS = 2, TRAIL_PARTS = 10;
 
