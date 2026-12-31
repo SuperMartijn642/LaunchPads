@@ -2,7 +2,9 @@ package com.supermartijn642.launchpads.compat.jei;
 
 import com.supermartijn642.core.gui.WidgetScreen;
 import com.supermartijn642.launchpads.LaunchPads;
+import com.supermartijn642.launchpads.client.screen.ItemFilterScreen;
 import com.supermartijn642.launchpads.client.screen.PadScreen;
+import com.supermartijn642.launchpads.client.screen.components.ItemSlot;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
@@ -18,9 +20,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Lets items be dragged from JEI into the pad screen's item filter slots. The recipes show up in JEI's own crafting category.
- */
 @JeiPlugin
 public class LaunchPadsJEIPlugin implements IModPlugin {
 
@@ -51,18 +50,18 @@ public class LaunchPadsJEIPlugin implements IModPlugin {
 
         @Override
         public <I> List<Target<I>> getTargetsTyped(WidgetScreen<?> screen, ITypedIngredient<I> ingredient, boolean doStart){
-            if(!(screen.getWidget() instanceof PadScreen pad))
+            if(!(screen.getWidget() instanceof ItemFilterScreen pad))
                 return List.of();
             Optional<ItemStack> stack = ingredient.getItemStack();
             if(stack.isEmpty() || stack.get().isEmpty())
                 return List.of();
             ScreenArea screenArea = ScreenArea.of(screen, pad);
-            List<int[]> slots = pad.ghostItemSlots();
+            List<ItemSlot> slots = pad.filterSlots();
             List<Target<I>> targets = new ArrayList<>(slots.size());
             for(int i = 0; i < slots.size(); i++){
-                int[] slot = slots.get(i);
+                ItemSlot slot = slots.get(i);
                 int index = i;
-                Rect2i area = new Rect2i(screenArea.guiLeft() + slot[0], screenArea.guiTop() + slot[1], slot[2], slot[3]);
+                Rect2i area = new Rect2i(screenArea.guiLeft() + slot.left(), screenArea.guiTop() + slot.top(), slot.width(), slot.height());
                 targets.add(new Target<>() {
                     @Override
                     public Rect2i getArea(){
