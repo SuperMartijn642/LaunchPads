@@ -1,26 +1,23 @@
 package com.supermartijn642.launchpads.client;
 
+import com.supermartijn642.core.ClientUtils;
 import com.supermartijn642.launchpads.LaunchPadsSounds;
 import com.supermartijn642.launchpads.flight.Flights;
 import com.supermartijn642.launchpads.flight.LaunchFlight;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 
-/**
- * The wind loop the flying player hears, louder the faster they go.
- */
-public final class FlightSounds {
+public class FlightSounds {
 
     private static final float MIN_VOLUME = 0.1f, MAX_VOLUME = 0.4f;
 
     public static void startWind(Entity entity){
         LaunchFlight flight = Flights.get(entity);
         if(flight != null)
-            Minecraft.getInstance().getSoundManager().play(new WindSound(entity, flight));
+            ClientUtils.getMinecraft().getSoundManager().play(new WindSound(entity, flight));
     }
 
     private static class WindSound extends AbstractTickableSoundInstance {

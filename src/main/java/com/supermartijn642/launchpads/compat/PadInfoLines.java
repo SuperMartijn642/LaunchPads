@@ -1,5 +1,6 @@
 package com.supermartijn642.launchpads.compat;
 
+import com.supermartijn642.core.TextComponents;
 import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
 import com.supermartijn642.launchpads.pad.PadData;
 import com.supermartijn642.launchpads.pad.PadType;
@@ -11,10 +12,6 @@ import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The lines which mods like Jade and The One Probe show when looking at a pad: its active target and that target's
- * status, and on the Advanced pad also which target is active and the target mode.
- */
 public class PadInfoLines {
 
     public static List<Component> get(LaunchPadBlockEntity pad){
@@ -23,15 +20,16 @@ public class PadInfoLines {
         PadData data = pad.getData();
         TargetSlot target = data.active();
         if(type.isAdvanced()){
-            lines.add(Component.translatable("launchpads.waila.active_target", data.activeTarget() + 1, type.targets()));
-            lines.add(Component.translatable("launchpads.waila.target_mode", Component.translatable(data.targetMode().translationKey())));
+            lines.add(TextComponents.translation("launchpads.waila.active_target", data.activeTarget() + 1, type.targets()).get());
+            lines.add(TextComponents.translation("launchpads.waila.target_mode", TextComponents.translation(data.targetMode().translationKey()).get()).get());
         }
         if(target.pos().isPresent()){
             BlockPos pos = target.pos().get().pos();
-            Component coordinates = Component.translatable("launchpads.coordinates", pos.getX(), pos.getY(), pos.getZ());
-            lines.add(Component.translatable("launchpads.waila.target", target.displayName(), coordinates));
+            Component coordinates = TextComponents.translation("launchpads.coordinates", pos.getX(), pos.getY(), pos.getZ()).get();
+            lines.add(TextComponents.translation("launchpads.waila.target", target.displayName(), coordinates).get());
         }
-        lines.add(pad.getCheck(data.activeTarget()).statusText(type).copy().withStyle(ChatFormatting.GRAY));
+        Component status = pad.getCheck(data.activeTarget()).statusText(type);
+        lines.add(TextComponents.fromTextComponent(status.copy()).color(ChatFormatting.GRAY).get());
         return lines;
     }
 }

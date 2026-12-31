@@ -8,10 +8,7 @@ import net.minecraft.core.BlockPos;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * Asks the server for players to show in a players filter. Only the answer to the latest request is passed on.
- */
-public final class PlayerSearchResults {
+public class PlayerSearchResults {
 
     private static int lastRequest;
     private static Consumer<List<KnownPlayers.Entry>> listener;
