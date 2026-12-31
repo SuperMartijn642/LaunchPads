@@ -5,17 +5,15 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.supermartijn642.core.ClientUtils;
+import com.supermartijn642.core.TextComponents;
 import com.supermartijn642.core.gui.widget.WidgetRenderContext;
 import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
 import com.supermartijn642.launchpads.flight.Trajectory;
-import com.supermartijn642.launchpads.pad.NeonColor;
-import com.supermartijn642.launchpads.pad.PadType;
-import com.supermartijn642.launchpads.pad.TargetCheck;
-import com.supermartijn642.launchpads.pad.TargetChecker;
-import com.supermartijn642.launchpads.pad.TargetSlot;
+import com.supermartijn642.launchpads.pad.*;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongIterator;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockColors;
 import net.minecraft.client.gui.Font;
@@ -35,7 +33,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.RandomSource;
-import net.minecraft.Util;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -46,60 +43,29 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 
-/**
- * The 3D view in the pad screens: the blocks around the pad and the target, see-through, with the arc and the landing
- * marker drawn over them. Drag to turn, scroll to zoom; while left alone it turns slowly.
- */
 public class PadPreview {
 
     private static final float DEFAULT_PITCH = 30, MIN_PITCH = 5, MAX_PITCH = 85;
-    /**
-     * The default view turns the line from the pad to the target this far, so the target sits a bit toward the viewer.
-     */
     private static final float DEFAULT_YAW_OFFSET = -25;
     private static final float DRAG_DEGREES_PER_PIXEL = 0.8f;
     private static final float ZOOM_STEP = 1.1f, MIN_ZOOM = 0.5f, MAX_ZOOM = 4;
     private static final float IDLE_DEGREES_PER_TICK = 0.3f;
-    /**
-     * How long the view waits after the player turned it before it turns by itself again, and how long the mouse rests on
-     * it before the hint shows, in milliseconds.
-     */
     private static final long IDLE_DELAY = 2000, HINT_DELAY = 600;
     private static final int AREA_RADIUS = 2;
-    /**
-     * How solid the blocks are: the pad and the target themselves, the ground around them, what stands on it, and the path.
-     */
     private static final int SOLID_ALPHA = 0xFF, GROUND_ALPHA = 0xE6, ABOVE_ALPHA = 0x66, PATH_ALPHA = 0x80;
-    /**
-     * How far around, below and above the pad and the target the view always reaches, in blocks.
-     */
     private static final float FIT_RADIUS = 1.6f, FIT_BELOW = -1, FIT_ABOVE = 1.3f;
     private static final int MESSAGE_LINE = 10;
-    private static final double PATH_MARGIN = 1, PATH_STEP = 0.5;
-    private static final int MAX_PATH_SAMPLES = 2048;
+    private static final double PATH_MARGIN = 1;
     private static final int REBUILD_INTERVAL = 20;
     private static final int ARC_SAMPLES = 48;
     /**
-     * How deep the scene may reach into the picture's depth range of 1000 on either side.
+     * The picture's depth range is 1000 on either side.
      */
     private static final float MAX_DEPTH = 900;
-    /**
-     * How much of the view the scene fills at zoom 1.
-     */
     private static final float FIT = 0.92f;
-    /**
-     * How fast the dashes of a clear arc flow from the pad to the target, in pixels per second.
-     */
     private static final float DASH_SPEED = 20;
-    /**
-     * The faces of a cube: the normal, then the corners around the face as bits x = 1, y = 2, z = 4.
-     */
     private static final int[][] FACES = {
         {0, -1, 0, 0, 1, 5, 4},
         {0, 1, 0, 2, 3, 7, 6},
@@ -115,7 +81,6 @@ public class PadPreview {
     private boolean cameraPlaced;
     private @Nullable BlockPos cameraTarget;
 
-    // The view as last drawn
     private int viewX, viewY, viewWidth, viewHeight;
     private final Quaternionf rotation = new Quaternionf();
     private final Vector3f scratch = new Vector3f();
@@ -124,18 +89,11 @@ public class PadPreview {
     private double flightTime = -1;
     private TargetCheck check = TargetCheck.NO_TARGET;
 
-    // The blocks in the view
     private List<PreviewBlock> blocks = List.of();
     private @Nullable Scene scene;
     private int ticksSinceRebuild;
     private Optional<TargetChecker.PathHit> clientHit = Optional.empty();
 
-    /**
-     * Draws the view.
-     * @param slot        the shown target, with an arc height the player is still changing already applied
-     * @param serverCheck the pad's last check of the target
-     * @param arcPending  whether the arc height differs from the pad's, so the client looks for blocks in the way itself
-     */
     public void render(WidgetRenderContext context, GuiGraphics graphics, Font font, int x, int y, int width, int height, LaunchPadBlockEntity pad, TargetSlot slot, TargetCheck serverCheck, boolean arcPending, NeonColor color, float partialTicks){
         this.viewX = x;
         this.viewY = y;
@@ -193,7 +151,7 @@ public class PadPreview {
             this.flightTime = trajectory.duration();
         Component message = null;
         if(otherDimension)
-            message = Component.translatable("launchpads.status.other_dimension");
+            message = TextComponents.translation("launchpads.status.other_dimension").get();
         else if(target != null)
             message = message(check, pad.getPadType()).orElse(null);
         List<FormattedCharSequence> lines = message == null ? List.of() : font.split(message, width - 14);
@@ -207,23 +165,14 @@ public class PadPreview {
             renderMessage(graphics, font, x + 3, y + height - 3 - messageHeight, width - 6, messageHeight, lines);
     }
 
-    /**
-     * The flight time of the shown arc in ticks, or -1 without one.
-     */
     public double flightTime(){
         return this.flightTime;
     }
 
-    /**
-     * Whether the shown target can be reached with the shown arc.
-     */
     public boolean isReachable(){
         return this.flightTime >= 0 && this.check.isUsable() && !this.check.hitsSomething();
     }
 
-    /**
-     * What's shown right now, with the arc height the player is still changing.
-     */
     public TargetCheck shownCheck(){
         return this.check;
     }
@@ -235,9 +184,6 @@ public class PadPreview {
         return (float)Math.toDegrees(Math.atan2(dz, dx)) + DEFAULT_YAW_OFFSET;
     }
 
-    /**
-     * Where the arc lands: the pad's last check knows best, else the client looks, else the top of a full block.
-     */
     private static double topOf(Level level, BlockPos target, TargetCheck check){
         if(check.hasTop())
             return check.top();
@@ -257,11 +203,6 @@ public class PadPreview {
         };
     }
 
-    /**
-     * Turns the view around the middle of the pad, the target and the arc, and scales it so they fit whichever way it's turned.
-     * The scale doesn't depend on the turn, so the view never zooms by itself while it turns.
-     * @param height the height left above the message
-     */
     private void placeCamera(BlockPos padPos, @Nullable BlockPos target, @Nullable Trajectory trajectory, int height, float partialTicks){
         float yaw = this.dragging ? this.yaw : this.previousYaw + (this.yaw - this.previousYaw) * partialTicks;
         this.rotation.rotationX((float)Math.toRadians(this.pitch)).rotateY((float)Math.toRadians(yaw));
@@ -281,7 +222,7 @@ public class PadPreview {
             heights[i] = ((i & 1) == 0 ? 0 : ty) + ((i & 2) == 0 ? FIT_BELOW : FIT_ABOVE);
         }
         for(int i = 4; i < count; i++){
-            Vec3 point = trajectory.pointAt(trajectory.duration() * (i - 4) / ARC_SAMPLES);
+            Vec3 point = trajectory.pointAt(trajectory.sampleTime(i - 4, ARC_SAMPLES));
             distances[i] = (float)Math.hypot(point.x - padPos.getX() - this.centerX, point.z - padPos.getZ() - this.centerZ);
             heights[i] = (float)(point.y - padPos.getY());
         }
@@ -308,9 +249,6 @@ public class PadPreview {
         this.scale = FIT * Math.min(this.viewWidth / halfWidth, height / halfHeight) / 2 * this.zoom;
     }
 
-    /**
-     * Projects a point relative to the pad onto the screen.
-     */
     private void project(double x, double y, double z, float[] out, int index){
         this.rotation.transform((float)(x - this.centerX), (float)(y - this.centerY), (float)(z - this.centerZ), this.scratch);
         out[index * 2] = this.viewX + this.viewWidth / 2f + this.scale * this.scratch.x;
@@ -417,9 +355,6 @@ public class PadPreview {
         return points;
     }
 
-    /**
-     * When the arc runs into the given block: the client's own find when it's the same block, else the closest point.
-     */
     private double hitTime(BlockPos hit, Trajectory trajectory){
         if(this.clientHit.isPresent() && this.clientHit.get().pos().equals(hit))
             return this.clientHit.get().time();
@@ -427,7 +362,7 @@ public class PadPreview {
         int samples = ARC_SAMPLES * 4;
         double best = 0, bestDistance = Double.MAX_VALUE;
         for(int i = 0; i <= samples; i++){
-            double time = trajectory.duration() * i / samples;
+            double time = trajectory.sampleTime(i, samples);
             double distance = trajectory.pointAt(time).distanceToSqr(center);
             if(distance < bestDistance){
                 bestDistance = distance;
@@ -437,9 +372,6 @@ public class PadPreview {
         return best;
     }
 
-    /**
-     * Marks the faces of a block that face the viewer.
-     */
     private void blockFaces(NeonShape.Builder shape, BlockPos padPos, BlockPos block){
         float[] corners = new float[16];
         for(int i = 0; i < 8; i++)
@@ -457,9 +389,6 @@ public class PadPreview {
         }
     }
 
-    /**
-     * The warning along the bottom of the view.
-     */
     private static void renderMessage(GuiGraphics graphics, Font font, int x, int y, int width, int height, List<FormattedCharSequence> lines){
         graphics.fill(x, y, x + width, y + height, NeonGui.MESSAGE_BACKGROUND);
         NeonGui.outline(graphics, x, y, width, height, NeonGui.BAD);
@@ -467,20 +396,16 @@ public class PadPreview {
             NeonGui.text(graphics, font, lines.get(i), x + 4, y + 4 + i * MESSAGE_LINE, NeonGui.WARNING);
     }
 
-    /**
-     * Collects the blocks to show: around the pad and the target, and along the path more see-through.
-     */
     private void rebuild(Level level, BlockPos padPos, @Nullable BlockPos target, @Nullable Trajectory trajectory){
         this.clientHit = trajectory == null ? Optional.empty() : TargetChecker.findFirstHit(level, trajectory);
 
         // How see-through each block is; the path first, so the areas around the pad and the target win
         Long2IntOpenHashMap alphas = new Long2IntOpenHashMap();
         if(trajectory != null){
-            double speed = Math.sqrt(trajectory.maxSpeedSqr());
-            int samples = Math.max(1, (int)Math.min(Math.ceil(trajectory.duration() * speed / PATH_STEP), MAX_PATH_SAMPLES));
+            int samples = trajectory.samples();
             double halfWidth = TargetChecker.BOX_WIDTH / 2 + PATH_MARGIN;
             for(int i = 0; i <= samples; i++){
-                Vec3 point = trajectory.pointAt(trajectory.duration() * i / samples);
+                Vec3 point = trajectory.pointAt(trajectory.sampleTime(i, samples));
                 int minX = (int)Math.floor(point.x - halfWidth), maxX = (int)Math.floor(point.x + halfWidth);
                 int minY = (int)Math.floor(point.y - PATH_MARGIN), maxY = (int)Math.floor(point.y + TargetChecker.PATH_BOX_HEIGHT + PATH_MARGIN);
                 int minZ = (int)Math.floor(point.z - halfWidth), maxZ = (int)Math.floor(point.z + halfWidth);
@@ -568,9 +493,6 @@ public class PadPreview {
         }
     }
 
-    /**
-     * Turns the view while nobody touches it. Called every tick.
-     */
     public void update(){
         this.ticksSinceRebuild++;
         this.previousYaw = this.yaw;
@@ -586,9 +508,6 @@ public class PadPreview {
         return this.dragging;
     }
 
-    /**
-     * Starts turning the view with the left mouse button.
-     */
     public boolean mousePressed(double mouseX, double mouseY, int button){
         if(button != InputConstants.MOUSE_BUTTON_LEFT || !this.isHovered(mouseX, mouseY))
             return false;
@@ -623,9 +542,6 @@ public class PadPreview {
         return true;
     }
 
-    /**
-     * The hint, once the mouse rests on the view, until the player has turned or zoomed it.
-     */
     public @Nullable Component tooltip(double mouseX, double mouseY){
         if(this.used || this.dragging || !this.isHovered(mouseX, mouseY)){
             this.hoverStart = -1;
@@ -634,18 +550,12 @@ public class PadPreview {
         long now = Util.getMillis();
         if(this.hoverStart < 0)
             this.hoverStart = now;
-        return now - this.hoverStart >= HINT_DELAY ? Component.translatable("launchpads.screen.preview.tooltip") : null;
+        return now - this.hoverStart >= HINT_DELAY ? TextComponents.translation("launchpads.screen.preview.tooltip").get() : null;
     }
 
-    /**
-     * What the blocks were built for.
-     */
     private record Scene(BlockPos pad, @Nullable BlockPos target, int arcHeight, double top) {
     }
 
-    /**
-     * A block's quads with their colours, placed relative to the pad.
-     */
     private static final class PreviewBlock {
 
         private final float x, y, z;
