@@ -1,27 +1,15 @@
 package com.supermartijn642.launchpads;
 
+import com.supermartijn642.core.ClientUtils;
 import com.supermartijn642.core.registry.ClientRegistrationHandler;
-import com.supermartijn642.launchpads.client.AimArc;
-import com.supermartijn642.launchpads.client.AimHud;
-import com.supermartijn642.launchpads.client.AimMode;
-import com.supermartijn642.launchpads.client.FlightTrails;
-import com.supermartijn642.launchpads.client.LaunchPadRenderer;
-import com.supermartijn642.launchpads.client.NeonSprites;
-import com.supermartijn642.launchpads.client.PadItemModel;
-import com.supermartijn642.launchpads.client.PlayerSearchResults;
-import com.supermartijn642.launchpads.client.TrajectoryDisplay;
-import com.supermartijn642.launchpads.client.TrajectoryRenderer;
+import com.supermartijn642.launchpads.client.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RegisterSpriteSourceTypesEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.*;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -44,7 +32,7 @@ public class LaunchPadsClient {
         });
         eventBus.addListener((Consumer<RegisterGuiLayersEvent>)e -> e.registerAbove(VanillaGuiLayers.CROSSHAIR, LaunchPads.identifier("aim_hud"), (graphics, deltaTracker) -> {
             // Hidden together with the crosshair
-            if(!Minecraft.getInstance().options.hideGui)
+            if(!ClientUtils.getMinecraft().options.hideGui)
                 AimHud.render(graphics, deltaTracker);
         }));
         NeoForge.EVENT_BUS.addListener(LaunchPadsClient::renderTrajectories);
@@ -59,9 +47,11 @@ public class LaunchPadsClient {
         handler.registerBlockModelCutoutRenderType(() -> LaunchPads.advanced_launch_pad);
     }
 
-    // After the entities and block entities, before the see-through blocks
+    /**
+     * After the entities and block entities, before the see-through blocks.
+     */
     private static void renderTrajectories(RenderLevelStageEvent event){
-        Minecraft minecraft = Minecraft.getInstance();
+        Minecraft minecraft = ClientUtils.getMinecraft();
         if(event.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES || minecraft.level == null)
             return;
         double time = minecraft.level.getGameTime() + minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
