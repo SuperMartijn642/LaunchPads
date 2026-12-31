@@ -15,16 +15,15 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * The server only knows the entity's own movement, so it would think a flying player or vehicle moves too quickly. Allows the
- * flight's speed on top.
+ * The server only knows the entity's own movement, so it would think a flying player or vehicle moves too quickly.
  */
 @Mixin(ServerGamePacketListenerImpl.class)
 public class ServerGamePacketListenerImplMixin {
 
     /**
-     * How many ticks of a vehicle's flight may arrive at once. The server scales a player's limit by the number of packets it
-     * got since the last tick, but not a vehicle's.
+     * The server scales a player's limit by the number of packets it got since the last tick, but not a vehicle's.
      */
+    @Unique
     private static final int VEHICLE_TICKS = 10;
 
     @Shadow
@@ -36,7 +35,10 @@ public class ServerGamePacketListenerImplMixin {
     @Unique
     private long launchpads$graceEnd;
 
-    @ModifyExpressionValue(method = "handleMovePlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/Vec3;lengthSqr()D"))
+    @ModifyExpressionValue(
+        method = "handleMovePlayer",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/Vec3;lengthSqr()D")
+    )
     private double playerExpectedDistance(double expected){
         return expected + allowance(this.player, 1);
     }
@@ -45,7 +47,10 @@ public class ServerGamePacketListenerImplMixin {
      * A flying player isn't checked for having moved wrongly, nor for two ticks after the flight. Newer versions do this with the
      * player's grace time, which this version's check doesn't look at. The first call is the one of the moved-too-quickly check.
      */
-    @ModifyExpressionValue(method = "handleMovePlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;isChangingDimension()Z", ordinal = 1))
+    @ModifyExpressionValue(
+        method = "handleMovePlayer",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;isChangingDimension()Z", ordinal = 1)
+    )
     private boolean playerInFlightGrace(boolean changingDimension){
         long time = this.player.level().getGameTime();
         if(Flights.isFlying(this.player))
@@ -53,21 +58,27 @@ public class ServerGamePacketListenerImplMixin {
         return changingDimension || time < this.launchpads$graceEnd;
     }
 
-    @ModifyExpressionValue(method = "handleMoveVehicle", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/Vec3;lengthSqr()D"))
+    @ModifyExpressionValue(
+        method = "handleMoveVehicle",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/Vec3;lengthSqr()D")
+    )
     private double vehicleExpectedDistance(double expected){
         return expected + allowance(this.player.getRootVehicle(), VEHICLE_TICKS);
     }
 
     /**
-     * The server has moved a player's vehicle to the position sent by the client. In this version the packet doesn't say whether
-     * the vehicle is on the ground, the server's own movement of it does.
+     * In this version the packet doesn't say whether the vehicle is on the ground, the server's own movement of it does.
      */
-    @Inject(method = "handleMoveVehicle", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;checkMovementStatistics(DDD)V"))
+    @Inject(
+        method = "handleMoveVehicle",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;checkMovementStatistics(DDD)V")
+    )
     private void vehicleMoved(ServerboundMoveVehiclePacket packet, CallbackInfo ci){
         Entity vehicle = this.player.getRootVehicle();
         Flights.afterClientMove(vehicle, vehicle.onGround());
     }
 
+    @Unique
     private static double allowance(Entity entity, int ticks){
         LaunchFlight flight = Flights.get(entity);
         return flight == null ? 0 : flight.distanceAllowanceSqr(ticks);
