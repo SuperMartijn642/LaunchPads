@@ -6,17 +6,18 @@ import net.minecraft.client.player.KeyboardInput;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.phys.Vec2;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Releases the movement keys that were held at launch.
- */
 @Mixin(KeyboardInput.class)
 public class KeyboardInputMixin extends ClientInput {
 
-    @Inject(method = "tick", at = @At("TAIL"))
+    @Inject(
+        method = "tick",
+        at = @At("TAIL")
+    )
     private void tick(CallbackInfo ci){
         Input filtered = FlightKeys.filter(this.keyPresses);
         if(filtered == this.keyPresses)
@@ -27,6 +28,7 @@ public class KeyboardInputMixin extends ClientInput {
         this.moveVector = new Vec2(left, forward).normalized();
     }
 
+    @Unique
     private static float impulse(boolean positive, boolean negative){
         return positive == negative ? 0 : positive ? 1 : -1;
     }
