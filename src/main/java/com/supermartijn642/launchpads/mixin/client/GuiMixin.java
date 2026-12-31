@@ -15,8 +15,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Gui.class)
 public class GuiMixin {
 
-    // Every return: the aim HUD is drawn as well when there's no crosshair
-    @Inject(method = "renderCrosshair", at = @At("RETURN"))
+    /**
+     * Every return: the aim HUD is drawn as well when there's no crosshair.
+     */
+    @Inject(
+        method = "renderCrosshair",
+        at = @At("RETURN")
+    )
     private void renderAimHud(GuiGraphics graphics, DeltaTracker deltaTracker, CallbackInfo ci){
         AimHud.render(graphics, deltaTracker);
     }
