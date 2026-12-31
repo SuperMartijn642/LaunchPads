@@ -17,7 +17,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(LevelRenderer.class)
 public class LevelRendererMixin {
 
-    @Inject(method = "renderBlockEntities", at = @At("RETURN"))
+    @Inject(
+        method = "renderBlockEntities",
+        at = @At("RETURN")
+    )
     private void renderBlockEntities(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, MultiBufferSource.BufferSource crumblingBufferSource, Camera camera, float partialTicks, Frustum frustum, CallbackInfoReturnable<Boolean> ci){
         // Block entities which haven't been drawn yet would cover the trajectories in front of them
         bufferSource.endBatch();

@@ -11,9 +11,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Players who come into range of an entity in flight get its flight as well, or it would seem to fall.
- */
 @Mixin(ServerEntity.class)
 public class ServerEntityMixin {
 
@@ -21,7 +18,13 @@ public class ServerEntityMixin {
     @Shadow
     private Entity entity;
 
-    @Inject(method = "addPairing", at = @At("RETURN"))
+    /**
+     * Without the flight, the entity would seem to fall for players who come into range.
+     */
+    @Inject(
+        method = "addPairing",
+        at = @At("RETURN")
+    )
     private void addPairing(ServerPlayer player, CallbackInfo ci){
         Flights.onStartTracking(this.entity, player);
     }

@@ -10,8 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Teleports end a flight. Server players override the entity teleport methods without calling them. Corrections of a
- * player's position by the server don't count.
+ * {@link ServerPlayer} overrides the entity teleport methods without calling them.
  */
 @Mixin(ServerPlayer.class)
 public class ServerPlayerMixin {
@@ -20,22 +19,34 @@ public class ServerPlayerMixin {
      * In this version only server players check fall damage for a position sent by their client like this, vehicles are handled
      * in {@link ServerGamePacketListenerImplMixin}.
      */
-    @Inject(method = "doCheckFallDamage", at = @At("RETURN"))
+    @Inject(
+        method = "doCheckFallDamage",
+        at = @At("RETURN")
+    )
     private void doCheckFallDamage(double xa, double ya, double za, boolean onGround, CallbackInfo ci){
         Flights.afterClientMove((ServerPlayer)(Object)this, onGround);
     }
 
-    @Inject(method = "teleport(Lnet/minecraft/world/level/portal/TeleportTransition;)Lnet/minecraft/server/level/ServerPlayer;", at = @At("HEAD"))
+    @Inject(
+        method = "teleport(Lnet/minecraft/world/level/portal/TeleportTransition;)Lnet/minecraft/server/level/ServerPlayer;",
+        at = @At("HEAD")
+    )
     private void teleport(TeleportTransition transition, CallbackInfoReturnable<ServerPlayer> ci){
         Flights.end((ServerPlayer)(Object)this, Flights.EndReason.TELEPORT);
     }
 
-    @Inject(method = "teleportTo(DDD)V", at = @At("HEAD"))
+    @Inject(
+        method = "teleportTo(DDD)V",
+        at = @At("HEAD")
+    )
     private void teleportTo(double x, double y, double z, CallbackInfo ci){
         Flights.end((ServerPlayer)(Object)this, Flights.EndReason.TELEPORT);
     }
 
-    @Inject(method = "teleportRelative", at = @At("HEAD"))
+    @Inject(
+        method = "teleportRelative",
+        at = @At("HEAD")
+    )
     private void teleportRelative(double dx, double dy, double dz, CallbackInfo ci){
         Flights.end((ServerPlayer)(Object)this, Flights.EndReason.TELEPORT);
     }
