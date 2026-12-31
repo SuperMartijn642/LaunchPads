@@ -16,7 +16,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LevelRenderer.class)
 public class LevelRendererMixin {
 
-    @Inject(method = "submitBlockEntities", at = @At("TAIL"))
+    @Inject(
+        method = "submitBlockEntities",
+        at = @At("TAIL")
+    )
     private void submitBlockEntities(PoseStack poseStack, LevelRenderState state, SubmitNodeStorage storage, CallbackInfo ci){
         LaunchPadsClient.renderTrajectories(poseStack, state, storage);
     }
