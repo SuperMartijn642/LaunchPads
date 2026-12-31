@@ -65,6 +65,14 @@ public enum PadType {
         return this == ADVANCED_LAUNCH_PAD;
     }
 
+    public String sideTexture(){
+        return this.isAdvanced() ? "adv_side" : "lp_side";
+    }
+
+    public String plateTexture(){
+        return this.isAdvanced() ? "lp_twin_plate" : "lp_ring_plate";
+    }
+
     public String translationKey(){
         return LaunchPads.getBlock(this).getDescriptionId();
     }
