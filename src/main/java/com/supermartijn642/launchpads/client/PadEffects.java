@@ -1,11 +1,11 @@
 package com.supermartijn642.launchpads.client;
 
+import com.supermartijn642.core.ClientUtils;
 import com.supermartijn642.launchpads.LaunchPadsConfig;
 import com.supermartijn642.launchpads.LaunchPadsSounds;
 import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
 import com.supermartijn642.launchpads.pad.NeonColor;
 import com.supermartijn642.launchpads.pad.TargetSlot;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundManager;
@@ -20,10 +20,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/**
- * A pad's client side effects: launch particles, the settle sound, ready sparks, the hum and the chevrons turning.
- */
-public final class PadEffects {
+public class PadEffects {
 
     private static final int SETTLE_DELAY = 4;
     private static final int SPARK_CHANCE = 40;
@@ -45,7 +42,7 @@ public final class PadEffects {
         }
         if(!state.settled && level.getGameTime() >= state.launchTime + SETTLE_DELAY){
             state.settled = true;
-            Player player = Minecraft.getInstance().player;
+            Player player = ClientUtils.getPlayer();
             if(player != null && player.distanceToSqr(Vec3.atCenterOf(pad.getBlockPos())) < LaunchPadsSounds.SETTLE_RANGE * LaunchPadsSounds.SETTLE_RANGE)
                 playSound(pad, LaunchPadsSounds.SETTLE);
         }
@@ -91,9 +88,6 @@ public final class PadEffects {
         }
     }
 
-    /**
-     * The chevrons' yaw in degrees, 0 pointing north, interpolated for the frame.
-     */
     public static float chevronYaw(LaunchPadBlockEntity pad, float partialTicks){
         PadClientState state = pad.getClientState();
         return state.previousChevronYaw + Mth.wrapDegrees(state.chevronYaw - state.previousChevronYaw) * partialTicks;
@@ -124,11 +118,11 @@ public final class PadEffects {
         if(time < state.nextHum && state.nextHum - time <= HUM_RETRY_TICKS)
             return;
         // The sound engine drops sounds without telling them, for example when the resource packs or the sound device change
-        SoundManager sounds = Minecraft.getInstance().getSoundManager();
+        SoundManager sounds = ClientUtils.getMinecraft().getSoundManager();
         if(state.hum instanceof HumSound hum && !hum.isStopped() && sounds.isActive(hum))
             return;
         state.hum = null;
-        Player player = Minecraft.getInstance().player;
+        Player player = ClientUtils.getPlayer();
         if(!pad.isReady() || player == null || player.distanceToSqr(Vec3.atCenterOf(pad.getBlockPos())) >= HUM_RANGE * HUM_RANGE)
             return;
         HumSound hum = new HumSound(pad);
@@ -161,7 +155,7 @@ public final class PadEffects {
 
         @Override
         public void tick(){
-            if(this.pad.isRemoved() || !this.pad.isReady() || this.pad.getLevel() != Minecraft.getInstance().level){
+            if(this.pad.isRemoved() || !this.pad.isReady() || this.pad.getLevel() != ClientUtils.getWorld()){
                 this.stop();
                 return;
             }
@@ -171,7 +165,7 @@ public final class PadEffects {
         }
 
         private void updateVolume(){
-            Player player = Minecraft.getInstance().player;
+            Player player = ClientUtils.getPlayer();
             double distance = player == null ? HUM_RANGE : Math.sqrt(player.distanceToSqr(this.x, this.y, this.z));
             this.volume = (float)Math.max(0, 1 - distance / HUM_RANGE);
         }

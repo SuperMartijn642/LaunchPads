@@ -1,17 +1,9 @@
 package com.supermartijn642.launchpads;
 
 import com.mojang.serialization.MapCodec;
+import com.supermartijn642.core.ClientUtils;
 import com.supermartijn642.core.registry.ClientRegistrationHandler;
-import com.supermartijn642.launchpads.client.AimArc;
-import com.supermartijn642.launchpads.client.AimHud;
-import com.supermartijn642.launchpads.client.AimMode;
-import com.supermartijn642.launchpads.client.FlightTrails;
-import com.supermartijn642.launchpads.client.LaunchPadRenderer;
-import com.supermartijn642.launchpads.client.NeonSprites;
-import com.supermartijn642.launchpads.client.PadItemModel;
-import com.supermartijn642.launchpads.client.PlayerSearchResults;
-import com.supermartijn642.launchpads.client.TrajectoryDisplay;
-import com.supermartijn642.launchpads.client.TrajectoryRenderer;
+import com.supermartijn642.launchpads.client.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.renderer.texture.atlas.SpriteSource;
@@ -45,7 +37,7 @@ public class LaunchPadsClient {
         });
         eventBus.addListener((Consumer<RegisterHudLayersEvent>)e -> e.registerAbove(VanillaHudLayers.CROSSHAIR, LaunchPads.identifier("aim_hud"), graphics -> {
             // Hidden together with the crosshair
-            if(!Minecraft.getInstance().gui.hud.isHidden())
+            if(!ClientUtils.getMinecraft().gui.hud.isHidden())
                 AimHud.render(graphics);
         }));
         NeoForge.EVENT_BUS.addListener(LaunchPadsClient::renderTrajectories);
@@ -57,7 +49,7 @@ public class LaunchPadsClient {
     }
 
     private static void renderTrajectories(SubmitCustomGeometryEvent event){
-        Minecraft minecraft = Minecraft.getInstance();
+        Minecraft minecraft = ClientUtils.getMinecraft();
         if(minecraft.level == null)
             return;
         double time = minecraft.level.getGameTime() + minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
