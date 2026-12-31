@@ -14,8 +14,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.Arrays;
 
 /**
- * Free-form coloured quads in a screen: thick and dashed lines, rings and discs at sub-pixel positions, which plain fills
- * can't draw. All quads of one shape are one GUI element.
+ * Lines and rings at sub-pixel positions, which plain fills can't draw.
  */
 public final class NeonShape implements GuiElementRenderState {
 
@@ -64,9 +63,6 @@ public final class NeonShape implements GuiElementRenderState {
         return new Builder();
     }
 
-    /**
-     * Collects quads. Colours are ARGB.
-     */
     public static final class Builder {
 
         private float[] positions = new float[64];
@@ -75,10 +71,6 @@ public final class NeonShape implements GuiElementRenderState {
         private float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE, maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
 
         private Builder(){
-        }
-
-        public boolean isEmpty(){
-            return this.vertices == 0;
         }
 
         private void vertex(float x, float y, int color){
@@ -96,9 +88,6 @@ public final class NeonShape implements GuiElementRenderState {
             this.maxY = Math.max(this.maxY, y);
         }
 
-        /**
-         * A quad through four corners, in order around it.
-         */
         public Builder quad(float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3, int color){
             this.vertex(x0, y0, color);
             this.vertex(x1, y1, color);
@@ -107,9 +96,6 @@ public final class NeonShape implements GuiElementRenderState {
             return this;
         }
 
-        /**
-         * A quad through four corners with a colour per corner.
-         */
         public Builder gradientQuad(float x0, float y0, int c0, float x1, float y1, int c1, float x2, float y2, int c2, float x3, float y3, int c3){
             this.vertex(x0, y0, c0);
             this.vertex(x1, y1, c1);
@@ -118,13 +104,6 @@ public final class NeonShape implements GuiElementRenderState {
             return this;
         }
 
-        public Builder rect(float x, float y, float width, float height, int color){
-            return this.quad(x, y, x, y + height, x + width, y + height, x + width, y, color);
-        }
-
-        /**
-         * A straight line of the given width with square ends.
-         */
         public Builder line(float x0, float y0, float x1, float y1, float width, int color){
             float dx = x1 - x0, dy = y1 - y0;
             float length = (float)Math.sqrt(dx * dx + dy * dy);
@@ -135,8 +114,7 @@ public final class NeonShape implements GuiElementRenderState {
         }
 
         /**
-         * A line through the given points, {@code x0, y0, x1, y1, ...}, with mitred joins, so a see-through line doesn't get
-         * darker where two of its parts meet.
+         * The joins are mitred, so a see-through line doesn't get darker where two of its parts meet.
          */
         public Builder polyline(float[] points, int count, float width, int color){
             // Leave out points on top of the previous one
@@ -198,13 +176,9 @@ public final class NeonShape implements GuiElementRenderState {
             return this;
         }
 
-        /**
-         * A dashed line through the given points.
-         * @param offset how far along the line the first dash starts; increasing it makes the dashes flow toward the end
-         */
         public Builder dashedPolyline(float[] points, int count, float width, float dash, float gap, float offset, int color){
             float period = dash + gap;
-            // Dashes start at multiples of the period; the line starts at -offset
+            // Dashes start at multiples of the period; the line starts at -offset, so the dashes flow toward its end
             float position = -(((offset % period) + period) % period);
             for(int i = 0; i + 1 < count; i++){
                 float x0 = points[i * 2], y0 = points[i * 2 + 1], x1 = points[i * 2 + 2], y1 = points[i * 2 + 3];
@@ -229,24 +203,20 @@ public final class NeonShape implements GuiElementRenderState {
             return this;
         }
 
-        /**
-         * An ellipse outline.
-         */
         public Builder ellipse(float cx, float cy, float rx, float ry, float width, int color){
-            int segments = segments(rx, ry);
-            float[] points = new float[(segments + 1) * 2];
-            for(int i = 0; i <= segments; i++){
-                double angle = Math.PI * 2 * i / segments;
-                points[i * 2] = cx + (float)Math.cos(angle) * rx;
-                points[i * 2 + 1] = cy + (float)Math.sin(angle) * ry;
-            }
-            return this.ring(points, segments, cx, cy, width, color);
+            float[] points = ellipsePoints(cx, cy, rx, ry);
+            return this.ring(points, points.length / 2 - 1, cx, cy, width, color);
         }
 
-        /**
-         * A dashed ellipse outline.
-         */
         public Builder dashedEllipse(float cx, float cy, float rx, float ry, float width, float dash, float gap, int color){
+            float[] points = ellipsePoints(cx, cy, rx, ry);
+            return this.dashedPolyline(points, points.length / 2, width, dash, gap, 0, color);
+        }
+
+        /**
+         * The first point is repeated at the end.
+         */
+        private static float[] ellipsePoints(float cx, float cy, float rx, float ry){
             int segments = segments(rx, ry);
             float[] points = new float[(segments + 1) * 2];
             for(int i = 0; i <= segments; i++){
@@ -254,30 +224,9 @@ public final class NeonShape implements GuiElementRenderState {
                 points[i * 2] = cx + (float)Math.cos(angle) * rx;
                 points[i * 2 + 1] = cy + (float)Math.sin(angle) * ry;
             }
-            return this.dashedPolyline(points, segments + 1, width, dash, gap, 0, color);
+            return points;
         }
 
-        /**
-         * A filled ellipse.
-         */
-        public Builder disc(float cx, float cy, float rx, float ry, int color){
-            int segments = segments(rx, ry);
-            for(int i = 0; i < segments; i += 2){
-                double a0 = Math.PI * 2 * i / segments, a1 = Math.PI * 2 * (i + 1) / segments, a2 = Math.PI * 2 * Math.min(i + 2, segments) / segments;
-                this.quad(
-                    cx, cy,
-                    cx + (float)Math.cos(a0) * rx, cy + (float)Math.sin(a0) * ry,
-                    cx + (float)Math.cos(a1) * rx, cy + (float)Math.sin(a1) * ry,
-                    cx + (float)Math.cos(a2) * rx, cy + (float)Math.sin(a2) * ry,
-                    color
-                );
-            }
-            return this;
-        }
-
-        /**
-         * A ring through closed points, with mitred corners so the alpha doesn't double up.
-         */
         private Builder ring(float[] points, int segments, float cx, float cy, float width, int color){
             float half = width / 2;
             for(int i = 0; i < segments; i++){
@@ -299,19 +248,11 @@ public final class NeonShape implements GuiElementRenderState {
             return Math.clamp(Math.round(Math.max(rx, ry) * 2.5f) & ~1, 16, 96);
         }
 
-        /**
-         * A diagonal cross.
-         */
         public Builder cross(float cx, float cy, float size, float width, int color){
             this.line(cx - size, cy - size, cx + size, cy + size, width, color);
             return this.line(cx - size, cy + size, cx + size, cy - size, width, color);
         }
 
-        /**
-         * Adds the shape to the screen.
-         * @param pose        the screen's current pose
-         * @param scissorArea the area to clip to, in the pose's coordinates, or {@code null} for none
-         */
         public void submit(GuiGraphicsHelper graphics, Matrix3x2fc pose, @Nullable ScreenRectangle scissorArea){
             if(this.vertices == 0)
                 return;
