@@ -7,6 +7,7 @@ import com.supermartijn642.launchpads.pad.PadType;
 import com.supermartijn642.launchpads.pad.TargetSlot;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
@@ -23,8 +24,9 @@ public class PadInfoLines {
             lines.add(TextComponents.translation("launchpads.waila.active_target", data.activeTarget() + 1, type.targets()).get());
             lines.add(TextComponents.translation("launchpads.waila.target_mode", TextComponents.translation(data.targetMode().translationKey()).get()).get());
         }
-        if(target.pos().isPresent()){
-            BlockPos pos = target.pos().get().pos();
+        GlobalPos global = target.pos();
+        if(global != null){
+            BlockPos pos = global.pos();
             Component coordinates = TextComponents.translation("launchpads.coordinates", pos.getX(), pos.getY(), pos.getZ()).get();
             lines.add(TextComponents.translation("launchpads.waila.target", target.displayName(), coordinates).get());
         }

@@ -5,9 +5,6 @@ import net.minecraft.world.item.DyeColor;
 import java.util.EnumMap;
 import java.util.Map;
 
-/**
- * The four neon colours of each dye: core, glow, dim glow and hot white.
- */
 public record NeonColor(int core, int glow, int dim, int hot) {
 
     public static final DyeColor DEFAULT = DyeColor.CYAN;
@@ -36,9 +33,6 @@ public record NeonColor(int core, int glow, int dim, int hot) {
         return COLORS.get(color);
     }
 
-    /**
-     * Blends two RGB colours, {@code t} = 0 gives {@code from}, 1 gives {@code to}.
-     */
     public static int blend(int from, int to, float t){
         int r = Math.round(((from >> 16) & 255) * (1 - t) + ((to >> 16) & 255) * t);
         int g = Math.round(((from >> 8) & 255) * (1 - t) + ((to >> 8) & 255) * t);
