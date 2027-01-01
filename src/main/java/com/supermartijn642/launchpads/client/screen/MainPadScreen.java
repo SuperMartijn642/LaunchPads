@@ -10,8 +10,7 @@ import com.supermartijn642.launchpads.LaunchPadsSounds;
 import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
 import com.supermartijn642.launchpads.client.AimMode;
 import com.supermartijn642.launchpads.client.screen.components.*;
-import com.supermartijn642.launchpads.packets.PacketPadSetting;
-import com.supermartijn642.launchpads.packets.PacketTargetSetting;
+import com.supermartijn642.launchpads.packets.*;
 import com.supermartijn642.launchpads.pad.*;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -214,13 +213,13 @@ public abstract class MainPadScreen extends PadScreen {
         this.renameField.hide();
         if(!name.equals(this.target(this.data()).name())){
             this.state.names.get(index).set(name);
-            LaunchPads.CHANNEL.sendToServer(PacketTargetSetting.name(this.blockEntityPos, index, name));
+            LaunchPads.CHANNEL.sendToServer(new PacketRenameTarget(this.blockEntityPos, index, name));
         }
         this.play(LaunchPadsSounds.SCREEN_OFF);
     }
 
     private void clearTarget(){
-        LaunchPads.CHANNEL.sendToServer(PacketTargetSetting.clear(this.blockEntityPos, this.state.shownTarget));
+        LaunchPads.CHANNEL.sendToServer(new PacketClearTarget(this.blockEntityPos, this.state.shownTarget));
         this.play(LaunchPadsSounds.SCREEN_OFF);
     }
 
@@ -229,7 +228,7 @@ public abstract class MainPadScreen extends PadScreen {
             return;
         int index = this.state.shownTarget;
         this.state.arcHeights.get(index).set(arcHeight);
-        LaunchPads.CHANNEL.sendToServer(PacketTargetSetting.arcHeight(this.blockEntityPos, index, arcHeight));
+        LaunchPads.CHANNEL.sendToServer(new PacketSetArcHeight(this.blockEntityPos, index, arcHeight));
         if(LaunchPadsConfig.screenBlips.get())
             this.play(LaunchPadsSounds.SCREEN_SLIDER);
     }
@@ -252,17 +251,13 @@ public abstract class MainPadScreen extends PadScreen {
 
     private void setPower(PowerMode power){
         this.state.power.set(power);
-        this.send(PacketPadSetting.Setting.POWER, power.ordinal());
+        LaunchPads.CHANNEL.sendToServer(new PacketSetPowerMode(this.blockEntityPos, power));
         this.play(LaunchPadsSounds.SCREEN_ON);
     }
 
     protected void setTrajectory(TrajectoryMode trajectory){
         this.state.trajectory.set(trajectory);
-        this.send(PacketPadSetting.Setting.TRAJECTORY, trajectory.ordinal());
+        LaunchPads.CHANNEL.sendToServer(new PacketSetTrajectoryMode(this.blockEntityPos, trajectory));
         this.play(trajectory == TrajectoryMode.OFF ? LaunchPadsSounds.SCREEN_OFF : LaunchPadsSounds.SCREEN_ON);
-    }
-
-    protected void send(PacketPadSetting.Setting setting, int value){
-        LaunchPads.CHANNEL.sendToServer(new PacketPadSetting(this.blockEntityPos, setting, value));
     }
 }

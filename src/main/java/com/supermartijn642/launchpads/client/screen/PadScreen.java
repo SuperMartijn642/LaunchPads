@@ -17,8 +17,8 @@ import com.supermartijn642.launchpads.client.PlayerSearchResults;
 import com.supermartijn642.launchpads.client.screen.components.DragWidget;
 import com.supermartijn642.launchpads.client.screen.components.IconButton;
 import com.supermartijn642.launchpads.client.screen.components.PadWidget;
-import com.supermartijn642.launchpads.packets.PacketPadSetting;
-import com.supermartijn642.launchpads.packets.PacketTargetSetting;
+import com.supermartijn642.launchpads.packets.PacketPadScreenClosed;
+import com.supermartijn642.launchpads.packets.PacketSetTargetFilters;
 import com.supermartijn642.launchpads.pad.KindFilters;
 import com.supermartijn642.launchpads.pad.NeonColor;
 import com.supermartijn642.launchpads.pad.PadData;
@@ -76,7 +76,7 @@ public abstract class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEnti
     @Override
     public void discard(){
         super.discard();
-        LaunchPads.CHANNEL.sendToServer(new PacketPadSetting(this.blockEntityPos, PacketPadSetting.Setting.SCREEN_CLOSED, 0));
+        LaunchPads.CHANNEL.sendToServer(new PacketPadScreenClosed(this.blockEntityPos));
         PlayerSearchResults.clear();
     }
 
@@ -195,7 +195,7 @@ public abstract class PadScreen extends BlockEntityBaseWidget<LaunchPadBlockEnti
     protected void setFilters(KindFilters filters){
         int index = this.state.shownTarget;
         this.state.filters.get(index).set(filters);
-        LaunchPads.CHANNEL.sendToServer(PacketTargetSetting.filters(this.blockEntityPos, index, filters));
+        LaunchPads.CHANNEL.sendToServer(new PacketSetTargetFilters(this.blockEntityPos, index, filters));
     }
 
     protected void openPage(PadScreen page){
