@@ -30,7 +30,6 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 
 /**
  * The pad textures are only drawn in cyan, this adds a recoloured set per dye. Smaller frames are padded to the given size to keep their mipmaps clean.
@@ -72,8 +71,8 @@ public record NeonSprites(List<ResourceLocation> textures, String output, int si
             recolors[color.ordinal()] = new Recolor(this.neon, this.keep, NeonColor.of(color));
         for(ResourceLocation texture : this.textures){
             ResourceLocation file = TEXTURE_ID_CONVERTER.idToFile(texture);
-            Optional<Resource> resource = resourceManager.getResource(file);
-            if(resource.isEmpty()){
+            Resource resource = resourceManager.getResource(file).orElse(null);
+            if(resource == null){
                 LaunchPads.LOGGER.warn("Missing pad texture: {}", file);
                 continue;
             }
@@ -82,17 +81,17 @@ public record NeonSprites(List<ResourceLocation> textures, String output, int si
                 Recolor recolor = recolors[color.ordinal()];
                 for(boolean neonOnly : new boolean[]{false, true}){
                     ResourceLocation id = ResourceLocation.fromNamespaceAndPath(texture.getNamespace(), this.output + "/" + color.getName() + "/" + name + (neonOnly ? "_neon" : ""));
-                    output.add(id, (SpriteSupplier)loader -> this.load(id, resource.get(), recolor, neonOnly));
+                    output.add(id, (SpriteSupplier)loader -> this.load(id, resource, recolor, neonOnly));
                 }
             }
         }
     }
 
     private @Nullable SpriteContents load(ResourceLocation id, Resource resource, Recolor recolor, boolean neonOnly){
-        Optional<AnimationMetadataSection> animation;
+        AnimationMetadataSection animation;
         try{
             ResourceMetadata metadata = resource.metadata();
-            animation = metadata.getSection(AnimationMetadataSection.SERIALIZER);
+            animation = metadata.getSection(AnimationMetadataSection.SERIALIZER).orElse(null);
         }catch(Exception e){
             LaunchPads.LOGGER.error("Unable to read the metadata of pad texture {}", id, e);
             return null;
@@ -107,7 +106,7 @@ public record NeonSprites(List<ResourceLocation> textures, String output, int si
         }
 
         try(source){
-            FrameSize frame = animation.map(a -> a.calculateFrameSize(source.getWidth(), source.getHeight())).orElse(new FrameSize(source.getWidth(), source.getHeight()));
+            FrameSize frame = animation == null ? new FrameSize(source.getWidth(), source.getHeight()) : animation.calculateFrameSize(source.getWidth(), source.getHeight());
             if(!Mth.isMultipleOf(source.getWidth(), frame.width()) || !Mth.isMultipleOf(source.getHeight(), frame.height())){
                 LaunchPads.LOGGER.error("Pad texture {} size {}x{} isn't a multiple of its frame size {}x{}", id, source.getWidth(), source.getHeight(), frame.width(), frame.height());
                 return null;
@@ -130,9 +129,9 @@ public record NeonSprites(List<ResourceLocation> textures, String output, int si
             }
 
             FrameSize padded = new FrameSize(width, height);
-            ResourceMetadata paddedAnimation = animation.map(a -> new AnimationMetadataSection(frames(a), width, height, a.getDefaultFrameTime(), a.isInterpolatedFrames()))
-                .map(a -> new ResourceMetadata.Builder().put(AnimationMetadataSection.SERIALIZER, a).build())
-                .orElse(ResourceMetadata.EMPTY);
+            ResourceMetadata paddedAnimation = animation == null ? ResourceMetadata.EMPTY : new ResourceMetadata.Builder()
+                .put(AnimationMetadataSection.SERIALIZER, new AnimationMetadataSection(frames(animation), width, height, animation.getDefaultFrameTime(), animation.isInterpolatedFrames()))
+                .build();
             return new SpriteContents(id, padded, image, paddedAnimation);
         }
     }
