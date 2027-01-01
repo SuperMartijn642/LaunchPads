@@ -483,6 +483,13 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         });
         context.waitTicks(10);
 
+        // A rejected click at the sky leaves the toggled key on, the next click turns it off and should still set the target
+        context.runOnClient(client -> client.options.toggleUse().set(true));
+        this.look(context, server, origin.getX() + 4.5, origin.getY(), origin.getZ() + 1.5, 100, -60);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        context.waitTicks(5);
+        this.look(context, server, origin.getX() + 4.5, origin.getY(), origin.getZ() + 1.5, 100, 12);
+
         int setTick = context.computeOnClient(client -> client.player.tickCount);
         context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
         for(int i = 0; i < 5; i++){
@@ -500,6 +507,7 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         this.screenshot(context, "aim_reopened");
         // An open screen takes the forward key the player landings hold
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.runOnClient(client -> client.options.toggleUse().set(false));
     }
 
     /**
