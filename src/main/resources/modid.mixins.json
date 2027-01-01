@@ -7,6 +7,7 @@
     "AbstractArrowMixin",
     "EntityMixin",
     "FallDamageMixin",
+    "ItemEntityMixin",
     "LevelMixin",
     "LivingEntityMixin",
     "PlayerMixin",
