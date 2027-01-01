@@ -223,9 +223,13 @@ final class LaunchPadLauncher {
 
     int targetFor(Entity entity){
         PadData data = this.pad.getData();
-        if(this.pad.getPadType().isAdvanced() && data.targetMode() == TargetMode.SORT_BY_FILTER)
-            return this.sortTarget(entity);
-        return data.active().filters().allows(entity) ? data.activeTarget() : -1;
+        TargetMode mode = this.pad.getPadType().isAdvanced() ? data.targetMode() : TargetMode.MANUAL;
+        return switch(mode){
+            case MANUAL -> data.active().filters().allows(entity) ? data.activeTarget() : -1;
+            case SORT_BY_FILTER -> this.firstAllowed(entity, 0);
+            case ROUND_TRIP -> this.firstAllowed(entity, this.roundTripStart(entity));
+            case RANDOM, CYCLE, PULSE_CYCLES, SIGNAL_STRENGTH_PICKS, PULSE_RANDOMIZES -> this.firstAllowed(entity, data.activeTarget());
+        };
     }
 
     @Nullable
@@ -237,13 +241,24 @@ final class LaunchPadLauncher {
         return target == null ? null : target.pos();
     }
 
-    private int sortTarget(Entity entity){
-        for(int i = 0; i < this.pad.getPadType().targets(); i++){
-            TargetSlot slot = this.pad.getData().target(i);
+    private int firstAllowed(Entity entity, int start){
+        int count = this.pad.getPadType().targets();
+        for(int i = 0; i < count; i++){
+            int index = Math.floorMod(start + i, count);
+            TargetSlot slot = this.pad.getData().target(index);
             if(slot.hasTarget() && slot.filters().allows(entity))
-                return i;
+                return index;
         }
         return -1;
+    }
+
+    private int roundTripStart(Entity entity){
+        PadData data = this.pad.getData();
+        Player player = firstPlayer(entity);
+        if(player == null)
+            return data.activeTarget();
+        Integer last = data.lastRoundTripTarget(player.getUUID());
+        return last == null ? 0 : last + 1;
     }
 
     private List<Entity> selectGroup(List<Entity> eligible){
@@ -310,7 +325,7 @@ final class LaunchPadLauncher {
         for(Entity entity : entities){
             int target = -1;
             for(int index : this.candidates(entity, mode, randomOrder)){
-                if(this.canSendTo(entity, index)){
+                if(data.target(index).filters().allows(entity) && this.canSendTo(entity, index)){
                     target = index;
                     break;
                 }
@@ -365,17 +380,11 @@ final class LaunchPadLauncher {
         return switch(mode){
             case MANUAL -> List.of(active);
             case SORT_BY_FILTER -> {
-                int own = this.sortTarget(entity);
+                int own = this.firstAllowed(entity, 0);
                 yield own < 0 ? List.of() : List.of(own);
             }
             case RANDOM -> randomOrder == null ? List.of() : randomOrder;
-            case ROUND_TRIP -> {
-                Player player = firstPlayer(entity);
-                if(player == null)
-                    yield this.pad.filledTargets(active);
-                Integer last = this.pad.getData().lastRoundTripTarget(player.getUUID());
-                yield this.pad.filledTargets(last == null ? 0 : last + 1);
-            }
+            case ROUND_TRIP -> this.pad.filledTargets(this.roundTripStart(entity));
             case CYCLE, PULSE_CYCLES, SIGNAL_STRENGTH_PICKS, PULSE_RANDOMIZES -> this.pad.filledTargets(active);
         };
     }
