@@ -6,7 +6,10 @@ import com.supermartijn642.launchpads.LaunchPads;
 import com.supermartijn642.launchpads.LaunchPadsSounds;
 import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
 import com.supermartijn642.launchpads.flight.Trajectory;
-import com.supermartijn642.launchpads.packets.PacketAim;
+import com.supermartijn642.launchpads.packets.PacketReopenPadScreen;
+import com.supermartijn642.launchpads.packets.PacketSetTarget;
+import com.supermartijn642.launchpads.packets.PacketStartAiming;
+import com.supermartijn642.launchpads.packets.PacketStopAiming;
 import com.supermartijn642.launchpads.pad.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -70,7 +73,7 @@ public class AimMode {
         suppressAttack = minecraft.options.keyAttack.isDown();
         suppressUse = minecraft.options.keyUse.isDown();
         // Before closing the screen, so the server knows the player is still busy with the pad
-        LaunchPads.CHANNEL.sendToServer(PacketAim.start(pad, index));
+        LaunchPads.CHANNEL.sendToServer(new PacketStartAiming(pad, index));
         Screen screen = minecraft.gui.screen();
         if(screen != null)
             screen.onClose();
@@ -80,7 +83,7 @@ public class AimMode {
     public static void stop(){
         if(pad == null)
             return;
-        LaunchPads.CHANNEL.sendToServer(PacketAim.stop(pad));
+        LaunchPads.CHANNEL.sendToServer(new PacketStopAiming(pad));
         end();
     }
 
@@ -167,7 +170,7 @@ public class AimMode {
             playSound(LaunchPadsSounds.AIM_REJECT);
             return true;
         }
-        LaunchPads.CHANNEL.sendToServer(PacketAim.set(pad, index, current.target(), arcHeight));
+        LaunchPads.CHANNEL.sendToServer(new PacketSetTarget(pad, index, current.target(), arcHeight));
         playSound(LaunchPadsSounds.AIM_SET);
         playSound(LaunchPadsSounds.AIM_SET_AIR);
         flash = new Flash(pad, level, NeonColor.of(entity.getData().color()), current);
@@ -246,7 +249,7 @@ public class AimMode {
             return;
         // The server only opens it for players still close to the pad
         if(flash.reopen)
-            LaunchPads.CHANNEL.sendToServer(PacketAim.reopen(flash.pad));
+            LaunchPads.CHANNEL.sendToServer(new PacketReopenPadScreen(flash.pad));
         flash = null;
     }
 
@@ -363,7 +366,7 @@ public class AimMode {
 
         private void skipReopen(){
             if(this.reopen)
-                LaunchPads.CHANNEL.sendToServer(PacketAim.stop(this.pad));
+                LaunchPads.CHANNEL.sendToServer(new PacketStopAiming(this.pad));
             this.reopen = false;
         }
     }
