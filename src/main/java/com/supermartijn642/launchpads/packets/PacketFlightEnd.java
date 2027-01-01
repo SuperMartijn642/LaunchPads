@@ -6,9 +6,6 @@ import com.supermartijn642.launchpads.client.ClientFlights;
 import com.supermartijn642.launchpads.flight.Flights;
 import net.minecraft.network.FriendlyByteBuf;
 
-/**
- * Tells a client that the server ended an entity's flight.
- */
 public class PacketFlightEnd implements BasePacket {
 
     public int entityId;

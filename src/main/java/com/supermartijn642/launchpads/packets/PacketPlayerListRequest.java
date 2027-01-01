@@ -8,9 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 
-/**
- * Asks the server for the players matching a search, for the players filter of the pad whose screen is open.
- */
 public class PacketPlayerListRequest extends PadPacket {
 
     public static final int MAX_SEARCH_LENGTH = 16;

@@ -10,7 +10,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A packet about one pad in the receiving player's level. On the server, the sending player must be near the pad.
+ * Packets that change a pad must check {@link LaunchPadBlockEntity#isViewer(Player)} or {@link LaunchPadBlockEntity#isAimer(Player)}.
+ * Only players the server opened the screen for can change settings, so a protected pad stays as it is.
  */
 public abstract class PadPacket extends BlockPosBasePacket {
 
@@ -35,9 +36,6 @@ public abstract class PadPacket extends BlockPosBasePacket {
         this.handle(pad, context);
     }
 
-    /**
-     * How far from the pad the sending player may be.
-     */
     protected double maxDistance(LaunchPadBlockEntity pad){
         return LaunchPadBlockEntity.VIEWER_RANGE;
     }
