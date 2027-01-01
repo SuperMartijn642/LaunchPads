@@ -7,7 +7,6 @@ import com.supermartijn642.launchpads.flight.Flights;
 import com.supermartijn642.launchpads.flight.LaunchFlight;
 import com.supermartijn642.launchpads.pad.EntityKind;
 import com.supermartijn642.launchpads.pad.KindFilters;
-import com.supermartijn642.launchpads.pad.TargetCheck;
 import com.supermartijn642.launchpads.pad.TargetMode;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -35,8 +34,6 @@ public class LaunchPadsGameTests {
      * How far from the top centre of the target an entity may land.
      */
     private static final double LANDING_TOLERANCE = 0.5;
-
-    // Landing
 
     @GameTest(structure = "launchpads-test:arena", maxTicks = 300)
     public void cowLandsArc2(GameTestHelper helper){
@@ -143,9 +140,7 @@ public class LaunchPadsGameTests {
     }
 
     private Lane lane(GameTestHelper helper, LaunchPadBlock block, BlockPos padPos, BlockPos targetPos, int arc, EntityType<?> type){
-        helper.setBlock(targetPos, Blocks.STONE);
-        LaunchPadBlockEntity pad = this.placePad(helper, block, padPos);
-        this.setTarget(helper, pad, 0, targetPos, arc);
+        LaunchPadBlockEntity pad = TestPads.placePad(helper, block, padPos, arc, targetPos);
         EntityKind kind = type == EntityType.ITEM ? EntityKind.ITEMS : type == EntityType.COW ? EntityKind.ANIMALS : EntityKind.OTHER;
         pad.setFilters(0, KindFilters.DEFAULT.withKind(EntityKind.PLAYERS, false).withKind(kind, true));
         Entity entity = type == EntityType.ITEM ? this.dropItem(helper, Items.STONE, padPos) : helper.spawn(type, Vec3.atBottomCenterOf(padPos).add(0, 0.5, 0));
@@ -199,8 +194,6 @@ public class LaunchPadsGameTests {
         }
     }
 
-    // Target modes
-
     /**
      * Cycle goes through the saved targets in order and skips one that has nothing to land on.
      */
@@ -208,7 +201,6 @@ public class LaunchPadsGameTests {
     public void cycleSkipsUnusable(GameTestHelper helper){
         Scheduler scheduler = new Scheduler(helper);
         LaunchPadBlockEntity pad = this.modesPad(helper, TargetMode.CYCLE, 3);
-        // Target 2 loses its block, so it has nothing to land on
         helper.setBlock(targetPos(1), Blocks.AIR);
         scheduler.after(45, () -> this.launchSequence(helper, scheduler, pad, List.of(Items.STONE, Items.STONE, Items.STONE), List.of(0, 2, 0)));
     }
@@ -313,8 +305,6 @@ public class LaunchPadsGameTests {
         });
     }
 
-    // Helpers
-
     private static final BlockPos PAD = new BlockPos(5, 1, 5);
 
     /**
@@ -330,12 +320,12 @@ public class LaunchPadsGameTests {
     }
 
     private LaunchPadBlockEntity modesPad(GameTestHelper helper, TargetMode mode, int targets){
-        LaunchPadBlockEntity pad = this.placePad(helper, LaunchPads.advanced_launch_pad, PAD);
-        for(int i = 0; i < targets; i++){
-            helper.setBlock(targetPos(i), Blocks.STONE);
-            this.setTarget(helper, pad, i, targetPos(i), 2);
+        BlockPos[] positions = new BlockPos[targets];
+        for(int i = 0; i < targets; i++)
+            positions[i] = targetPos(i);
+        LaunchPadBlockEntity pad = TestPads.placePad(helper, LaunchPads.advanced_launch_pad, PAD, 2, positions);
+        for(int i = 0; i < targets; i++)
             pad.setFilters(i, KindFilters.DEFAULT.withKind(EntityKind.PLAYERS, false).withKind(EntityKind.ITEMS, true));
-        }
         pad.setTargetMode(mode);
         return pad;
     }
@@ -382,17 +372,6 @@ public class LaunchPadsGameTests {
         }
         helper.fail("Launched to an unknown target " + block.toShortString());
         return -1;
-    }
-
-    private LaunchPadBlockEntity placePad(GameTestHelper helper, LaunchPadBlock block, BlockPos pos){
-        helper.setBlock(pos, block);
-        return helper.getBlockEntity(pos, LaunchPadBlockEntity.class);
-    }
-
-    private void setTarget(GameTestHelper helper, LaunchPadBlockEntity pad, int index, BlockPos pos, int arc){
-        TargetCheck failed = pad.setTarget(index, helper.absolutePos(pos), arc);
-        if(failed != null)
-            helper.fail("Could not set target %s to %s: %s".formatted(index + 1, pos.toShortString(), failed.status()));
     }
 
     private Entity dropItem(GameTestHelper helper, Item item, BlockPos pad){
