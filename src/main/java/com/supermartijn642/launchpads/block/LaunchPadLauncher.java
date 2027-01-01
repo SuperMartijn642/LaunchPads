@@ -233,7 +233,8 @@ final class LaunchPadLauncher {
         if(!this.pad.isReady() || entity instanceof Player player && this.staysOnPad(player))
             return null;
         int index = this.targetFor(entity);
-        return index < 0 ? null : this.pad.getData().target(index).pos().map(GlobalPos::pos).orElse(null);
+        GlobalPos target = index < 0 ? null : this.pad.getData().target(index).pos();
+        return target == null ? null : target.pos();
     }
 
     private int sortTarget(Entity entity){
@@ -372,16 +373,17 @@ final class LaunchPadLauncher {
                 Player player = firstPlayer(entity);
                 if(player == null)
                     yield this.pad.filledTargets(active);
-                yield this.pad.filledTargets(this.pad.getData().lastRoundTripTarget(player.getUUID()).map(last -> last + 1).orElse(0));
+                Integer last = this.pad.getData().lastRoundTripTarget(player.getUUID());
+                yield this.pad.filledTargets(last == null ? 0 : last + 1);
             }
             case CYCLE, PULSE_CYCLES, SIGNAL_STRENGTH_PICKS, PULSE_RANDOMIZES -> this.pad.filledTargets(active);
         };
     }
 
     private boolean canSendTo(Entity entity, int index){
-        TargetSlot slot = this.pad.getData().target(index);
+        GlobalPos global = this.pad.getData().target(index).pos();
         TargetCheck check = this.pad.getCheck(index);
-        if(slot.pos().isEmpty() || !check.isUsable())
+        if(global == null || !check.isUsable())
             return false;
         if(check.unloaded())
             return firstPlayer(entity) != null;
@@ -390,13 +392,13 @@ final class LaunchPadLauncher {
             width = Math.max(width, part.getBbWidth());
             height = Math.max(height, part.getBoundingBox().maxY - entity.getY());
         }
-        BlockPos target = slot.pos().get().pos();
+        BlockPos target = global.pos();
         return TargetChecker.hasRoom(this.pad.getLevel(), target, LaunchPadBlockEntity.topOf(check, target), width, height);
     }
 
     private boolean launch(Entity entity, int index){
         TargetSlot slot = this.pad.getData().target(index);
-        BlockPos target = slot.pos().orElseThrow().pos();
+        BlockPos target = slot.pos().pos();
         double top = LaunchPadBlockEntity.topOf(this.pad.getCheck(index), target);
         double apex = Trajectory.apexY(this.pad.padTop(), top, this.pad.arcHeight(slot));
         return Flights.launch(entity, this.pad.getBlockPos(), this.pad.getData().color(), new Vec3(target.getX() + 0.5, top, target.getZ() + 0.5), apex);

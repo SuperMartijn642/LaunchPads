@@ -6,8 +6,6 @@ import com.supermartijn642.launchpads.pad.EntityKind;
 import com.supermartijn642.launchpads.pad.KindFilters;
 import net.minecraft.network.chat.Component;
 
-import java.util.Optional;
-
 public final class FilterTexts {
 
     private FilterTexts(){
@@ -17,7 +15,7 @@ public final class FilterTexts {
         return switch(kind){
             case PLAYERS -> filters.players().players().size();
             case ANIMALS, MONSTERS -> filters.mobFilter(kind).types().size();
-            case ITEMS -> (int)filters.items().slots().stream().filter(Optional::isPresent).count();
+            case ITEMS -> filters.items().count();
             case OTHER -> 0;
         };
     }
