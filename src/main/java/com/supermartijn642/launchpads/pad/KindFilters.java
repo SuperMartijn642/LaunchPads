@@ -16,9 +16,6 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * The five kind toggles of a target and the filters of four of them.
- */
 public record KindFilters(Set<EntityKind> kinds, PlayerFilter players, MobFilter animals, MobFilter monsters, ItemFilter items) {
 
     public static final KindFilters DEFAULT = new KindFilters(EnumSet.of(EntityKind.PLAYERS), PlayerFilter.EMPTY, MobFilter.EMPTY, MobFilter.EMPTY, ItemFilter.EMPTY);
@@ -74,9 +71,6 @@ public record KindFilters(Set<EntityKind> kinds, PlayerFilter players, MobFilter
             && this.has(EntityKind.ITEMS);
     }
 
-    /**
-     * Whether this single entity (not its passengers) may be launched.
-     */
     public boolean allowsSingle(Entity entity){
         EntityKind kind = EntityKind.of(entity);
         if(!this.has(kind))
@@ -91,7 +85,7 @@ public record KindFilters(Set<EntityKind> kinds, PlayerFilter players, MobFilter
     }
 
     /**
-     * Whether the entity may be launched. A vehicle with passengers counts as its passengers' kinds, all must be allowed.
+     * A vehicle with passengers counts as its passengers' kinds, all must be allowed.
      */
     public boolean allows(Entity entity){
         if(entity.isVehicle()){
