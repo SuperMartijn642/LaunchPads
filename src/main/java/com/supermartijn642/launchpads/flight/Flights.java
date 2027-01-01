@@ -250,7 +250,13 @@ public class Flights {
                 landSafely(entity);
             }
             case ELYTRA -> entity.setDeltaMovement(entity.getDeltaMovement().add(flight.velocity()));
-            case LIQUID, TELEPORT, MOUNT, FLYING -> setSafeFlightWithPassengers(entity, false);
+            case TELEPORT -> {
+                if(hasSafeFlight(entity))
+                    landSafely(entity);
+                else
+                    setSafeFlightWithPassengers(entity, false);
+            }
+            case LIQUID, MOUNT, FLYING -> setSafeFlightWithPassengers(entity, false);
             case TIMEOUT -> {
             }
             case SERVER -> {
