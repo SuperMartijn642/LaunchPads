@@ -11,15 +11,7 @@ import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
 import com.supermartijn642.launchpads.flight.Flights;
 import com.supermartijn642.launchpads.packets.PacketSetPowerMode;
 import com.supermartijn642.launchpads.packets.PacketSetTarget;
-import com.supermartijn642.launchpads.pad.EntityKind;
-import com.supermartijn642.launchpads.pad.ItemFilter;
-import com.supermartijn642.launchpads.pad.ItemStackTemplate;
-import com.supermartijn642.launchpads.pad.KindFilters;
-import com.supermartijn642.launchpads.pad.MobFilter;
-import com.supermartijn642.launchpads.pad.PadData;
-import com.supermartijn642.launchpads.pad.PowerMode;
-import com.supermartijn642.launchpads.pad.TargetCheck;
-import com.supermartijn642.launchpads.pad.TargetMode;
+import com.supermartijn642.launchpads.pad.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -32,6 +24,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -54,7 +47,7 @@ import java.util.function.Function;
 
 /**
  * Game tests for which entities a pad launches (kind toggles, filter lists, the never-launched tag, liquids), group launch,
- * chain delay, stopping after landing, the power modes and the comparator, and a broken pad keeping its settings.
+ * chain delay, stopping after landing, teleporting during a flight, the power modes and the comparator, and a broken pad keeping its settings.
  * Run with {@code gradlew runGameTest}.
  */
 public class LaunchPadsBehaviourTests {
@@ -292,6 +285,31 @@ public class LaunchPadsBehaviourTests {
                 double moved = Math.sqrt(Math.pow(now.x - landedAt.x, 2) + Math.pow(now.z - landedAt.z, 2));
                 this.assertTrue(helper, moved < 0.1, "The %s slid %.2f blocks after landing".formatted(name, moved));
                 done.run();
+            });
+            return true;
+        });
+    }
+
+    /**
+     * A cow that's teleported to the ground while it falls doesn't take the fall damage of the arc.
+     */
+    @GameTest(template = "launchpads-test:arena", timeoutTicks = 200)
+    public void noFallDamageAfterTeleport(GameTestHelper helper){
+        Scheduler scheduler = new Scheduler(helper);
+        LaunchPadBlockEntity pad = TestPads.placePad(helper, LaunchPads.launch_pad, PAD, 8, TARGET);
+        pad.setFilters(0, NO_KINDS.withKind(EntityKind.ANIMALS, true));
+        Cow cow = helper.spawnWithNoFreeWill(EntityType.COW, onPad(PAD));
+        scheduler.until(() -> {
+            // A cow takes damage from falling more than 3 blocks
+            if(!Flights.isFlying(cow) || cow.fallDistance <= 5)
+                return false;
+            Vec3 ground = Vec3.atBottomCenterOf(helper.absolutePos(TARGET).above());
+            cow.teleportTo(ground.x, ground.y, ground.z);
+            this.assertTrue(helper, !Flights.isFlying(cow), "The cow is still flying after teleporting");
+            scheduler.after(10, () -> {
+                this.assertTrue(helper, cow.onGround(), "The cow isn't on the ground after teleporting");
+                this.assertValueEqual(helper, cow.getHealth(), cow.getMaxHealth(), "health after teleporting");
+                helper.succeed();
             });
             return true;
         });
