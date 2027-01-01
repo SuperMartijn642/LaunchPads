@@ -9,9 +9,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The server's answer to {@link PacketPlayerListRequest}.
- */
 public class PacketPlayerList implements BasePacket {
 
     private int requestId;
