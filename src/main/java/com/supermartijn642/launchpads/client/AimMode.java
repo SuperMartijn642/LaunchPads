@@ -154,7 +154,7 @@ public class AimMode {
 
     public static boolean onUse(){
         // Still held from an earlier click, like the one that set the target
-        if(suppressUse)
+        if(suppressUse && ClientUtils.getMinecraft().options.keyUse.isDown())
             return true;
         if(pad == null){
             if(flash != null)
