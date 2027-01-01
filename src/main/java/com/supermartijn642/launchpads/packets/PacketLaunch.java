@@ -7,9 +7,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.phys.Vec3;
 
-/**
- * Tells a client that an entity was launched.
- */
 public class PacketLaunch implements BasePacket {
 
     public int entityId;
