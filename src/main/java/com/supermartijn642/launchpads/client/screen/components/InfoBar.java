@@ -58,7 +58,7 @@ public class InfoBar extends PadWidget {
     }
 
     private Component coordinates(){
-        BlockPos pos = this.slot.pos().get().pos();
+        BlockPos pos = this.slot.pos().pos();
         return TextComponents.translation("launchpads.screen.target_coordinates", pos.getX(), pos.getY(), pos.getZ()).get();
     }
 
