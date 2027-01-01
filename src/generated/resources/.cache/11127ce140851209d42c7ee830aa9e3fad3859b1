@@ -1,4 +1,4 @@
-// this.cache.versionId	2026-12-29T04:07:08.7170552	Core Lib Generators
+// this.cache.versionId	2027-01-01T22:26:25.3960192	Core Lib Generators
 8ddf2cbccc63386aadb1c6cc99c358ad2d9062e0 assets\launchpads\models\item\launch_pad\light_blue.json
 c6a030091afb89e3457eab2f74c23e64b49dd4d4 assets\launchpads\models\item\launch_pad\cyan.json
 0fb1ed21b0e53b2522ade78339e77d0099b75e1e assets\launchpads\blockstates\launch_pad.json
@@ -22,7 +22,7 @@ f468ee5135bc937a0b1ae11ea403c31f37194701 assets\launchpads\models\item\advanced_
 79857c1145563c27bcdb192f08c0dfaa320169a2 assets\launchpads\models\block\advanced_launch_pad\light_blue_lit.json
 7cbf92c408bb5b3492490339f920c7f0187f9aab assets\launchpads\models\block\advanced_launch_pad\blue.json
 5927dda20da31704f9539b54930b67fdd5130df6 data\launchpads\tags\item\launch_pads.json
-8976e460a2454428afda66f79d11377e3e58bdd6 assets\launchpads\lang\en_us.json
+6cc80136743b556832b88a5056129314cfd717a2 assets\launchpads\lang\en_us.json
 b8a1f5ffd3a4514993c9a7598f038805957511fc assets\launchpads\models\block\advanced_launch_pad\black.json
 36b5d700edebbd0faaee2d4b3c0d8bdbb202837a assets\launchpads\models\item\advanced_launch_pad\brown.json
 b432cde7e21d4e9ac9c5c441c75f13f44420316f assets\launchpads\models\block\launch_pad\brown_lit.json
