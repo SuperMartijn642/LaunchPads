@@ -75,9 +75,21 @@ public class LaunchPads {
         CHANNEL.registerMessage(PacketFlightEnd.class, PacketFlightEnd::new, PacketDirection.SERVER_TO_CLIENT, true);
         CHANNEL.registerMessage(PacketOpenPadScreen.class, PacketOpenPadScreen::new, PacketDirection.SERVER_TO_CLIENT, true);
         CHANNEL.registerMessage(PacketPlayerList.class, PacketPlayerList::new, PacketDirection.SERVER_TO_CLIENT, true);
-        CHANNEL.registerMessage(PacketPadSetting.class, PacketPadSetting::new, PacketDirection.CLIENT_TO_SERVER, true);
-        CHANNEL.registerMessage(PacketTargetSetting.class, PacketTargetSetting::new, PacketDirection.CLIENT_TO_SERVER, true);
-        CHANNEL.registerMessage(PacketAim.class, PacketAim::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(PacketSetPowerMode.class, PacketSetPowerMode::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(PacketSetTrajectoryMode.class, PacketSetTrajectoryMode::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(PacketSetTargetMode.class, PacketSetTargetMode::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(PacketSetGroupLaunch.class, PacketSetGroupLaunch::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(PacketSetLaunchDelay.class, PacketSetLaunchDelay::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(PacketSetActiveTarget.class, PacketSetActiveTarget::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(PacketPadScreenClosed.class, PacketPadScreenClosed::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(PacketRenameTarget.class, PacketRenameTarget::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(PacketSetArcHeight.class, PacketSetArcHeight::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(PacketSetTargetFilters.class, PacketSetTargetFilters::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(PacketClearTarget.class, PacketClearTarget::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(PacketStartAiming.class, PacketStartAiming::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(PacketStopAiming.class, PacketStopAiming::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(PacketSetTarget.class, PacketSetTarget::new, PacketDirection.CLIENT_TO_SERVER, true);
+        CHANNEL.registerMessage(PacketReopenPadScreen.class, PacketReopenPadScreen::new, PacketDirection.CLIENT_TO_SERVER, true);
         CHANNEL.registerMessage(PacketPlayerListRequest.class, PacketPlayerListRequest::new, PacketDirection.CLIENT_TO_SERVER, true);
         CHANNEL.registerMessage(PacketLaunchReceived.class, PacketLaunchReceived::new, PacketDirection.CLIENT_TO_SERVER, true);
 
