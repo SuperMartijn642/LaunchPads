@@ -35,8 +35,10 @@ public class WindowMixin implements TestWindow {
     @Shadow
     private int framebufferHeight;
 
-    // The game never shows its window itself, it's visible from the start unless the hint says otherwise. Forge creates it in its
-    // own window handler, after the game has set all of its hints.
+    /**
+     * The game never shows its window itself, it's visible from the start unless the hint says otherwise. Forge creates it in its
+     * own window handler, after the game has set all of its hints.
+     */
     @Redirect(
         method = "<init>",
         at = @At(value = "INVOKE", target = "Lnet/minecraftforge/fml/loading/ImmediateWindowHandler;setupMinecraftWindow(Ljava/util/function/IntSupplier;Ljava/util/function/IntSupplier;Ljava/util/function/Supplier;Ljava/util/function/LongSupplier;)J", remap = false)
