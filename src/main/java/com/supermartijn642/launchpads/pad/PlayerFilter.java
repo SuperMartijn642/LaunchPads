@@ -7,14 +7,13 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 /**
- * A list of players by UUID, with the name they had when they were added. An empty list launches every player.
+ * Players are matched by UUID, their name is the one they had when they were added.
  */
-public record PlayerFilter(boolean deny, List<Entry> players) {
+public record PlayerFilter(boolean deny, List<Entry> players) implements ListFilter<UUID,PlayerFilter.Entry,PlayerFilter> {
 
     public static final int MAX_PLAYERS = 64;
     public static final PlayerFilter EMPTY = new PlayerFilter(false, List.of());
@@ -22,11 +21,11 @@ public record PlayerFilter(boolean deny, List<Entry> players) {
     public record Entry(UUID uuid, String name) {
         public static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             UUIDUtil.CODEC.fieldOf("uuid").forGetter(Entry::uuid),
-            Codec.string(0, 16).optionalFieldOf("name", "").forGetter(Entry::name)
+            Codec.string(0, KnownPlayers.MAX_NAME_LENGTH).optionalFieldOf("name", "").forGetter(Entry::name)
         ).apply(instance, Entry::new));
         public static final StreamCodec<ByteBuf,Entry> STREAM_CODEC = StreamCodec.composite(
             UUIDUtil.STREAM_CODEC, Entry::uuid,
-            ByteBufCodecs.stringUtf8(16), Entry::name,
+            ByteBufCodecs.stringUtf8(KnownPlayers.MAX_NAME_LENGTH), Entry::name,
             Entry::new
         );
     }
@@ -42,34 +41,39 @@ public record PlayerFilter(boolean deny, List<Entry> players) {
     );
 
     public PlayerFilter {
-        players = List.copyOf(players.size() > MAX_PLAYERS ? players.subList(0, MAX_PLAYERS) : players);
+        players = ListFilter.limit(players, MAX_PLAYERS);
     }
 
+    @Override
+    public List<Entry> entries(){
+        return this.players;
+    }
+
+    @Override
+    public int maxEntries(){
+        return MAX_PLAYERS;
+    }
+
+    @Override
     public boolean contains(UUID uuid){
-        return this.players.stream().anyMatch(entry -> entry.uuid().equals(uuid));
+        for(Entry entry : this.players){
+            if(entry.uuid().equals(uuid))
+                return true;
+        }
+        return false;
     }
 
-    public boolean allows(UUID uuid){
-        if(this.players.isEmpty())
-            return true;
-        return this.contains(uuid) != this.deny;
+    @Override
+    public PlayerFilter with(boolean deny, List<Entry> players){
+        return new PlayerFilter(deny, players);
+    }
+
+    @Override
+    public boolean isSameEntry(Entry first, Entry second){
+        return first.uuid().equals(second.uuid());
     }
 
     public PlayerFilter toggled(UUID uuid, String name){
-        List<Entry> players = new ArrayList<>(this.players);
-        if(!players.removeIf(entry -> entry.uuid().equals(uuid))){
-            if(players.size() >= MAX_PLAYERS)
-                return this;
-            players.add(new Entry(uuid, name));
-        }
-        return new PlayerFilter(this.deny, players);
-    }
-
-    public PlayerFilter withDeny(boolean deny){
-        return new PlayerFilter(deny, this.players);
-    }
-
-    public PlayerFilter cleared(){
-        return new PlayerFilter(this.deny, List.of());
+        return this.toggled(new Entry(uuid, name));
     }
 }
