@@ -20,6 +20,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -553,6 +555,40 @@ public class LaunchPadsBehaviourTests {
         setTarget.handle(context);
         this.assertValueEqual(helper, pad.getData().target(0).arcHeight(), 8, "arc height after a player who is aiming set a target");
         helper.succeed();
+    }
+
+    /**
+     * Pads forget players who die with the screen open or while aiming, also when they respawn immediately.
+     */
+    @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
+    public void deadPlayersAreForgotten(GameTestHelper helper){
+        Scheduler scheduler = new Scheduler(helper);
+        LaunchPadBlockEntity pad = TestPads.placePad(helper, LaunchPads.launch_pad, PAD, 2, TARGET);
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.setPos(Vec3.atBottomCenterOf(helper.absolutePos(PAD.north(2))));
+        pad.openScreen(player);
+        pad.startAiming(player);
+        // Players are cleaned up every 20 ticks
+        scheduler.after(25, () -> {
+            this.assertTrue(helper, pad.isViewer(player), "A living player isn't a viewer anymore");
+            this.assertTrue(helper, pad.isAimer(player), "A living player isn't an aimer anymore");
+            player.setHealth(0);
+        });
+        scheduler.after(50, () -> {
+            this.assertTrue(helper, !pad.isViewer(player), "A dead player is still a viewer");
+            this.assertTrue(helper, !pad.isAimer(player), "A dead player is still an aimer");
+
+            player.setHealth(player.getMaxHealth());
+            pad.openScreen(player);
+            pad.startAiming(player);
+            player.setHealth(0);
+            PlayerList players = helper.getLevel().getServer().getPlayerList();
+            ServerPlayer respawned = players.respawn(player, false, Entity.RemovalReason.KILLED);
+            players.remove(respawned);
+            this.assertTrue(helper, !pad.isViewer(respawned), "A respawned player is still a viewer");
+            this.assertTrue(helper, !pad.isAimer(respawned), "A respawned player is still an aimer");
+            helper.succeed();
+        });
     }
 
     /**
