@@ -15,6 +15,7 @@ import com.supermartijn642.launchpads.pad.PowerMode;
 import com.supermartijn642.launchpads.pad.TargetCheck;
 import com.supermartijn642.launchpads.pad.TargetMode;
 import com.supermartijn642.launchpads.pad.TrajectoryMode;
+import com.supermartijn642.launchpads.recipe.PadUpgradeRecipe;
 import com.supermartijn642.papyrus.api.Papyrus;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -100,6 +101,8 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
                 serverConnection.getClientWorld().waitForChunksDownload();
                 context.runOnClient(client -> client.options.renderDistance().set(8));
                 context.waitTicks(20);
+                if(!context.computeOnClient(client -> client.getConnection().recipes().getSynchronizedRecipes().recipes().stream().anyMatch(recipe -> recipe.value() instanceof PadUpgradeRecipe)))
+                    throw new AssertionError("The pad upgrade recipe was not synced to the client");
                 this.playerLanes(context, server, Connection.of(context, server), "dedicated server", failures);
             }
         }
