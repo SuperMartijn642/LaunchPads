@@ -29,7 +29,9 @@ public class WindowMixin implements TestWindow {
     @Shadow
     private int framebufferHeight;
 
-    // The game never shows its window itself, it's visible from the start unless the hint says otherwise
+    /**
+     * The game never shows its window itself, it's visible from the start unless the hint says otherwise.
+     */
     @Inject(
         method = "<init>",
         at = @At(value = "INVOKE", target = "Lorg/lwjgl/glfw/GLFW;glfwCreateWindow(IILjava/lang/CharSequence;JJ)J", remap = false)
