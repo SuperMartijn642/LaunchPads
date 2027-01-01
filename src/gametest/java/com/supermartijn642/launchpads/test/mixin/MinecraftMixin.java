@@ -31,7 +31,9 @@ public class MinecraftMixin {
         return Math.min(ticks, 1);
     }
 
-    // The second error section of a frame is where its rendering starts
+    /**
+     * The second error section of a frame is where its rendering starts.
+     */
     @Inject(
         method = "runTick",
         at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/Window;setErrorSection(Ljava/lang/String;)V", ordinal = 1)
