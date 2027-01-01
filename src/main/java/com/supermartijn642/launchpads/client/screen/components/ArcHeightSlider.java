@@ -47,7 +47,7 @@ public class ArcHeightSlider extends DragWidget {
 
     @Override
     public boolean mouseScrolled(int mouseX, int mouseY, double scrollAmount, boolean hasBeenHandled){
-        if(hasBeenHandled || !this.enabled || !this.contains(mouseX, mouseY))
+        if(hasBeenHandled || scrollAmount == 0 || !this.enabled || !this.contains(mouseX, mouseY))
             return false;
         this.setValue(this.value + (scrollAmount > 0 ? 1 : -1));
         return true;
