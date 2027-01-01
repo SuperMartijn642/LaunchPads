@@ -4,30 +4,36 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.supermartijn642.launchpads.LaunchPads;
+import com.supermartijn642.launchpads.block.LaunchPadBlock;
 import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
 import com.supermartijn642.launchpads.pad.PadData;
 import com.supermartijn642.launchpads.pad.PadType;
 import com.supermartijn642.launchpads.pad.TargetCheck;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.resources.model.Material;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEntity> {
 
     public static final String CHEVRON_TEXTURE = "lp_chevrons";
 
     private static final RenderType CUTOUT = RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS);
+    private static final RenderType CUTOUT_CULL = RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS);
     private static final RenderType TRANSLUCENT = RenderType.entityTranslucent(TextureAtlas.LOCATION_BLOCKS);
 
     public static final int RISE_TICKS = 2, HOLD_TICKS = 2, SETTLE_TICKS = 8, FLASH_TICKS = 10;
@@ -39,6 +45,8 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
     private static final float PLATE_HALF_WIDTH = 7, PLATE_THICKNESS = 1, PLATE_SUNK = 0.5f, CHEVRONS_HALF_WIDTH = 5, CHEVRONS_HEIGHT = 0.25f;
     private static final int[] PLATE_ROWS = {5, 3, 2, 1, 1, 0, 0, 0, 0, 1, 1, 2, 3, 5};
     private static final int COUNTDOWN_STEPS = 8;
+    private static final int ALL_SIDES = 0b1111;
+    private static final float SIDES_VIEW_SCALE = 0.99975586f;
 
     public LaunchPadRenderer(BlockEntityRendererProvider.Context context){
     }
@@ -67,8 +75,8 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
     @Override
     public void render(LaunchPadBlockEntity entity, float partialTicks, PoseStack poseStack, MultiBufferSource bufferSource, int light, int overlay){
         State state = this.createRenderState();
-        this.extractRenderState(entity, state, partialTicks);
         state.lightCoords = light;
+        this.extractRenderState(entity, state, partialTicks);
         this.submit(state, poseStack, bufferSource);
     }
 
@@ -117,6 +125,28 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
         state.sleeveNeon = this.sprite("lp_sleeve", color, true);
         state.sleeveTop = this.sprite("lp_sleeve_top");
         state.plateBottom = this.sprite("lp_plate_bottom");
+
+        // At full light the block model's own neon is bright, and the pad screen's preview can't have the offset of the sides
+        if(level != null && state.lightCoords != LightTexture.FULL_BRIGHT)
+            this.extractSides(entity, state, level, type);
+    }
+
+    private void extractSides(LaunchPadBlockEntity entity, State state, Level level, PadType type){
+        BlockState blockState = entity.getBlockState();
+        state.advanced = type.isAdvanced();
+        if(state.advanced)
+            state.sides = ALL_SIDES;
+        else{
+            BlockPos pos = entity.getBlockPos();
+            BlockPos.MutableBlockPos neighbor = new BlockPos.MutableBlockPos();
+            for(int i = 0; i < 4; i++){
+                Direction side = Direction.from2DDataValue(i);
+                if(Block.shouldRenderFace(blockState, level, pos, side, neighbor.setWithOffset(pos, side)))
+                    state.sides |= 1 << i;
+            }
+        }
+        if(state.sides != 0)
+            state.sideNeon = this.sprite(type.sideTexture() + (blockState.getValue(LaunchPadBlock.LIT) ? "" : "_off"), blockState.getValue(LaunchPadBlock.COLOR), true);
     }
 
     private TextureAtlasSprite sprite(String name){
@@ -131,6 +161,9 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
         float extension = state.extension, lift = Math.max(extension, 0);
         float sleeveLean = 0;
         int light = state.lightCoords;
+
+        if(state.sides != 0)
+            submitSides(state, poseStack, output);
 
         poseStack.pushPose();
         // The underside of the plate, which is also where every sleeve ends at rest
@@ -181,6 +214,23 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
             up(pose, buffer, sprite, -c, PLATE_THICKNESS + CHEVRONS_HEIGHT, -c, c, c, 8 - c, 8 - c, 8 + c, 8 + c, lightCoords, -1)
         );
 
+        poseStack.popPose();
+    }
+
+    private static void submitSides(State state, PoseStack poseStack, MultiBufferSource output){
+        poseStack.pushPose();
+        // The block model has the same faces, so move these slightly towards the camera
+        poseStack.last().pose().scaleLocal(SIDES_VIEW_SCALE);
+        VertexConsumer buffer = output.getBuffer(CUTOUT_CULL);
+        for(int i = 0; i < 4; i++){
+            if((state.sides & 1 << i) == 0)
+                continue;
+            Direction side = Direction.from2DDataValue(i);
+            if(state.advanced)
+                neonSide(poseStack.last(), buffer, state.sideNeon, side, 7, 2, 4);
+            else
+                neonSide(poseStack.last(), buffer, state.sideNeon, side, 8, 0, 5);
+        }
         poseStack.popPose();
     }
 
@@ -262,6 +312,19 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
         vertex(pose, buffer, sprite, x1, y1, z0, u1, v0, 1, 0, 0, light, color);
     }
 
+    private static void neonSide(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, Direction side, float halfWidth, float y0, float y1){
+        Direction left = side.getClockWise();
+        float x0 = 8 + halfWidth * (side.getStepX() + left.getStepX()), z0 = 8 + halfWidth * (side.getStepZ() + left.getStepZ());
+        float x1 = 8 + halfWidth * (side.getStepX() - left.getStepX()), z1 = 8 + halfWidth * (side.getStepZ() - left.getStepZ());
+        float u0 = 8 - halfWidth, v0 = 16 - y1, u1 = 8 + halfWidth, v1 = 16 - y0;
+        // An upwards normal keeps the entity shading out, the color has the shade of the block model instead
+        int color = side.getAxis() == Direction.Axis.Z ? 0xffcccccc : 0xff999999;
+        vertex(pose, buffer, sprite, x0, y1, z0, u0, v0, 0, 1, 0, LightTexture.FULL_BRIGHT, color);
+        vertex(pose, buffer, sprite, x0, y0, z0, u0, v1, 0, 1, 0, LightTexture.FULL_BRIGHT, color);
+        vertex(pose, buffer, sprite, x1, y0, z1, u1, v1, 0, 1, 0, LightTexture.FULL_BRIGHT, color);
+        vertex(pose, buffer, sprite, x1, y1, z1, u1, v0, 0, 1, 0, LightTexture.FULL_BRIGHT, color);
+    }
+
     private static void vertex(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, float x, float y, float z, float u, float v, float nx, float ny, float nz, int light, int color){
         buffer.addVertex(pose, x / 16, y / 16, z / 16)
             .setColor(color)
@@ -283,6 +346,8 @@ public class LaunchPadRenderer implements BlockEntityRenderer<LaunchPadBlockEnti
         private float yaw;
         private float extension, flash;
         private int countdownStep = -1;
-        private TextureAtlasSprite plate, plateNeon, plateFlash, plateBottom, chevrons, chevronsNeon, sleeve, sleeveNeon, sleeveTop;
+        private boolean advanced;
+        private int sides;
+        private TextureAtlasSprite plate, plateNeon, plateFlash, plateBottom, chevrons, chevronsNeon, sleeve, sleeveNeon, sleeveTop, sideNeon;
     }
 }

@@ -235,7 +235,9 @@ public class LaunchPadsClientGameTests implements ClientGameTest {
         server.runOnServer(s -> connection.getServerPlayer().setGameMode(GameType.SPECTATOR));
         this.worldPads(context, server, origin, pad, advanced);
         this.trajectories(context, server, connection, advanced);
-        this.launch(context, server, connection, advanced);
+        this.look(context, server, advanced.getX() + 0.5, advanced.getY() - 0.6, advanced.getZ() + 2.4, 180, 25);
+        this.launch(context, server, connection, advanced, "world");
+        this.nightPads(context, server, connection, origin, advanced);
         server.runOnServer(s -> {
             ServerPlayer player = connection.getServerPlayer();
             player.setGameMode(gameType);
@@ -360,8 +362,42 @@ public class LaunchPadsClientGameTests implements ClientGameTest {
         });
     }
 
-    private void launch(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, BlockPos advanced){
-        this.look(context, server, advanced.getX() + 0.5, advanced.getY() - 0.6, advanced.getZ() + 2.4, 180, 25);
+    /**
+     * Both pads ready and off in the dark, next to each other and against a full block, and a look into the shaft during a launch,
+     * where no neon may show on the inner walls.
+     */
+    private void nightPads(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, BlockPos origin, BlockPos advanced){
+        BlockPos row = origin.offset(-6, 0, 3);
+        Block[] blocks = {LaunchPads.launch_pad, LaunchPads.launch_pad, Blocks.STONE, LaunchPads.advanced_launch_pad, LaunchPads.advanced_launch_pad};
+        server.runOnServer(s -> {
+            ServerLevel level = connection.getServerLevel();
+            for(int i = 0; i < blocks.length; i++)
+                level.setBlockAndUpdate(row.east(i), blocks[i].defaultBlockState());
+            // The other pad of each type has no target, so it's off
+            for(int i : new int[]{0, 3}){
+                TargetCheck failed = ((LaunchPadBlockEntity)level.getBlockEntity(row.east(i))).setTarget(0, origin.offset(-8, 0, -3), 8);
+                if(failed != null)
+                    throw new AssertionError("Could not set the target of a pad at night: " + failed.status());
+            }
+        });
+        server.runCommand("time set midnight");
+        context.waitTicks(20);
+        connection.waitForClientboundPackets();
+        this.look(context, server, origin.getX() + 0.5, origin.getY() - 0.1, origin.getZ() + 6.5, 127, 15);
+        this.screenshot(context, "night_row_near");
+        this.look(context, server, origin.getX() + 28.5, origin.getY() + 3.4, origin.getZ() + 27.5, 127, 7);
+        this.screenshot(context, "night_row_far");
+        this.look(context, server, advanced.getX() + 1.3, advanced.getY() - 0.4, advanced.getZ() + 1.3, 135, 41);
+        this.launch(context, server, connection, advanced, "night");
+        server.runOnServer(s -> {
+            for(int i = 0; i < blocks.length; i++)
+                connection.getServerLevel().setBlockAndUpdate(row.east(i), Blocks.AIR.defaultBlockState());
+        });
+        server.runCommand("time set noon");
+        context.waitTicks(10);
+    }
+
+    private void launch(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, BlockPos advanced, String name){
         Entity chicken = server.computeOnServer(s -> {
             LaunchPadBlockEntity entity = (LaunchPadBlockEntity)connection.getServerLevel().getBlockEntity(advanced);
             entity.setLaunchDelay(4);
@@ -372,16 +408,16 @@ public class LaunchPadsClientGameTests implements ClientGameTest {
             return spawned;
         });
         context.waitTicks(20);
-        this.screenshot(context, "world_countdown");
+        this.screenshot(context, name + "_countdown");
         server.waitFor(s -> Flights.isFlying(chicken), 100);
-        this.screenshot(context, "world_launch");
+        this.screenshot(context, name + "_launch");
         context.waitTicks(4);
         // The client doesn't move the chicken, but has to keep up with its flight, a few ticks behind at most
         int serverMoves = server.computeOnServer(s -> Flights.get(chicken).moves());
         int clientMoves = context.computeOnClient(client -> Flights.get(client.level.getEntity(chicken.getId())).moves());
         if(clientMoves <= 0 || Math.abs(serverMoves - clientMoves) > 3)
             throw new AssertionError("The flight of the chicken is at move %s on the client and %s on the server".formatted(clientMoves, serverMoves));
-        this.screenshot(context, "world_launch_after");
+        this.screenshot(context, name + "_launch_after");
         server.waitFor(s -> !Flights.isFlying(chicken), 200);
         server.runOnServer(s -> {
             chicken.discard();
