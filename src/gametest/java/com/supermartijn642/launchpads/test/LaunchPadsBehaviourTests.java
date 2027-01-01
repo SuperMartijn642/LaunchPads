@@ -55,11 +55,9 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.connection.ConnectionType;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Function;
 
 /**
@@ -612,6 +610,8 @@ public class LaunchPadsBehaviourTests {
         Scheduler scheduler = new Scheduler(helper);
         LaunchPadBlockEntity pad = TestPads.placePad(helper, LaunchPads.launch_pad, PAD, 2, TARGET);
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        // A mock player never agreed on the mod's channel, so packets to it would be refused
+        NetworkRegistry.onMinecraftRegister(player.connection.getConnection(), Set.of(ResourceLocation.fromNamespaceAndPath("launchpads", "main")));
         player.setPos(Vec3.atBottomCenterOf(helper.absolutePos(PAD.north(2))));
         pad.openScreen(player);
         pad.startAiming(player);
