@@ -21,7 +21,9 @@ public class MinecraftMixin {
     @Unique
     private boolean launchpadsTest$ticked;
 
-    // The window is created hidden and only shown once the game has set it up
+    /**
+     * The window is created hidden and only shown once the game has set it up.
+     */
     @Redirect(
         method = "<init>",
         at = @At(value = "INVOKE", target = "Lorg/lwjgl/glfw/GLFW;glfwShowWindow(J)V", remap = false)
