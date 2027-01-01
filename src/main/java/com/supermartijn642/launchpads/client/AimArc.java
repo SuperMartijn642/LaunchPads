@@ -5,6 +5,7 @@ import com.supermartijn642.launchpads.client.screen.NeonGui;
 import com.supermartijn642.launchpads.flight.Trajectory;
 import com.supermartijn642.launchpads.pad.NeonColor;
 import com.supermartijn642.launchpads.pad.TargetCheck;
+import com.supermartijn642.launchpads.pad.TargetChecker;
 
 import java.util.List;
 
@@ -21,6 +22,7 @@ public class AimArc {
         int bad = NeonGui.BAD & 0xffffff;
         Trajectory trajectory = aim.trajectory();
         TargetCheck check = aim.check();
+        TargetChecker.PathHit hit = aim.hit();
 
         if(aim.outOfRange()){
             double duration = trajectory.duration();
@@ -29,9 +31,9 @@ public class AimArc {
                 new TrajectoryRenderer.Span(0, limit, core, glow, 1, true),
                 new TrajectoryRenderer.Span(limit, duration, bad, bad, 1, false)
             ), 1);
-        }else if(aim.hit().isPresent()){
-            batch.blockedArc(trajectory, aim.hit().get().time(), core, glow, bad, 1, 1);
-            batch.outline(aim.hit().get().pos(), bad, 1);
+        }else if(hit != null){
+            batch.blockedArc(trajectory, hit.time(), core, glow, bad, 1, 1);
+            batch.outline(hit.pos(), bad, 1);
         }else if(!check.isUsable())
             batch.arc(trajectory, bad, bad, 1, false, 1);
         else

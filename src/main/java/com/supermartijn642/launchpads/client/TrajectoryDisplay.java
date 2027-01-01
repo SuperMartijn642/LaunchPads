@@ -8,6 +8,7 @@ import com.supermartijn642.launchpads.client.screen.NeonGui;
 import com.supermartijn642.launchpads.flight.Trajectory;
 import com.supermartijn642.launchpads.pad.*;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
@@ -67,8 +68,8 @@ public class TrajectoryDisplay {
         TargetCheck.Status status = check.status();
         if(status == TargetCheck.Status.NO_TARGET || status == TargetCheck.Status.OTHER_DIMENSION || status == TargetCheck.Status.OUT_OF_RANGE)
             return;
-        TargetSlot slot = pad.getData().target(index);
-        if(slot.pos().isEmpty() || slot.pos().get().dimension() != pad.getLevel().dimension())
+        GlobalPos target = pad.getData().target(index).pos();
+        if(target == null || target.dimension() != pad.getLevel().dimension())
             return;
         Trajectory trajectory = pad.trajectory(index);
         if(trajectory == null || TrajectoryRenderer.distanceTo(trajectory, eyes) > maxDistance)
@@ -88,8 +89,8 @@ public class TrajectoryDisplay {
         if(!check.isUsable()){
             batch.arc(trajectory, bad, bad, alpha, false, width);
             batch.marker(trajectory.target(), bad, bad, true, alpha, markerScale, false);
-        }else if(check.pathHit().isPresent()){
-            double hitTime = TrajectoryRenderer.hitTime(trajectory, check.pathHit().get());
+        }else if(check.hitsSomething()){
+            double hitTime = TrajectoryRenderer.hitTime(trajectory, check.pathHit());
             batch.blockedArc(trajectory, hitTime, core, glow, bad, alpha, width);
             batch.marker(trajectory.target(), core, glow, false, alpha, markerScale, !other);
         }else{
