@@ -29,8 +29,10 @@ public class WindowMixin implements TestWindow {
     @Shadow
     private int framebufferHeight;
 
-    // The game never shows its window itself, it's visible from the start unless the hint says otherwise. NeoForge creates it
-    // within 'setupMinecraftWindow'
+    /**
+     * The game never shows its window itself, it's visible from the start unless the hint says otherwise. NeoForge creates it
+     * within 'setupMinecraftWindow'.
+     */
     @Inject(
         method = "<init>",
         at = @At(value = "INVOKE", target = "Lnet/neoforged/fml/loading/ImmediateWindowHandler;setupMinecraftWindow(Ljava/util/function/IntSupplier;Ljava/util/function/IntSupplier;Ljava/util/function/Supplier;Ljava/util/function/LongSupplier;)J", remap = false)
