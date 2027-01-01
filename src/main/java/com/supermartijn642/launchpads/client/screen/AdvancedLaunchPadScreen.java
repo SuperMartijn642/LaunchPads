@@ -102,11 +102,12 @@ public class AdvancedLaunchPadScreen extends MainPadScreen {
 
     private void toggleGroupLaunch(){
         PadData data = this.data();
-        boolean groupLaunch = !data.groupLaunch();
+        PadData toggled = data.withGroupLaunch(!data.groupLaunch());
+        boolean groupLaunch = toggled.groupLaunch();
         this.state.groupLaunch.set(groupLaunch);
-        // The server sets a delay of 1 s when group launch is switched on without one
-        if(groupLaunch && data.launchDelay() == 0)
-            this.state.launchDelay.set(2);
+        // The server changes the delay in the same way
+        if(toggled.launchDelay() != data.launchDelay())
+            this.state.launchDelay.set(toggled.launchDelay());
         LaunchPads.CHANNEL.sendToServer(new PacketSetGroupLaunch(this.blockEntityPos, groupLaunch));
         this.play(groupLaunch ? LaunchPadsSounds.SCREEN_ON : LaunchPadsSounds.SCREEN_OFF);
     }
