@@ -13,9 +13,11 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
@@ -231,16 +233,74 @@ public class LaunchPadsGameTests {
     public void sortByFilter(GameTestHelper helper){
         Scheduler scheduler = new Scheduler(helper);
         LaunchPadBlockEntity pad = this.modesPad(helper, TargetMode.SORT_BY_FILTER, 2);
-        KindFilters items = KindFilters.DEFAULT.withKind(EntityKind.PLAYERS, false).withKind(EntityKind.ITEMS, true);
-        pad.setFilters(0, items.withItems(items.items().withAdded(new ItemStack(Items.STONE))));
-        pad.setFilters(1, items.withItems(items.items().withAdded(new ItemStack(Items.DIRT))));
+        this.filterStoneAndDirt(pad);
+        scheduler.after(5, () -> this.launchSequence(helper, scheduler, pad, List.of(Items.DIRT, Items.STONE), List.of(1, 0), targets -> this.expectWaiting(helper, scheduler, Items.GOLD_INGOT, "An item no filter takes was launched")));
+    }
+
+    /**
+     * Random only picks targets whose filters take the item, and doesn't launch items no target takes.
+     */
+    @GameTest(template = "launchpads-test:modes", timeoutTicks = 600)
+    public void randomUsesFilters(GameTestHelper helper){
+        Scheduler scheduler = new Scheduler(helper);
+        LaunchPadBlockEntity pad = this.modesPad(helper, TargetMode.RANDOM, 2);
+        this.filterStoneAndDirt(pad);
+        List<Item> items = List.of(Items.DIRT, Items.STONE, Items.STONE, Items.DIRT, Items.DIRT, Items.STONE);
+        scheduler.after(5, () -> this.launchSequence(helper, scheduler, pad, items, List.of(1, 0, 0, 1, 1, 0), targets -> this.expectWaiting(helper, scheduler, Items.GOLD_INGOT, "An item no filter takes was launched")));
+    }
+
+    /**
+     * Round trip skips targets whose filters don't take the entity.
+     */
+    @GameTest(template = "launchpads-test:modes", timeoutTicks = 400)
+    public void roundTripUsesFilters(GameTestHelper helper){
+        Scheduler scheduler = new Scheduler(helper);
+        LaunchPadBlockEntity pad = this.modesPad(helper, TargetMode.ROUND_TRIP, 2);
+        this.filterStoneAndDirt(pad);
+        pad.setFilters(1, pad.getData().target(1).filters().withKind(EntityKind.PLAYERS, true));
         scheduler.after(5, () -> this.launchSequence(helper, scheduler, pad, List.of(Items.DIRT, Items.STONE), List.of(1, 0), targets -> {
-            Entity gold = this.dropItem(helper, Items.GOLD_INGOT, PAD);
-            scheduler.after(40, () -> {
-                helper.assertTrue(!Flights.isFlying(gold) && gold.getBlockX() == helper.absolutePos(PAD).getX(), "An item no filter takes was launched");
-                helper.succeed();
-            });
+            // A mock player isn't in the level, so the pad can't launch it
+            Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+            helper.assertValueEqual(pad.nextTarget(player), helper.absolutePos(targetPos(1)), "next target of a player the first target doesn't take");
+            helper.succeed();
         }));
+    }
+
+    /**
+     * Cycle skips targets whose filters don't take the item, and doesn't launch items no target takes.
+     */
+    @GameTest(template = "launchpads-test:modes", timeoutTicks = 400)
+    public void cycleUsesFilters(GameTestHelper helper){
+        Scheduler scheduler = new Scheduler(helper);
+        LaunchPadBlockEntity pad = this.modesPad(helper, TargetMode.CYCLE, 2);
+        this.filterStoneAndDirt(pad);
+        List<Item> items = List.of(Items.DIRT, Items.STONE, Items.STONE, Items.DIRT);
+        scheduler.after(5, () -> this.launchSequence(helper, scheduler, pad, items, List.of(1, 0, 0, 1), targets -> this.expectWaiting(helper, scheduler, Items.GOLD_INGOT, "An item no filter takes was launched")));
+    }
+
+    /**
+     * Signal strength launches to another target when the picked one doesn't take the item, and keeps the picked one active.
+     */
+    @GameTest(template = "launchpads-test:modes", timeoutTicks = 400)
+    public void signalStrengthUsesFilters(GameTestHelper helper){
+        Scheduler scheduler = new Scheduler(helper);
+        LaunchPadBlockEntity pad = this.modesPad(helper, TargetMode.SIGNAL_STRENGTH_PICKS, 2);
+        this.filterStoneAndDirt(pad);
+        scheduler.after(5, () -> this.launchSequence(helper, scheduler, pad, List.of(Items.DIRT), List.of(1), targets -> {
+            helper.assertValueEqual(pad.getData().activeTarget(), 0, "active target after launching to the second target");
+            this.expectWaiting(helper, scheduler, Items.GOLD_INGOT, "An item no filter takes was launched");
+        }));
+    }
+
+    /**
+     * In Manual only the filters of the active target count, also when another target takes the item.
+     */
+    @GameTest(template = "launchpads-test:modes", timeoutTicks = 400)
+    public void manualUsesActiveFilters(GameTestHelper helper){
+        Scheduler scheduler = new Scheduler(helper);
+        LaunchPadBlockEntity pad = this.modesPad(helper, TargetMode.MANUAL, 2);
+        this.filterStoneAndDirt(pad);
+        scheduler.after(5, () -> this.launchSequence(helper, scheduler, pad, List.of(Items.STONE), List.of(0), targets -> this.expectWaiting(helper, scheduler, Items.DIRT, "An item the active target doesn't take was launched")));
     }
 
     /**
@@ -327,6 +387,20 @@ public class LaunchPadsGameTests {
             pad.setFilters(i, KindFilters.DEFAULT.withKind(EntityKind.PLAYERS, false).withKind(EntityKind.ITEMS, true));
         pad.setTargetMode(mode);
         return pad;
+    }
+
+    private void filterStoneAndDirt(LaunchPadBlockEntity pad){
+        KindFilters items = pad.getData().target(0).filters();
+        pad.setFilters(0, items.withItems(items.items().withAdded(new ItemStack(Items.STONE))));
+        pad.setFilters(1, items.withItems(items.items().withAdded(new ItemStack(Items.DIRT))));
+    }
+
+    private void expectWaiting(GameTestHelper helper, Scheduler scheduler, Item item, String message){
+        Entity entity = this.dropItem(helper, item, PAD);
+        scheduler.after(40, () -> {
+            helper.assertTrue(!Flights.isFlying(entity) && entity.getBlockX() == helper.absolutePos(PAD).getX() && entity.getBlockZ() == helper.absolutePos(PAD).getZ(), message);
+            helper.succeed();
+        });
     }
 
     private void launchSequence(GameTestHelper helper, Scheduler scheduler, LaunchPadBlockEntity pad, List<Item> items, List<Integer> expected){
