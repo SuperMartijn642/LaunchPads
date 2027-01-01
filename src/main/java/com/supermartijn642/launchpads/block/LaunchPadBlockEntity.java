@@ -125,9 +125,10 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
 
     private @Nullable Trajectory trajectory(int index, TargetCheck check){
         TargetSlot slot = this.data.target(index);
-        if(slot.pos().isEmpty())
+        GlobalPos global = slot.pos();
+        if(global == null)
             return null;
-        BlockPos target = slot.pos().get().pos();
+        BlockPos target = global.pos();
         double top = topOf(check, target);
         Vec3 start = this.launchPoint();
         double apex = Trajectory.apexY(start.y, top, this.arcHeight(slot));
@@ -179,8 +180,8 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
             if(check.isUsable()){
                 if(path){
                     Trajectory trajectory = this.trajectory(i, check);
-                    Optional<BlockPos> hit = trajectory == null ? Optional.empty() : TargetChecker.findPathHit(this.level, trajectory);
-                    check = check.withPathHit(hit, hit.map(pos -> this.level.getBlockState(pos).getBlock()).orElse(Blocks.AIR));
+                    BlockPos hit = trajectory == null ? null : TargetChecker.findPathHit(this.level, trajectory);
+                    check = check.withPathHit(hit, hit == null ? Blocks.AIR : this.level.getBlockState(hit).getBlock());
                 }else if(last.isUsable())
                     check = check.withPathHit(last.pathHit(), last.pathHitBlock());
             }

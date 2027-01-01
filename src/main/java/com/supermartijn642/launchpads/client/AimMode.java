@@ -35,8 +35,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Optional;
-
 public class AimMode {
 
     private static final int IDLE_TIMEOUT = 30 * 20;
@@ -286,11 +284,11 @@ public class AimMode {
         Vec3 start = entity.launchPoint();
         Trajectory trajectory = Trajectory.create(start, new Vec3(target.getX() + 0.5, top, target.getZ() + 0.5), Trajectory.apexY(start.y, top, arcHeight), Trajectory.DEFAULT_GRAVITY);
 
-        Optional<TargetChecker.PathHit> hit = Optional.empty();
+        TargetChecker.PathHit hit = null;
         if(check.isUsable()){
             hit = TargetChecker.findFirstHit(level, trajectory);
-            if(hit.isPresent())
-                check = check.withPathHit(hit.map(TargetChecker.PathHit::pos), level.getBlockState(hit.get().pos()).getBlock());
+            if(hit != null)
+                check = check.withPathHit(hit.pos(), level.getBlockState(hit.pos()).getBlock());
         }
 
         boolean outOfRange = check.status() == TargetCheck.Status.OUT_OF_RANGE;
@@ -326,7 +324,7 @@ public class AimMode {
         ClientUtils.getMinecraft().getSoundManager().play(SimpleSoundInstance.forUI(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound), 1, 1));
     }
 
-    public record Aim(BlockPos target, Block block, TargetCheck check, Trajectory trajectory, Optional<TargetChecker.PathHit> hit, boolean outOfRange, double rangeTime) {
+    public record Aim(BlockPos target, Block block, TargetCheck check, Trajectory trajectory, TargetChecker.@Nullable PathHit hit, boolean outOfRange, double rangeTime) {
 
         public boolean canSet(){
             return this.check.isUsable();

@@ -51,7 +51,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Function;
 
 /**
@@ -509,9 +508,9 @@ public class LaunchPadsBehaviourTests {
      */
     @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
     public void filterItemsAreChecked(GameTestHelper helper){
-        List<Optional<ItemStackTemplate>> slots = List.of(Optional.of(new ItemStackTemplate(Items.DIRT, 5000)));
+        List<ItemStackTemplate> slots = List.of(new ItemStackTemplate(Items.DIRT, 5000));
         KindFilters filters = NO_KINDS.withItems(new ItemFilter(false, false, false, slots));
-        helper.assertValueEqual(filters.items().slots().getFirst().orElseThrow().count(), 1, "count of an item in a filter");
+        helper.assertValueEqual(filters.items().slots().getFirst().count(), 1, "count of an item in a filter");
         helper.assertTrue(filters.canBeSaved(helper.getLevel().registryAccess()), "A filter with a corrected count can't be saved");
 
         ItemStack box = new ItemStack(Items.SHULKER_BOX);
