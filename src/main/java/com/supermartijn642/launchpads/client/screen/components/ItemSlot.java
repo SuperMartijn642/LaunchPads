@@ -17,8 +17,11 @@ import java.util.List;
 
 public class ItemSlot extends PadWidget {
 
+    private static final Component MISSING_MARK = TextComponents.string("?").get();
+
     private final @Nullable String emptyTooltipKey;
     private ItemStack stack = ItemStack.EMPTY;
+    private @Nullable String missingId;
     private boolean on;
     private String actionKey;
 
@@ -29,25 +32,45 @@ public class ItemSlot extends PadWidget {
 
     public void update(ItemStack stack, boolean on, String actionKey){
         this.stack = stack;
+        this.missingId = null;
         this.on = on;
         this.actionKey = actionKey;
     }
 
+    public void updateMissing(String missingId, String actionKey){
+        this.stack = ItemStack.EMPTY;
+        this.missingId = missingId;
+        this.on = true;
+        this.actionKey = actionKey;
+    }
+
+    private Component missingText(){
+        return TextComponents.translation("launchpads.screen.item.missing", this.missingId).get();
+    }
+
     @Override
     protected boolean isClickable(){
-        return !this.stack.isEmpty();
+        return this.missingId != null || !this.stack.isEmpty();
     }
 
     @Override
     public @Nullable Component getNarrationMessage(){
+        if(this.missingId != null)
+            return this.missingText();
         return this.stack.isEmpty() ? null : this.stack.getHoverName();
     }
 
     @Override
     public List<Component> tooltip(){
-        if(this.stack.isEmpty())
+        if(!this.isClickable())
             return this.emptyTooltipKey == null ? List.of() : wrap(TextComponents.translation(this.emptyTooltipKey).get());
-        List<Component> lines = new ArrayList<>(Screen.getTooltipFromItem(ClientUtils.getMinecraft(), this.stack));
+        List<Component> lines = new ArrayList<>();
+        if(this.missingId == null)
+            lines.addAll(Screen.getTooltipFromItem(ClientUtils.getMinecraft(), this.stack));
+        else{
+            for(Component line : wrap(this.missingText()))
+                lines.add(line.copy().withColor(NeonGui.BAD));
+        }
         lines.add(TextComponents.translation(this.actionKey).get().withColor(NeonGui.MUTED));
         return lines;
     }
@@ -55,8 +78,10 @@ public class ItemSlot extends PadWidget {
     @Override
     protected void draw(WidgetRenderContext context, GuiGraphicsHelper helper, int mouseX, int mouseY){
         GuiGraphicsExtractor graphics = context.guiGraphics();
-        NeonGui.button(graphics, this.x, this.y, this.width, this.height, this.screen.color(), this.on, !this.stack.isEmpty() && this.contains(mouseX, mouseY));
-        if(!this.stack.isEmpty())
+        NeonGui.button(graphics, this.x, this.y, this.width, this.height, this.screen.color(), this.on, this.isClickable() && this.contains(mouseX, mouseY));
+        if(this.missingId != null)
+            NeonGui.centered(graphics, context.font(), MISSING_MARK, this.x, this.width, NeonGui.middle(this.y, this.height), NeonGui.BAD);
+        else if(!this.stack.isEmpty())
             graphics.item(this.stack, this.x + 1, this.y + 1);
     }
 }
