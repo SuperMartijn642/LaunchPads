@@ -24,6 +24,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -314,6 +315,32 @@ public class LaunchPadsBehaviourTests {
             });
             return true;
         });
+    }
+
+    /**
+     * A pet that teleports to its owner during a flight doesn't fly on from there.
+     */
+    @GameTest(structure = "launchpads-test:modes", maxTicks = 200)
+    public void petTeleportEndsFlight(GameTestHelper helper){
+        Scheduler scheduler = new Scheduler(helper);
+        LaunchPadBlockEntity pad = TestPads.placePad(helper, LaunchPads.launch_pad, PAD, 2, TARGET);
+        pad.setFilters(0, NO_KINDS.withKind(EntityKind.ANIMALS, true));
+        for(BlockPos pos : BlockPos.betweenClosed(0, 0, 2, 4, 0, 8))
+            helper.setBlock(pos, Blocks.STONE);
+        Player owner = helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.setPos(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2, 1, 5))));
+        Wolf wolf = helper.spawnWithNoFreeWill(EntityType.WOLF, onPad(PAD));
+        wolf.tame(owner);
+        this.expect(helper, scheduler, wolf, true, "A tamed wolf", () -> scheduler.until(() -> {
+            helper.assertTrue(Flights.isFlying(wolf), "The wolf landed before it could teleport");
+            Vec3 before = wolf.position();
+            wolf.tryToTeleportToOwner();
+            if(wolf.position().equals(before))
+                return false;
+            helper.assertTrue(!Flights.isFlying(wolf), "The wolf is still flying after teleporting to its owner");
+            helper.succeed();
+            return true;
+        }));
     }
 
     @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
