@@ -17,7 +17,6 @@ import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -55,7 +54,10 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
     private int signal;
     private boolean checksDirty = true, pathDirty = true;
     private boolean pendingPulse, pendingSignalPick;
-    private final Set<UUID> viewers = new HashSet<>(), aimers = new HashSet<>();
+    /**
+     * Compared by identity, as a respawned player is a new object which equals the one that died.
+     */
+    private final Set<Player> viewers = Collections.newSetFromMap(new IdentityHashMap<>()), aimers = Collections.newSetFromMap(new IdentityHashMap<>());
     private final LaunchPadLauncher launcher;
 
     private final PadClientState clientState = new PadClientState();
@@ -287,18 +289,9 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
     }
 
     private void cleanUp(long time){
-        MinecraftServer server = this.level.getServer();
-        if(server == null)
-            return;
         Vec3 center = Vec3.atCenterOf(this.worldPosition);
-        this.viewers.removeIf(id -> {
-            ServerPlayer player = server.getPlayerList().getPlayer(id);
-            return player == null || player.level() != this.level || player.distanceToSqr(center) > VIEWER_RANGE * VIEWER_RANGE;
-        });
-        this.aimers.removeIf(id -> {
-            ServerPlayer player = server.getPlayerList().getPlayer(id);
-            return player == null || player.level() != this.level;
-        });
+        this.viewers.removeIf(player -> !player.isAlive() || player.level() != this.level || player.distanceToSqr(center) > VIEWER_RANGE * VIEWER_RANGE);
+        this.aimers.removeIf(player -> !player.isAlive() || player.level() != this.level);
         this.launcher.removeExpiredCooldowns(time);
     }
 
@@ -393,29 +386,29 @@ public class LaunchPadBlockEntity extends BaseBlockEntity implements TickableBlo
     public void openScreen(Player player){
         if(!(player instanceof ServerPlayer serverPlayer))
             return;
-        this.viewers.add(player.getUUID());
+        this.viewers.add(player);
         this.pathDirty = true;
         LaunchPads.CHANNEL.sendToPlayer(serverPlayer, new PacketOpenPadScreen(this.worldPosition));
     }
 
     public void closeScreen(Player player){
-        this.viewers.remove(player.getUUID());
+        this.viewers.remove(player);
     }
 
     public boolean isViewer(Player player){
-        return this.viewers.contains(player.getUUID());
+        return this.viewers.contains(player);
     }
 
     public boolean isAimer(Player player){
-        return this.aimers.contains(player.getUUID());
+        return this.aimers.contains(player);
     }
 
     public void startAiming(Player player){
-        this.aimers.add(player.getUUID());
+        this.aimers.add(player);
     }
 
     public void stopAiming(Player player){
-        this.aimers.remove(player.getUUID());
+        this.aimers.remove(player);
     }
 
     public void setPower(PowerMode power){
