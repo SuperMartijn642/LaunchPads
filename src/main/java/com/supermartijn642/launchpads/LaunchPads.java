@@ -20,6 +20,7 @@ import com.supermartijn642.launchpads.recipe.PadUpgradeRecipe;
 import com.supermartijn642.papyrus.api.Papyrus;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.recipe.v1.sync.RecipeSynchronization;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -98,6 +99,8 @@ public class LaunchPads implements ModInitializer {
     @Override
     public void onInitialize(){
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> KnownPlayers.clear());
+        // Sync the pad upgrade recipe to clients for recipe viewers
+        RecipeSynchronization.synchronizeRecipeSerializer(PadUpgradeRecipe.SERIALIZER);
     }
 
     private static void register(){
