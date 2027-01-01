@@ -21,7 +21,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 public class ItemFilterScreen extends FilterScreen {
 
@@ -67,7 +66,7 @@ public class ItemFilterScreen extends FilterScreen {
     protected void renderPage(WidgetRenderContext context, GuiGraphicsHelper helper, int mouseX, int mouseY, LaunchPadBlockEntity pad, PadData data){
         super.renderPage(context, helper, mouseX, mouseY, pad, data);
         ItemFilter items = this.target(data).filters().items();
-        boolean full = items.slots().stream().allMatch(Optional::isPresent);
+        boolean full = items.count() == ItemFilter.SLOTS;
         GuiGraphicsExtractor graphics = context.guiGraphics();
         Font font = context.font();
         NeonGui.text(graphics, font, TextComponents.translation("launchpads.screen.item_list").get(), 7, 26, NeonGui.MUTED);
@@ -76,7 +75,7 @@ public class ItemFilterScreen extends FilterScreen {
 
         if(items != this.shownItems){
             this.shownItems = items;
-            this.shownStacks = items.slots().stream().map(template -> template.map(ItemStackTemplate::create).orElse(ItemStack.EMPTY)).toList();
+            this.shownStacks = items.slots().stream().map(template -> template == null ? ItemStack.EMPTY : template.create()).toList();
         }
         for(int i = 0; i < ItemFilter.SLOTS; i++){
             ItemStack stack = this.shownStacks.get(i);
@@ -97,7 +96,7 @@ public class ItemFilterScreen extends FilterScreen {
     }
 
     private void removeItem(int index){
-        this.setItems(this.filters().items().withSlot(index, Optional.empty()));
+        this.setItems(this.filters().items().withSlot(index, null));
         this.play(LaunchPadsSounds.SCREEN_OFF);
     }
 
@@ -106,11 +105,10 @@ public class ItemFilterScreen extends FilterScreen {
         if(stack.isEmpty())
             return;
         ItemFilter items = this.filters().items();
-        for(int i = 0; i < ItemFilter.SLOTS; i++){
-            if(isSameItem(items.slots().get(i), stack)){
-                this.removeItem(i);
-                return;
-            }
+        int index = items.indexOf(stack);
+        if(index >= 0){
+            this.removeItem(index);
+            return;
         }
         // The same filter comes back when the list is full
         ItemFilter added = items.withAdded(stack);
@@ -131,10 +129,6 @@ public class ItemFilterScreen extends FilterScreen {
         this.play(items.matchTags() ? LaunchPadsSounds.SCREEN_OFF : LaunchPadsSounds.SCREEN_ON);
     }
 
-    private static boolean isSameItem(Optional<ItemStackTemplate> template, ItemStack stack){
-        return template.isPresent() && template.get().item().value() == stack.getItem() && template.get().components().equals(stack.getComponentsPatch());
-    }
-
     public List<ItemSlot> filterSlots(){
         return this.filterSlots;
     }
@@ -144,11 +138,9 @@ public class ItemFilterScreen extends FilterScreen {
             return;
         // An item that's already in another slot moves
         ItemFilter items = this.filters().items();
-        for(int i = 0; i < ItemFilter.SLOTS; i++){
-            if(isSameItem(items.slots().get(i), stack))
-                items = items.withSlot(i, Optional.empty());
-        }
-        this.setItems(items.withSlot(slot, Optional.of(ItemStackTemplate.fromNonEmptyStack(stack.copyWithCount(1)))));
+        for(int index = items.indexOf(stack); index >= 0; index = items.indexOf(stack))
+            items = items.withSlot(index, null);
+        this.setItems(items.withSlot(slot, ItemStackTemplate.fromNonEmptyStack(stack.copyWithCount(1))));
         this.play(LaunchPadsSounds.SCREEN_ON);
     }
 }
