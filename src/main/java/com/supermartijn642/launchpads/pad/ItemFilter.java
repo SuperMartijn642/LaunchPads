@@ -19,22 +19,22 @@ import java.util.*;
 /**
  * Free slots are {@code null}. An empty list launches every item.
  */
-public record ItemFilter(boolean deny, boolean matchComponents, boolean matchTags, List<@Nullable ItemStackTemplate> slots) {
+public record ItemFilter(boolean deny, boolean matchComponents, boolean matchTags, List<@Nullable FilterItem> slots) {
 
     public static final int SLOTS = 9;
     public static final ItemFilter EMPTY = new ItemFilter(false, false, false, Collections.nCopies(SLOTS, null));
     private static final Identifier HIDDEN_TAG = Identifier.fromNamespaceAndPath("c", "hidden_from_recipe_viewers");
 
-    private record Slot(int index, ItemStackTemplate item) {
+    private record Slot(int index, FilterItem item) {
         private static final Codec<Slot> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.intRange(0, SLOTS - 1).fieldOf("slot").forGetter(Slot::index),
-            ItemStackTemplate.CODEC.fieldOf("item").forGetter(Slot::item)
+            FilterItem.CODEC.fieldOf("item").forGetter(Slot::item)
         ).apply(instance, Slot::new));
     }
 
-    private static final Codec<List<@Nullable ItemStackTemplate>> SLOTS_CODEC = Slot.CODEC.listOf().xmap(
+    private static final Codec<List<@Nullable FilterItem>> SLOTS_CODEC = Slot.CODEC.listOf().xmap(
         list -> {
-            ItemStackTemplate[] slots = new ItemStackTemplate[SLOTS];
+            FilterItem[] slots = new FilterItem[SLOTS];
             for(Slot slot : list)
                 slots[slot.index()] = slot.item();
             return Arrays.asList(slots);
@@ -42,7 +42,7 @@ public record ItemFilter(boolean deny, boolean matchComponents, boolean matchTag
         slots -> {
             List<Slot> list = new ArrayList<>();
             for(int i = 0; i < slots.size(); i++){
-                ItemStackTemplate item = slots.get(i);
+                FilterItem item = slots.get(i);
                 if(item != null)
                     list.add(new Slot(i, item));
             }
@@ -59,7 +59,7 @@ public record ItemFilter(boolean deny, boolean matchComponents, boolean matchTag
         ByteBufCodecs.BOOL, ItemFilter::deny,
         ByteBufCodecs.BOOL, ItemFilter::matchComponents,
         ByteBufCodecs.BOOL, ItemFilter::matchTags,
-        ByteBufCodecs.optional(ItemStackTemplate.STREAM_CODEC).map(item -> item.orElse(null), Optional::ofNullable).apply(ByteBufCodecs.list(SLOTS)), ItemFilter::slots,
+        ByteBufCodecs.optional(FilterItem.STREAM_CODEC).map(item -> item.orElse(null), Optional::ofNullable).apply(ByteBufCodecs.list(SLOTS)), ItemFilter::slots,
         ItemFilter::new
     );
 
@@ -67,10 +67,10 @@ public record ItemFilter(boolean deny, boolean matchComponents, boolean matchTag
         slots = fixSlots(slots);
     }
 
-    private static List<@Nullable ItemStackTemplate> fixSlots(List<@Nullable ItemStackTemplate> slots){
-        ItemStackTemplate[] fixed = new ItemStackTemplate[SLOTS];
+    private static List<@Nullable FilterItem> fixSlots(List<@Nullable FilterItem> slots){
+        FilterItem[] fixed = new FilterItem[SLOTS];
         for(int i = 0; i < Math.min(SLOTS, slots.size()); i++){
-            ItemStackTemplate item = slots.get(i);
+            FilterItem item = slots.get(i);
             if(item != null)
                 fixed[i] = item.withCount(1);
         }
@@ -79,7 +79,7 @@ public record ItemFilter(boolean deny, boolean matchComponents, boolean matchTag
 
     public int count(){
         int count = 0;
-        for(ItemStackTemplate item : this.slots){
+        for(FilterItem item : this.slots){
             if(item != null)
                 count++;
         }
@@ -93,8 +93,8 @@ public record ItemFilter(boolean deny, boolean matchComponents, boolean matchTag
     public boolean allows(ItemStack stack){
         if(this.isEmpty())
             return true;
-        for(ItemStackTemplate item : this.slots){
-            if(item != null && this.matches(item, stack))
+        for(FilterItem item : this.slots){
+            if(item != null && !item.isMissing() && this.matches(item.template(), stack))
                 return !this.deny;
         }
         return this.deny;
@@ -129,8 +129,11 @@ public record ItemFilter(boolean deny, boolean matchComponents, boolean matchTag
 
     public int indexOf(ItemStack stack){
         for(int i = 0; i < this.slots.size(); i++){
-            ItemStackTemplate item = this.slots.get(i);
-            if(item != null && item.item().value() == stack.getItem() && item.components().equals(stack.getComponentsPatch()))
+            FilterItem item = this.slots.get(i);
+            if(item == null || item.isMissing())
+                continue;
+            ItemStackTemplate template = item.template();
+            if(template.item().value() == stack.getItem() && template.components().equals(stack.getComponentsPatch()))
                 return i;
         }
         return -1;
@@ -144,11 +147,11 @@ public record ItemFilter(boolean deny, boolean matchComponents, boolean matchTag
         if(stack.isEmpty() || this.contains(stack))
             return this;
         int index = this.slots.indexOf(null);
-        return index < 0 ? this : this.withSlot(index, ItemStackTemplate.fromNonEmptyStack(stack.copyWithCount(1)));
+        return index < 0 ? this : this.withSlot(index, new FilterItem(ItemStackTemplate.fromNonEmptyStack(stack.copyWithCount(1))));
     }
 
-    public ItemFilter withSlot(int index, @Nullable ItemStackTemplate item){
-        List<ItemStackTemplate> slots = new ArrayList<>(this.slots);
+    public ItemFilter withSlot(int index, @Nullable FilterItem item){
+        List<FilterItem> slots = new ArrayList<>(this.slots);
         slots.set(index, item);
         return new ItemFilter(this.deny, this.matchComponents, this.matchTags, slots);
     }
