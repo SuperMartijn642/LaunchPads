@@ -48,7 +48,6 @@ import java.net.ServerSocket;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import java.util.Properties;
 import java.util.function.Predicate;
 
@@ -448,7 +447,7 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         this.screenshot(context, "items_empty");
         this.click(context, InputConstants.MOUSE_BUTTON_LEFT, 192, 218, 16, 190);
         this.click(context, InputConstants.MOUSE_BUTTON_LEFT, 192, 218, 36, 190);
-        this.expect(server, connection, advanced, "2 items listed", entity -> entity.getData().target(0).filters().items().slots().stream().filter(Optional::isPresent).count() == 2);
+        this.expect(server, connection, advanced, "2 items listed", entity -> entity.getData().target(0).filters().items().count() == 2);
         this.screenshot(context, "items");
         this.moveCursor(context, 192, 218, 76, 128);
         this.screenshot(context, "tooltip_advanced");

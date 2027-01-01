@@ -22,7 +22,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceMetadata;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.DyeColor;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.InputStream;
 import java.util.List;
@@ -68,8 +68,8 @@ public record NeonSprites(List<Identifier> textures, String output, int size, Li
             recolors[color.ordinal()] = new Recolor(this.neon, this.keep, NeonColor.of(color));
         for(Identifier texture : this.textures){
             Identifier file = TEXTURE_ID_CONVERTER.idToFile(texture);
-            Optional<Resource> resource = resourceManager.getResource(file);
-            if(resource.isEmpty()){
+            Resource resource = resourceManager.getResource(file).orElse(null);
+            if(resource == null){
                 LaunchPads.LOGGER.warn("Missing pad texture: {}", file);
                 continue;
             }
@@ -78,18 +78,18 @@ public record NeonSprites(List<Identifier> textures, String output, int size, Li
                 Recolor recolor = recolors[color.ordinal()];
                 for(boolean neonOnly : new boolean[]{false, true}){
                     Identifier id = Identifier.fromNamespaceAndPath(texture.getNamespace(), this.output + "/" + color.getName() + "/" + name + (neonOnly ? "_neon" : ""));
-                    output.add(id, (DiscardableLoader)loader -> this.load(id, resource.get(), recolor, neonOnly));
+                    output.add(id, (DiscardableLoader)loader -> this.load(id, resource, recolor, neonOnly));
                 }
             }
         }
     }
 
     private @Nullable SpriteContents load(Identifier id, Resource resource, Recolor recolor, boolean neonOnly){
-        Optional<AnimationMetadataSection> animation;
+        AnimationMetadataSection animation;
         Optional<TextureMetadataSection> textureInfo;
         try{
             ResourceMetadata metadata = resource.metadata();
-            animation = metadata.getSection(AnimationMetadataSection.TYPE);
+            animation = metadata.getSection(AnimationMetadataSection.TYPE).orElse(null);
             textureInfo = metadata.getSection(TextureMetadataSection.TYPE);
         }catch(Exception e){
             LaunchPads.LOGGER.error("Unable to read the metadata of pad texture {}", id, e);
@@ -105,7 +105,7 @@ public record NeonSprites(List<Identifier> textures, String output, int size, Li
         }
 
         try(source){
-            FrameSize frame = animation.map(a -> a.calculateFrameSize(source.getWidth(), source.getHeight())).orElse(new FrameSize(source.getWidth(), source.getHeight()));
+            FrameSize frame = animation == null ? new FrameSize(source.getWidth(), source.getHeight()) : animation.calculateFrameSize(source.getWidth(), source.getHeight());
             if(!Mth.isMultipleOf(source.getWidth(), frame.width()) || !Mth.isMultipleOf(source.getHeight(), frame.height())){
                 LaunchPads.LOGGER.error("Pad texture {} size {}x{} isn't a multiple of its frame size {}x{}", id, source.getWidth(), source.getHeight(), frame.width(), frame.height());
                 return null;
@@ -127,8 +127,8 @@ public record NeonSprites(List<Identifier> textures, String output, int size, Li
             }
 
             FrameSize padded = new FrameSize(width, height);
-            Optional<AnimationMetadataSection> paddedAnimation = animation.map(a -> new AnimationMetadataSection(a.frames(), Optional.of(width), Optional.of(height), a.defaultFrameTime(), a.interpolatedFrames()));
-            return new SpriteContents(id, padded, image, paddedAnimation, List.of(), textureInfo);
+            AnimationMetadataSection paddedAnimation = animation == null ? null : new AnimationMetadataSection(animation.frames(), Optional.of(width), Optional.of(height), animation.defaultFrameTime(), animation.interpolatedFrames());
+            return new SpriteContents(id, padded, image, Optional.ofNullable(paddedAnimation), List.of(), textureInfo);
         }
     }
 
