@@ -376,6 +376,11 @@ public class LaunchPadsClientGameTests implements ClientGameTest {
         server.waitFor(s -> Flights.isFlying(chicken), 100);
         this.screenshot(context, "world_launch");
         context.waitTicks(4);
+        // The client doesn't move the chicken, but has to keep up with its flight, a few ticks behind at most
+        int serverMoves = server.computeOnServer(s -> Flights.get(chicken).moves());
+        int clientMoves = context.computeOnClient(client -> Flights.get(client.level.getEntity(chicken.getId())).moves());
+        if(clientMoves <= 0 || Math.abs(serverMoves - clientMoves) > 3)
+            throw new AssertionError("The flight of the chicken is at move %s on the client and %s on the server".formatted(clientMoves, serverMoves));
         this.screenshot(context, "world_launch_after");
         server.waitFor(s -> !Flights.isFlying(chicken), 200);
         server.runOnServer(s -> {
