@@ -225,6 +225,37 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         BlockPos pad = origin;
         BlockPos advanced = origin.offset(0, 0, -3);
         BlockPos empty = origin.offset(3, 0, -3);
+        this.placeScreenshotPads(context, server, connection, origin, pad, advanced, empty);
+        this.heldPads(context);
+
+        // Spectators don't see the hand and the hotbar
+        GameType gameType = server.computeOnServer(s -> connection.getServerPlayer().gameMode.getGameModeForPlayer());
+        server.runOnServer(s -> connection.getServerPlayer().setGameMode(GameType.SPECTATOR));
+        this.worldPads(context, server, origin, pad, advanced);
+        this.trajectories(context, server, connection, advanced);
+        this.launch(context, server, connection, advanced);
+        server.runOnServer(s -> {
+            ServerPlayer player = connection.getServerPlayer();
+            player.setGameMode(gameType);
+            player.getAbilities().flying = false;
+            player.onUpdateAbilities();
+        });
+        server.runCommand(String.format(Locale.ROOT, "tp @a %d %d %d 135 35", origin.getX() + 4, origin.getY(), origin.getZ() + 2));
+        context.waitTicks(10);
+
+        context.runOnClient(client -> LOGGER.info("Client window hidden: {}", GLFW.glfwGetWindowAttrib(client.getWindow().handle(), GLFW.GLFW_VISIBLE) == GLFW.GLFW_FALSE));
+        context.runOnClient(client -> client.options.guiScale().set(2));
+        context.getInput().resizeWindow(640, 480);
+        context.waitTicks(2);
+        this.launchPadScreen(context, server, connection, empty, pad);
+        this.advancedLaunchPadScreen(context, server, connection, advanced);
+        this.playerFilterScreen(context);
+        this.mobFilterScreens(context, server, connection, advanced);
+        this.itemFilterScreen(context, server, connection, advanced);
+        this.aimMode(context, server, connection, origin);
+    }
+
+    private void placeScreenshotPads(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, BlockPos origin, BlockPos pad, BlockPos advanced, BlockPos empty){
         server.runOnServer(s -> {
             ServerLevel level = connection.getServerLevel();
             for(BlockPos pos : BlockPos.betweenClosed(origin.offset(-20, -1, -8), origin.offset(8, -1, 6)))
@@ -258,8 +289,9 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         server.runCommand(String.format(Locale.ROOT, "tp @a %d %d %d 135 35", origin.getX() + 4, origin.getY(), origin.getZ() + 2));
         context.waitTicks(20);
         connection.waitForClientboundPackets();
+    }
 
-        // In the hand
+    private void heldPads(ClientGameTestContext context){
         context.getInput().resizeWindow(1280, 720);
         context.runOnClient(client -> client.gui.hud.getChat().clearMessages(false));
         for(int slot : new int[]{6, 7, 8}){
@@ -274,10 +306,9 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
                 context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
             }
         }
+    }
 
-        // In the world, seen without the hand and the hotbar
-        GameType gameType = server.computeOnServer(s -> connection.getServerPlayer().gameMode.getGameModeForPlayer());
-        server.runOnServer(s -> connection.getServerPlayer().setGameMode(GameType.SPECTATOR));
+    private void worldPads(ClientGameTestContext context, TestServerContext server, BlockPos origin, BlockPos pad, BlockPos advanced){
         this.look(context, server, origin.getX() + 3.2, origin.getY() + 0.6, origin.getZ() + 1.2, 135, 35);
         this.screenshot(context, "world_pads");
         this.look(context, server, pad.getX() + 0.5, pad.getY() + 0.2, pad.getZ() + 0.5, 180, 90);
@@ -299,7 +330,9 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         this.screenshot(context, "night_advanced_near");
         server.runCommand("time set noon");
         context.waitTicks(10);
-        // All trajectories, with each target as the active one, and without an active one
+    }
+
+    private void trajectories(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, BlockPos advanced){
         server.runOnServer(s -> ((LaunchPadBlockEntity)connection.getServerLevel().getBlockEntity(advanced)).setTrajectory(TrajectoryMode.ALL));
         this.look(context, server, advanced.getX() - 7, advanced.getY() + 5, advanced.getZ() + 13, 180, 5);
         for(int i = 0; i < 4; i++){
@@ -322,6 +355,9 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
             entity.setActiveTarget(0);
             entity.setTrajectory(TrajectoryMode.OFF);
         });
+    }
+
+    private void launch(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, BlockPos advanced){
         this.look(context, server, advanced.getX() + 0.5, advanced.getY() - 0.6, advanced.getZ() + 2.4, 180, 25);
         Entity chicken = server.computeOnServer(s -> {
             LaunchPadBlockEntity entity = (LaunchPadBlockEntity)connection.getServerLevel().getBlockEntity(advanced);
@@ -342,20 +378,11 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         server.runOnServer(s -> {
             chicken.discard();
             ((LaunchPadBlockEntity)connection.getServerLevel().getBlockEntity(advanced)).setFilters(0, KindFilters.DEFAULT);
-            ServerPlayer player = connection.getServerPlayer();
-            player.setGameMode(gameType);
-            player.getAbilities().flying = false;
-            player.onUpdateAbilities();
         });
-        server.runCommand(String.format(Locale.ROOT, "tp @a %d %d %d 135 35", origin.getX() + 4, origin.getY(), origin.getZ() + 2));
-        context.waitTicks(10);
+    }
 
-        // The screens
+    private void launchPadScreen(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, BlockPos empty, BlockPos pad){
         PowerMode defaultPower = PadData.defaultFor(PadType.LAUNCH_PAD).power();
-        context.runOnClient(client -> LOGGER.info("Client window hidden: {}", GLFW.glfwGetWindowAttrib(client.getWindow().handle(), GLFW.GLFW_VISIBLE) == GLFW.GLFW_FALSE));
-        context.runOnClient(client -> client.options.guiScale().set(2));
-        context.getInput().resizeWindow(640, 480);
-        context.waitTicks(2);
         this.openScreen(context, server, connection, empty);
         this.screenshot(context, "empty_main");
         this.openScreen(context, server, connection, pad);
@@ -375,7 +402,9 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
             this.screenshot(context, "pad_dragged_" + i);
         }
         context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+    }
 
+    private void advancedLaunchPadScreen(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, BlockPos advanced){
         this.openScreen(context, server, connection, advanced);
         this.click(context, InputConstants.MOUSE_BUTTON_LEFT, 316, 236, 180, 32);
         // Away from the tabs, so no tooltip covers the page
@@ -389,11 +418,15 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         this.click(context, InputConstants.MOUSE_BUTTON_LEFT, 316, 236, 140, 32);
         this.moveCursor(context, 316, 236, 200, 8);
         this.screenshot(context, "advanced_main");
+    }
 
-        // Filter pages, opened with their funnel buttons
+    private void playerFilterScreen(ClientGameTestContext context){
         this.openFilter(context, 0);
         this.screenshot(context, "players");
         this.back(context, 294, 155);
+    }
+
+    private void mobFilterScreens(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, BlockPos advanced){
         this.openFilter(context, 1);
         this.click(context, InputConstants.MOUSE_BUTTON_LEFT, 294, 213, 40, 90);
         this.click(context, InputConstants.MOUSE_BUTTON_LEFT, 294, 213, 110, 155);
@@ -408,6 +441,9 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         this.click(context, InputConstants.MOUSE_BUTTON_LEFT, 294, 213, 284, 180);
         this.screenshot(context, "monsters");
         this.back(context, 294, 213);
+    }
+
+    private void itemFilterScreen(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, BlockPos advanced){
         this.openFilter(context, 3);
         this.screenshot(context, "items_empty");
         this.click(context, InputConstants.MOUSE_BUTTON_LEFT, 192, 218, 16, 190);
@@ -420,8 +456,9 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         this.screenshot(context, "tooltip_pad");
         this.back(context, 192, 218);
         this.screenshot(context, "advanced_filtered");
+    }
 
-        // Aim mode
+    private void aimMode(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, BlockPos origin){
         this.click(context, InputConstants.MOUSE_BUTTON_LEFT, 316, 236, 280, 157);
         context.getInput().resizeWindow(1280, 720);
         server.runCommand(String.format(Locale.ROOT, "tp @a %d %d %d 100 12", origin.getX() + 4, origin.getY(), origin.getZ() + 1));
@@ -440,7 +477,6 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         });
         context.waitTicks(10);
 
-        // The target that was set blinks and fades out, then the screen opens again
         int setTick = context.computeOnClient(client -> client.player.tickCount);
         context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
         for(int i = 0; i < 5; i++){
@@ -456,6 +492,8 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         if(context.computeOnClient(client -> client.gui.screen() == null))
             throw new AssertionError("The screen didn't open again after setting a target");
         this.screenshot(context, "aim_reopened");
+        // An open screen takes the forward key the player landings hold
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
     }
 
     /**
@@ -471,7 +509,6 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
             context.waitTicks(10);
             this.screenshot(context, name + "client");
             this.configRows(context, name + "client", size);
-            // The tab with the server's values
             context.getInput().setCursorPos(size[0] == 1280 ? 237 : 420, size[0] == 1280 ? 170 : 227);
             context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
             context.waitTicks(10);
