@@ -440,6 +440,16 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         this.click(context, InputConstants.MOUSE_BUTTON_RIGHT, 316, 224, 250, 160);
         this.expect(server, connection, pad, "previous power mode", entity -> entity.getData().power() == defaultPower);
         this.screenshot(context, "pad_clicked");
+        this.moveCursor(context, 316, 224, 40, 210);
+        context.getInput().scroll(1, 0);
+        context.waitTicks(5);
+        this.expect(server, connection, pad, "same arc height after scrolling sideways", entity -> entity.getData().target(0).arcHeight() == 8);
+        context.getInput().scroll(1);
+        context.waitTicks(5);
+        this.expect(server, connection, pad, "higher arc after scrolling up", entity -> entity.getData().target(0).arcHeight() == 9);
+        context.getInput().scroll(-1);
+        context.waitTicks(5);
+        this.expect(server, connection, pad, "lower arc after scrolling down", entity -> entity.getData().target(0).arcHeight() == 8);
         // Turned by dragging: the scale stays the same
         this.moveCursor(context, 316, 224, 60, 80);
         context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
