@@ -99,7 +99,7 @@ public class LaunchFlight {
     }
 
     /**
-     * Keeps up with the client, so a vehicle flies on at the right speed when the server takes over because its rider left.
+     * Keeps up with the side that moves the entity, so a vehicle flies on at the right speed when the server or another passenger's client takes over because its driver left.
      */
     public void advance(int tick){
         if(tick == this.lastMoveTick)
