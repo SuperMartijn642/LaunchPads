@@ -536,7 +536,7 @@ public class PadPreview {
     }
 
     public boolean mouseScrolled(double mouseX, double mouseY, double amount){
-        if(!this.isHovered(mouseX, mouseY))
+        if(amount == 0 || !this.isHovered(mouseX, mouseY))
             return false;
         this.zoom = Math.clamp(this.zoom * (float)Math.pow(ZOOM_STEP, amount), MIN_ZOOM, MAX_ZOOM);
         this.used = true;
