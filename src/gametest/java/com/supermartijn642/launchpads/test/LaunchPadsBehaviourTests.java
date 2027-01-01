@@ -29,6 +29,7 @@ import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -356,6 +357,35 @@ public class LaunchPadsBehaviourTests {
             helper.succeed();
             return true;
         }));
+    }
+
+    /**
+     * Two of the same item that fly along the same arc stay separate until they land.
+     */
+    @GameTest(template = "modes", timeoutTicks = 200)
+    public void flyingItemsDontMerge(GameTestHelper helper){
+        Scheduler scheduler = new Scheduler(helper);
+        helper.setBlock(TARGET, Blocks.STONE);
+        Vec3 target = helper.absoluteVec(Vec3.atBottomCenterOf(TARGET.above()));
+        ItemEntity first = this.dropItem(helper, Items.STONE, onPad(PAD));
+        ItemEntity second = this.dropItem(helper, Items.STONE, onPad(PAD));
+        // Moving items only try to merge on even ticks, with one offset there is an attempt every tick
+        second.tickCount = first.tickCount + 1;
+        for(ItemEntity item : List.of(first, second))
+            this.assertTrue(helper, Flights.launch(item, null, DyeColor.WHITE, target, target.y + 2), "An item wasn't launched");
+        scheduler.until(() -> {
+            if(!Flights.isFlying(first) || !Flights.isFlying(second)){
+                ItemEntity landed = Flights.isFlying(first) ? second : first;
+                this.assertTrue(helper, landed.position().distanceTo(target) < 0.5, "An item landed at %s instead of %s".formatted(landed.position(), target));
+                helper.succeed();
+                return true;
+            }
+            for(ItemEntity item : List.of(first, second)){
+                this.assertTrue(helper, item.isAlive(), "An item was merged into the other during the flight");
+                this.assertValueEqual(helper, item.getItem().getCount(), 1, "count of a flying item");
+            }
+            return false;
+        });
     }
 
     @GameTest(template = "modes", timeoutTicks = 100)
@@ -693,8 +723,8 @@ public class LaunchPadsBehaviourTests {
         return BuiltInRegistries.ENTITY_TYPE.getKey(type);
     }
 
-    private Entity dropItem(GameTestHelper helper, Item item, Vec3 pos){
-        Entity entity = helper.spawnItem(item, pos);
+    private ItemEntity dropItem(GameTestHelper helper, Item item, Vec3 pos){
+        ItemEntity entity = helper.spawnItem(item, pos);
         entity.setDeltaMovement(Vec3.ZERO);
         return entity;
     }
