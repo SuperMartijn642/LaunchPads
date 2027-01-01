@@ -205,8 +205,13 @@ public class AimMode {
             return;
 
         LocalPlayer player = minecraft.player;
+        // Without the level there's no pad to stop aiming for, and possibly no connection to send the packet over
+        if(player == null || minecraft.level != level){
+            end();
+            return;
+        }
         LaunchPadBlockEntity entity = padEntity();
-        if(player == null || minecraft.level != level || entity == null){
+        if(entity == null){
             stop();
             return;
         }
