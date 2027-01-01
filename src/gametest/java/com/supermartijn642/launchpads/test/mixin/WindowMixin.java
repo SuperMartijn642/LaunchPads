@@ -30,7 +30,9 @@ public class WindowMixin implements TestWindow {
     @Shadow
     private int framebufferHeight;
 
-    // The window is created hidden and only shown once the game has set it up
+    /**
+     * The window is created hidden and only shown once the game has set it up.
+     */
     @Redirect(
         method = "show",
         at = @At(value = "INVOKE", target = "Lorg/lwjgl/sdl/SDLVideo;SDL_ShowWindow(J)Z")
