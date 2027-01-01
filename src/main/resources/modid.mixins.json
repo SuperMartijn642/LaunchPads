@@ -13,7 +13,8 @@
     "ProjectileMixin",
     "ServerEntityMixin",
     "ServerGamePacketListenerImplMixin",
-    "ServerPlayerMixin"
+    "ServerPlayerMixin",
+    "TamableAnimalMixin"
   ],
   "client": [
     "client.GuiMixin",
