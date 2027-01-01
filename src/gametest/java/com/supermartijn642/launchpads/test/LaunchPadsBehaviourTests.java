@@ -1,5 +1,6 @@
 package com.supermartijn642.launchpads.test;
 
+import com.mojang.serialization.DynamicOps;
 import com.supermartijn642.core.CoreSide;
 import com.supermartijn642.core.network.PacketContext;
 import com.supermartijn642.launchpads.LaunchPads;
@@ -12,11 +13,18 @@ import com.supermartijn642.launchpads.flight.Flights;
 import com.supermartijn642.launchpads.packets.PacketSetPowerMode;
 import com.supermartijn642.launchpads.packets.PacketSetTarget;
 import com.supermartijn642.launchpads.pad.*;
+import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -621,9 +629,9 @@ public class LaunchPadsBehaviourTests {
      */
     @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
     public void filterItemsAreChecked(GameTestHelper helper){
-        List<ItemStackTemplate> slots = List.of(ItemStackTemplate.fromNonEmptyStack(new ItemStack(Items.DIRT, 5000)));
+        List<FilterItem> slots = List.of(new FilterItem(ItemStackTemplate.fromNonEmptyStack(new ItemStack(Items.DIRT, 5000))));
         KindFilters filters = NO_KINDS.withItems(new ItemFilter(false, false, false, slots));
-        this.assertValueEqual(helper, filters.items().slots().getFirst().count(), 1, "count of an item in a filter");
+        this.assertValueEqual(helper, filters.items().slots().getFirst().template().count(), 1, "count of an item in a filter");
         this.assertTrue(helper, filters.canBeSaved(helper.getLevel().registryAccess()), "A filter with a corrected count can't be saved");
 
         ItemStack box = new ItemStack(Items.SHULKER_BOX);
@@ -631,6 +639,58 @@ public class LaunchPadsBehaviourTests {
         KindFilters invalid = NO_KINDS.withItems(ItemFilter.EMPTY.withAdded(box));
         this.assertTrue(helper, !invalid.canBeSaved(helper.getLevel().registryAccess()), "A filter with an invalid item counts as valid");
         helper.succeed();
+    }
+
+    /**
+     * Items that can't be read, as their mod or the mod of one of their components was removed, stay in their slot when the
+     * filter is loaded, saved, changed and sent.
+     */
+    @GameTest(structure = "launchpads-test:modes", maxTicks = 100)
+    public void missingFilterItemsAreKept(GameTestHelper helper){
+        ListTag items = new ListTag();
+        items.add(slotTag(0, "minecraft:dirt", false));
+        items.add(slotTag(4, "removedmod:gadget", true));
+        items.add(slotTag(7, "minecraft:stone", true));
+        CompoundTag tag = new CompoundTag();
+        tag.put("items", items);
+        RegistryAccess registries = helper.getLevel().registryAccess();
+        DynamicOps<Tag> ops = registries.createSerializationContext(NbtOps.INSTANCE);
+        ItemFilter filter = ItemFilter.CODEC.parse(ops, tag).getOrThrow();
+        this.assertValueEqual(helper, filter.count(), 3, "items in the filter");
+        this.assertTrue(helper, !filter.slots().get(0).isMissing(), "An existing item is missing");
+        for(int slot : new int[]{4, 7})
+            this.assertTrue(helper, filter.slots().get(slot).isMissing(), "The item in slot " + slot + " isn't missing");
+        this.assertValueEqual(helper, filter.slots().get(4).missingId(), "removedmod:gadget", "id of an unknown item");
+        this.assertValueEqual(helper, filter.slots().get(7).missingId(), "minecraft:stone", "id of an item with an unknown component");
+        this.assertValueEqual(helper, ItemFilter.CODEC.encodeStart(ops, filter).getOrThrow(), tag, "saved filter");
+
+        ItemFilter changed = filter.withSlot(0, null).withMatchTags(true);
+        this.assertValueEqual(helper, changed.slots().get(4), filter.slots().get(4), "unknown item after changing the filter");
+        for(ItemFilter sent : List.of(filter, changed)){
+            RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), registries);
+            ItemFilter.STREAM_CODEC.encode(buffer, sent);
+            this.assertValueEqual(helper, ItemFilter.STREAM_CODEC.decode(buffer), sent, "filter after sending it");
+        }
+
+        ItemStack stone = new ItemStack(Items.STONE);
+        this.assertTrue(helper, !changed.allows(stone) && !changed.allowsExperience(), "An allow list with only missing items launches items");
+        ItemFilter deny = changed.withDeny(true);
+        this.assertTrue(helper, deny.allows(stone) && deny.allowsExperience(), "A deny list with only missing items doesn't launch every item");
+        helper.succeed();
+    }
+
+    private static CompoundTag slotTag(int slot, String id, boolean unknownComponent){
+        CompoundTag item = new CompoundTag();
+        item.putString("id", id);
+        if(unknownComponent){
+            CompoundTag components = new CompoundTag();
+            components.putInt("removedmod:charge", 5);
+            item.put("components", components);
+        }
+        CompoundTag tag = new CompoundTag();
+        tag.putInt("slot", slot);
+        tag.put("item", item);
+        return tag;
     }
 
     /**
