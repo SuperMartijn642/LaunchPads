@@ -220,7 +220,8 @@ public class Flights {
                 if(entity instanceof ServerPlayer player)
                     player.currentImpulseContextResetGraceTime = Math.max(player.currentImpulseContextResetGraceTime, 2);
             }
-        }
+        }else if(!(entity instanceof AbstractArrow) && !entity.isLocalInstanceAuthoritative())
+            flight.advance(entity.tickCount);
     }
 
     public static void end(Entity entity, EndReason reason){
