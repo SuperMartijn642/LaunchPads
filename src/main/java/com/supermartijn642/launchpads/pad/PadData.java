@@ -8,11 +8,11 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.DyeColor;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -53,7 +53,9 @@ public record PadData(DyeColor color, PowerMode power, TrajectoryMode trajectory
     ).apply(instance, PadData::new));
     private static final StreamCodec<RegistryFriendlyByteBuf,List<TargetSlot>> TARGETS_STREAM_CODEC = TargetSlot.STREAM_CODEC.apply(ByteBufCodecs.list(4));
     private static final StreamCodec<ByteBuf,List<RoundTripEntry>> ROUND_TRIP_STREAM_CODEC = RoundTripEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ROUND_TRIP_PLAYERS));
-    // Written out, this version's composite codecs stop before nine fields
+    /**
+     * Written out, this version's composite codecs stop before nine fields.
+     */
     public static final StreamCodec<RegistryFriendlyByteBuf,PadData> STREAM_CODEC = StreamCodec.of(
         (buffer, data) -> {
             DyeColor.STREAM_CODEC.encode(buffer, data.color);
@@ -89,9 +91,6 @@ public record PadData(DyeColor color, PowerMode power, TrajectoryMode trajectory
         return new PadData(NeonColor.DEFAULT, PowerMode.DEFAULT, TrajectoryMode.OFF, Collections.nCopies(type.targets(), TargetSlot.EMPTY), 0, TargetMode.MANUAL, false, 0, List.of());
     }
 
-    /**
-     * Makes the data fit the pad type: the right number of targets, and no Advanced settings on a Launch Pad.
-     */
     public PadData normalized(PadType type){
         List<TargetSlot> targets = new ArrayList<>(this.targets);
         while(targets.size() < type.targets())
@@ -162,8 +161,12 @@ public record PadData(DyeColor color, PowerMode power, TrajectoryMode trajectory
         return new PadData(this.color, this.power, this.trajectory, this.targets, this.activeTarget, this.targetMode, this.groupLaunch, launchDelay, this.roundTrip);
     }
 
-    public Optional<Integer> lastRoundTripTarget(UUID player){
-        return this.roundTrip.stream().filter(entry -> entry.player().equals(player)).map(RoundTripEntry::target).findFirst();
+    public @Nullable Integer lastRoundTripTarget(UUID player){
+        for(RoundTripEntry entry : this.roundTrip){
+            if(entry.player().equals(player))
+                return entry.target();
+        }
+        return null;
     }
 
     /**

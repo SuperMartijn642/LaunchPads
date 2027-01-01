@@ -12,14 +12,12 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.stream.Stream;
 
-/**
- * The players a players filter can pick from: online players first, then players who have been on the server before.
- */
 public final class KnownPlayers {
 
     public static final int MAX_RESULTS = 100;
     public static final int MAX_NAME_LENGTH = 16;
     private static final long SCAN_INTERVAL = 30_000;
+    private static final Comparator<Entry> BY_NAME = Comparator.comparing(entry -> entry.name().toLowerCase(Locale.ROOT));
 
     private static MinecraftServer scannedServer;
     private static long lastScan;
@@ -38,7 +36,7 @@ public final class KnownPlayers {
             if(name.toLowerCase(Locale.ROOT).contains(query))
                 online.add(new Entry(player.getUUID(), name, true));
         }
-        online.sort(Comparator.comparing(entry -> entry.name().toLowerCase(Locale.ROOT)));
+        online.sort(BY_NAME);
         List<Entry> offline = new ArrayList<>();
         for(UUID uuid : seenBefore(server)){
             if(found.contains(uuid))
@@ -47,7 +45,7 @@ public final class KnownPlayers {
             if(profile.isPresent() && profile.get().getName().toLowerCase(Locale.ROOT).contains(query))
                 offline.add(new Entry(uuid, profile.get().getName(), false));
         }
-        offline.sort(Comparator.comparing(entry -> entry.name().toLowerCase(Locale.ROOT)));
+        offline.sort(BY_NAME);
         List<Entry> result = new ArrayList<>(online);
         result.addAll(offline);
         return result.size() > MAX_RESULTS ? List.copyOf(result.subList(0, MAX_RESULTS)) : result;
