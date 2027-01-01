@@ -18,11 +18,6 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Optional;
-
-/**
- * Checks whether a target can be used and what the path along the arc hits.
- */
 public final class TargetChecker {
 
     /**
@@ -30,9 +25,6 @@ public final class TargetChecker {
      */
     public static final double BOX_WIDTH = 0.6;
     public static final double PATH_BOX_HEIGHT = 1.8;
-    /**
-     * Room needed above a target: 2 blocks, or 1 when only items can be sent there.
-     */
     public static final double ROOM_HEIGHT = 2, ITEM_ROOM_HEIGHT = 1;
     private static final double LIFT = 0.01;
 
@@ -50,9 +42,6 @@ public final class TargetChecker {
         return null;
     }
 
-    /**
-     * The point an entity flies to for the given target block.
-     */
     public static @Nullable Vec3 landingPoint(BlockGetter level, BlockPos pos){
         Double top = landingTop(level, pos);
         return top == null ? null : new Vec3(pos.getX() + 0.5, top, pos.getZ() + 0.5);
@@ -76,21 +65,17 @@ public final class TargetChecker {
         return null;
     }
 
-    /**
-     * Checks a target of a pad.
-     * @param last the last result for this target, used when the target's chunk isn't loaded
-     */
     public static TargetCheck check(Level level, BlockPos pad, PadType type, TargetSlot slot, @Nullable TargetCheck last){
-        if(slot.pos().isEmpty())
+        GlobalPos target = slot.pos();
+        if(target == null)
             return TargetCheck.NO_TARGET;
-        GlobalPos target = slot.pos().get();
         TargetCheck placement = checkPlacement(level, pad, type, target);
         if(placement != null)
             return placement;
         int distance = (int)Math.ceil(horizontalDistance(pad, target.pos()));
         if(!level.isLoaded(target.pos())){
             if(last == null || last.status() == TargetCheck.Status.NO_TARGET || last.status() == TargetCheck.Status.OTHER_DIMENSION || last.status() == TargetCheck.Status.OUT_OF_RANGE)
-                return new TargetCheck(TargetCheck.Status.USABLE, distance, true, Optional.empty(), Blocks.AIR, Double.NaN);
+                return new TargetCheck(TargetCheck.Status.USABLE, distance, true, null, Blocks.AIR, Double.NaN);
             return last.withUnloaded(true);
         }
         Double top = landingTop(level, target.pos());
@@ -112,9 +97,6 @@ public final class TargetChecker {
             || level.getFluidState(BlockPos.containing(target.getX() + 0.5, top + LIFT, target.getZ() + 0.5)).is(FluidTags.LAVA);
     }
 
-    /**
-     * Whether a box of the given size fits on top of a target block.
-     */
     public static boolean hasRoom(Level level, BlockPos target, double top, double width, double height){
         double x = target.getX() + 0.5, z = target.getZ() + 0.5;
         AABB box = new AABB(x - width / 2, top + LIFT, z - width / 2, x + width / 2, top + LIFT + height, z + width / 2);
@@ -128,16 +110,14 @@ public final class TargetChecker {
     }
 
     /**
-     * Moves a player-sized box along the arc and finds the first block it hits. Parts in unloaded chunks are skipped.
+     * The first block a player-sized box hits along the arc, or {@code null} when nothing is in the way. Parts in unloaded chunks are skipped.
      */
-    public static Optional<BlockPos> findPathHit(Level level, Trajectory trajectory){
-        return findFirstHit(level, trajectory).map(PathHit::pos);
+    public static @Nullable BlockPos findPathHit(Level level, Trajectory trajectory){
+        PathHit hit = findFirstHit(level, trajectory);
+        return hit == null ? null : hit.pos();
     }
 
-    /**
-     * Like {@link #findPathHit(Level, Trajectory)}, with the time of the hit.
-     */
-    public static Optional<PathHit> findFirstHit(Level level, Trajectory trajectory){
+    public static @Nullable PathHit findFirstHit(Level level, Trajectory trajectory){
         int samples = trajectory.samples();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for(int i = 0; i <= samples; i++){
@@ -156,12 +136,12 @@ public final class TargetChecker {
                             continue;
                         VoxelShape shape = state.getCollisionShape(level, pos, CollisionContext.empty());
                         if(!shape.isEmpty() && Shapes.joinIsNotEmpty(shape.move(x, y, z), boxShape, BooleanOp.AND))
-                            return Optional.of(new PathHit(pos.immutable(), time));
+                            return new PathHit(pos.immutable(), time);
                     }
                 }
             }
         }
-        return Optional.empty();
+        return null;
     }
 
     private TargetChecker(){
