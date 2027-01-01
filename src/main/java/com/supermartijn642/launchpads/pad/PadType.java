@@ -5,9 +5,6 @@ import com.supermartijn642.launchpads.LaunchPadsConfig;
 
 import java.util.function.Supplier;
 
-/**
- * The two pad tiers.
- */
 public enum PadType {
 
     LAUNCH_PAD("launch_pad", 1, 5, LaunchPadsConfig.launchPadRange, LaunchPadsConfig.launchPadVerticalRange, LaunchPadsConfig.launchPadMaxArcHeight),
@@ -31,9 +28,6 @@ public enum PadType {
         return this.identifier;
     }
 
-    /**
-     * Number of saved targets.
-     */
     public int targets(){
         return this.targets;
     }

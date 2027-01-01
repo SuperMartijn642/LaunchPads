@@ -13,6 +13,7 @@ import com.supermartijn642.launchpads.pad.TargetSlot;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -199,9 +200,10 @@ public class LaunchPadBlock extends BaseBlock implements EntityHoldingBlock, Sim
             info.accept(TextComponents.translation("launchpads.tooltip.targets", TextComponents.number(data.filledTargets()).color(ChatFormatting.GOLD).get(), TextComponents.number(this.type.targets()).color(ChatFormatting.GOLD).get()).color(ChatFormatting.GRAY).get());
         for(int i = 0; i < this.type.targets(); i++){
             TargetSlot slot = data.target(i);
-            if(slot.pos().isEmpty())
+            GlobalPos target = slot.pos();
+            if(target == null)
                 continue;
-            BlockPos pos = slot.pos().get().pos();
+            BlockPos pos = target.pos();
             Component coordinates = TextComponents.translation("launchpads.coordinates", pos.getX(), pos.getY(), pos.getZ()).color(ChatFormatting.GOLD).get();
             if(this.type.isAdvanced())
                 info.accept(TextComponents.translation("launchpads.tooltip.targets.entry", TextComponents.number(i + 1).color(ChatFormatting.GOLD).get(), slot.displayName(), coordinates).color(ChatFormatting.GRAY).get());
