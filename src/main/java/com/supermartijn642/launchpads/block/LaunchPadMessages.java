@@ -1,9 +1,9 @@
 package com.supermartijn642.launchpads.block;
 
 import com.supermartijn642.core.TextComponents;
-import com.supermartijn642.launchpads.pad.TargetSlot;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
@@ -33,10 +33,10 @@ final class LaunchPadMessages {
 
     static Component target(LaunchPadBlockEntity pad, int index){
         Component status = status(pad, index);
-        TargetSlot slot = pad.getData().target(index);
-        if(slot.pos().isEmpty())
+        GlobalPos target = pad.getData().target(index).pos();
+        if(target == null)
             return status;
-        BlockPos pos = slot.pos().get().pos();
+        BlockPos pos = target.pos();
         Component coordinates = TextComponents.translation("launchpads.coordinates", pos.getX(), pos.getY(), pos.getZ()).color(ChatFormatting.GOLD).get();
         return TextComponents.translation("launchpads.action.target", pad.coloredName(index), coordinates, status).get();
     }
