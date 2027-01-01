@@ -44,6 +44,7 @@ public class AimMode {
     private static @Nullable Flash flash;
     private static @Nullable BlockPos pad;
     private static @Nullable ClientLevel level;
+    private static @Nullable LocalPlayer aimingPlayer;
     private static int session;
     private static int index;
     private static int arcHeight;
@@ -61,6 +62,7 @@ public class AimMode {
         Minecraft minecraft = ClientUtils.getMinecraft();
         pad = padEntity.getBlockPos();
         level = minecraft.level;
+        aimingPlayer = minecraft.player;
         session++;
         index = targetIndex;
         arcHeight = Mth.clamp(padEntity.arcHeight(padEntity.getData().target(targetIndex)), TargetSlot.MIN_ARC_HEIGHT, padEntity.getPadType().maxArcHeight());
@@ -95,6 +97,7 @@ public class AimMode {
     private static void end(){
         pad = null;
         level = null;
+        aimingPlayer = null;
         aim = null;
     }
 
@@ -212,6 +215,11 @@ public class AimMode {
         LaunchPadBlockEntity entity = padEntity();
         if(entity == null){
             stop();
+            return;
+        }
+        // An immediate respawn can replace the player between two ticks
+        if(player.isDeadOrDying() || player != aimingPlayer){
+            cancel();
             return;
         }
         if(player.position().distanceTo(Vec3.atCenterOf(pad)) > entity.aimRange()){
