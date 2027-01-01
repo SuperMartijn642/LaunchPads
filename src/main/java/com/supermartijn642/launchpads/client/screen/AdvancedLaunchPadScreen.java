@@ -3,12 +3,16 @@ package com.supermartijn642.launchpads.client.screen;
 import com.supermartijn642.core.TextComponents;
 import com.supermartijn642.core.gui.GuiGraphicsHelper;
 import com.supermartijn642.core.gui.widget.WidgetRenderContext;
+import com.supermartijn642.launchpads.LaunchPads;
 import com.supermartijn642.launchpads.LaunchPadsConfig;
 import com.supermartijn642.launchpads.LaunchPadsSounds;
 import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
 import com.supermartijn642.launchpads.client.screen.components.SettingRow;
 import com.supermartijn642.launchpads.client.screen.components.TargetTab;
-import com.supermartijn642.launchpads.packets.PacketPadSetting;
+import com.supermartijn642.launchpads.packets.PacketSetActiveTarget;
+import com.supermartijn642.launchpads.packets.PacketSetGroupLaunch;
+import com.supermartijn642.launchpads.packets.PacketSetLaunchDelay;
+import com.supermartijn642.launchpads.packets.PacketSetTargetMode;
 import com.supermartijn642.launchpads.pad.*;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -92,7 +96,7 @@ public class AdvancedLaunchPadScreen extends MainPadScreen {
 
     private void setTargetMode(TargetMode targetMode){
         this.state.targetMode.set(targetMode);
-        this.send(PacketPadSetting.Setting.TARGET_MODE, targetMode.ordinal());
+        LaunchPads.CHANNEL.sendToServer(new PacketSetTargetMode(this.blockEntityPos, targetMode));
         this.play(LaunchPadsSounds.SCREEN_ON);
     }
 
@@ -103,14 +107,14 @@ public class AdvancedLaunchPadScreen extends MainPadScreen {
         // The server sets a delay of 1 s when group launch is switched on without one
         if(groupLaunch && data.launchDelay() == 0)
             this.state.launchDelay.set(2);
-        this.send(PacketPadSetting.Setting.GROUP_LAUNCH, groupLaunch ? 1 : 0);
+        LaunchPads.CHANNEL.sendToServer(new PacketSetGroupLaunch(this.blockEntityPos, groupLaunch));
         this.play(groupLaunch ? LaunchPadsSounds.SCREEN_ON : LaunchPadsSounds.SCREEN_OFF);
     }
 
     private void cycleLaunchDelay(int step){
         int launchDelay = Math.floorMod(this.data().launchDelay() + step, LAUNCH_DELAYS);
         this.state.launchDelay.set(launchDelay);
-        this.send(PacketPadSetting.Setting.LAUNCH_DELAY, launchDelay);
+        LaunchPads.CHANNEL.sendToServer(new PacketSetLaunchDelay(this.blockEntityPos, launchDelay));
         this.play(launchDelay == 0 ? LaunchPadsSounds.SCREEN_OFF : LaunchPadsSounds.SCREEN_ON);
     }
 
@@ -128,7 +132,7 @@ public class AdvancedLaunchPadScreen extends MainPadScreen {
         PadData data = this.data();
         if(data.targetMode() == TargetMode.MANUAL && data.target(index).hasTarget() && data.activeTarget() != index){
             this.state.activeTarget.set(index);
-            this.send(PacketPadSetting.Setting.ACTIVE_TARGET, index);
+            LaunchPads.CHANNEL.sendToServer(new PacketSetActiveTarget(this.blockEntityPos, index));
         }
     }
 }
