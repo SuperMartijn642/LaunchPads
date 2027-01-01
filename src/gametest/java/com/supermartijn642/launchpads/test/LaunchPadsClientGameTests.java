@@ -5,6 +5,7 @@ import com.supermartijn642.launchpads.LaunchPads;
 import com.supermartijn642.launchpads.LaunchPadsComponents;
 import com.supermartijn642.launchpads.block.LaunchPadBlock;
 import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
+import com.supermartijn642.launchpads.client.AimMode;
 import com.supermartijn642.launchpads.flight.Flights;
 import com.supermartijn642.launchpads.pad.EntityKind;
 import com.supermartijn642.launchpads.pad.KindFilters;
@@ -23,6 +24,8 @@ import com.supermartijn642.launchpads.test.client.TestServerContext;
 import com.supermartijn642.launchpads.test.client.TestSingleplayerContext;
 import com.supermartijn642.papyrus.api.Papyrus;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -252,6 +255,7 @@ public class LaunchPadsClientGameTests implements ClientGameTest {
         this.mobFilterScreens(context, server, connection, advanced);
         this.itemFilterScreen(context, server, connection, advanced);
         this.aimMode(context, server, connection, origin);
+        this.changeServerWhileAiming(context, advanced);
     }
 
     private void placeScreenshotPads(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, BlockPos origin, BlockPos pad, BlockPos advanced, BlockPos empty){
@@ -493,6 +497,27 @@ public class LaunchPadsClientGameTests implements ClientGameTest {
         this.screenshot(context, "aim_reopened");
         // An open screen takes the forward key the player landings hold
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+    }
+
+    /**
+     * Changing servers clears the level and the player without logging out, all in one call so the client never ticks without them.
+     */
+    private void changeServerWhileAiming(ClientGameTestContext context, BlockPos advanced){
+        context.runOnClient(client -> {
+            ClientLevel level = client.level;
+            LocalPlayer player = client.player;
+            AimMode.start((LaunchPadBlockEntity)level.getBlockEntity(advanced), 0);
+            try{
+                client.level = null;
+                client.player = null;
+                AimMode.tick();
+            }finally{
+                client.level = level;
+                client.player = player;
+            }
+            if(AimMode.isAiming())
+                throw new AssertionError("Still aiming after the level was cleared");
+        });
     }
 
     /**
