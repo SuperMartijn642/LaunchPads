@@ -6,8 +6,7 @@ import com.supermartijn642.launchpads.flight.Flights;
 import net.minecraft.network.FriendlyByteBuf;
 
 /**
- * Tells the server that the client knows about the launch of an entity it moves itself. The positions it sends from now on are
- * from the flight.
+ * The positions the client sends after this packet are from the flight.
  */
 public class PacketLaunchReceived implements BasePacket {
 
