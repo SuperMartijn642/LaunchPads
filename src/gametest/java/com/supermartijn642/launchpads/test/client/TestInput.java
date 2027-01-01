@@ -61,7 +61,11 @@ public class TestInput {
     }
 
     public void scroll(double amount){
-        this.context.runOnClient(client -> ((MouseHandlerAccessor)client.mouseHandler).launchpadsTest$onScroll(client.getWindow().getWindow(), 0, amount));
+        this.scroll(0, amount);
+    }
+
+    public void scroll(double xAmount, double yAmount){
+        this.context.runOnClient(client -> ((MouseHandlerAccessor)client.mouseHandler).launchpadsTest$onScroll(client.getWindow().getWindow(), xAmount, yAmount));
     }
 
     public void resizeWindow(int width, int height){
