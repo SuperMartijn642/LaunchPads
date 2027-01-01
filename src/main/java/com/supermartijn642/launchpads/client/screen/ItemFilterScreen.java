@@ -26,6 +26,7 @@ public class ItemFilterScreen extends FilterScreen {
     private CheckBox componentsBox, tagsBox;
     private @Nullable ItemFilter shownItems;
     private List<ItemStack> shownStacks = List.of();
+    private List<@Nullable String> shownMissingIds = List.of();
 
     public ItemFilterScreen(LaunchPadBlockEntity pad, PadScreenState state){
         super(pad, state, EntityKind.ITEMS, 192, 218, 58, 57, 202);
@@ -69,11 +70,16 @@ public class ItemFilterScreen extends FilterScreen {
 
         if(items != this.shownItems){
             this.shownItems = items;
-            this.shownStacks = items.slots().stream().map(template -> template == null ? ItemStack.EMPTY : template.create()).toList();
+            this.shownStacks = items.slots().stream().map(item -> item == null || item.isMissing() ? ItemStack.EMPTY : item.template().create()).toList();
+            this.shownMissingIds = items.slots().stream().map(item -> item != null && item.isMissing() ? item.missingId() : null).toList();
         }
         for(int i = 0; i < ItemFilter.SLOTS; i++){
             ItemStack stack = this.shownStacks.get(i);
-            this.filterSlots.get(i).update(stack, !stack.isEmpty(), "launchpads.screen.item.remove");
+            String missingId = this.shownMissingIds.get(i);
+            if(missingId == null)
+                this.filterSlots.get(i).update(stack, !stack.isEmpty(), "launchpads.screen.item.remove");
+            else
+                this.filterSlots.get(i).updateMissing(missingId, "launchpads.screen.item.remove");
         }
         this.componentsBox.update(items.matchComponents());
         this.tagsBox.update(items.matchTags());
@@ -134,7 +140,7 @@ public class ItemFilterScreen extends FilterScreen {
         ItemFilter items = this.filters().items();
         for(int index = items.indexOf(stack); index >= 0; index = items.indexOf(stack))
             items = items.withSlot(index, null);
-        this.setItems(items.withSlot(slot, ItemStackTemplate.fromNonEmptyStack(stack.copyWithCount(1))));
+        this.setItems(items.withSlot(slot, new FilterItem(ItemStackTemplate.fromNonEmptyStack(stack.copyWithCount(1)))));
         this.play(LaunchPadsSounds.SCREEN_ON);
     }
 }

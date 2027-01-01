@@ -8,6 +8,8 @@ import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
 import com.supermartijn642.launchpads.client.AimMode;
 import com.supermartijn642.launchpads.flight.Flights;
 import com.supermartijn642.launchpads.pad.EntityKind;
+import com.supermartijn642.launchpads.pad.FilterItem;
+import com.supermartijn642.launchpads.pad.ItemFilter;
 import com.supermartijn642.launchpads.pad.KindFilters;
 import com.supermartijn642.launchpads.pad.PadData;
 import com.supermartijn642.launchpads.pad.PadType;
@@ -26,6 +28,8 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -510,6 +514,22 @@ public class LaunchPadsClientGameTests implements FabricClientGameTest {
         this.screenshot(context, "tooltip_advanced");
         this.moveCursor(context, 192, 218, 96, 128);
         this.screenshot(context, "tooltip_pad");
+        // An item of a removed mod can only come from saved data
+        server.runOnServer(s -> {
+            LaunchPadBlockEntity entity = (LaunchPadBlockEntity)connection.getServerLevel().getBlockEntity(advanced);
+            FilterItem missing = FilterItem.CODEC.parse(s.registryAccess().createSerializationContext(NbtOps.INSTANCE), StringTag.valueOf("removedmod:gadget")).getOrThrow();
+            KindFilters filters = entity.getData().target(0).filters();
+            entity.setFilters(0, filters.withItems(filters.items().withSlot(2, missing)));
+        });
+        context.waitTicks(5);
+        connection.waitForClientboundPackets();
+        this.moveCursor(context, 192, 218, 56, 45);
+        this.screenshot(context, "items_missing");
+        this.click(context, InputConstants.MOUSE_BUTTON_LEFT, 192, 218, 56, 45);
+        this.expect(server, connection, advanced, "missing item removed", entity -> {
+            ItemFilter items = entity.getData().target(0).filters().items();
+            return items.count() == 2 && items.slots().get(2) == null;
+        });
         this.back(context, 192, 218);
         this.screenshot(context, "advanced_filtered");
     }
