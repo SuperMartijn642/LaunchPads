@@ -5,11 +5,11 @@ import com.supermartijn642.launchpads.LaunchPadsConfig;
 import com.supermartijn642.launchpads.LaunchPadsSounds;
 import com.supermartijn642.launchpads.block.LaunchPadBlockEntity;
 import com.supermartijn642.launchpads.pad.NeonColor;
-import com.supermartijn642.launchpads.pad.TargetSlot;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvent;
@@ -95,9 +95,9 @@ public class PadEffects {
 
     private static void updateChevrons(LaunchPadBlockEntity pad, PadClientState state){
         float target = 0;
-        TargetSlot slot = pad.getData().target(Mth.clamp(state.shownTarget, 0, pad.getPadType().targets() - 1));
-        if(slot.pos().isPresent() && slot.pos().get().dimension() == pad.getLevel().dimension()){
-            BlockPos pos = slot.pos().get().pos();
+        GlobalPos global = pad.getData().target(Mth.clamp(state.shownTarget, 0, pad.getPadType().targets() - 1)).pos();
+        if(global != null && global.dimension() == pad.getLevel().dimension()){
+            BlockPos pos = global.pos();
             BlockPos padPos = pad.getBlockPos();
             if(pos.getX() != padPos.getX() || pos.getZ() != padPos.getZ())
                 target = (float)Math.toDegrees(Math.atan2(pos.getX() - padPos.getX(), padPos.getZ() - pos.getZ()));
