@@ -11,19 +11,17 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 /**
- * Nine item slots, matched by item, optionally by components and by shared tags. An empty list launches every item.
+ * Free slots are {@code null}. An empty list launches every item.
  */
-public record ItemFilter(boolean deny, boolean matchComponents, boolean matchTags, List<Optional<ItemStackTemplate>> slots) {
+public record ItemFilter(boolean deny, boolean matchComponents, boolean matchTags, List<@Nullable ItemStackTemplate> slots) {
 
     public static final int SLOTS = 9;
-    public static final ItemFilter EMPTY = new ItemFilter(false, false, false, Collections.nCopies(SLOTS, Optional.empty()));
+    public static final ItemFilter EMPTY = new ItemFilter(false, false, false, Collections.nCopies(SLOTS, null));
     private static final ResourceLocation HIDDEN_TAG = ResourceLocation.fromNamespaceAndPath("c", "hidden_from_recipe_viewers");
 
     private record Slot(int index, ItemStackTemplate item) {
@@ -33,18 +31,19 @@ public record ItemFilter(boolean deny, boolean matchComponents, boolean matchTag
         ).apply(instance, Slot::new));
     }
 
-    private static final Codec<List<Optional<ItemStackTemplate>>> SLOTS_CODEC = Slot.CODEC.listOf().xmap(
+    private static final Codec<List<@Nullable ItemStackTemplate>> SLOTS_CODEC = Slot.CODEC.listOf().xmap(
         list -> {
-            List<Optional<ItemStackTemplate>> slots = new ArrayList<>(Collections.nCopies(SLOTS, Optional.empty()));
+            ItemStackTemplate[] slots = new ItemStackTemplate[SLOTS];
             for(Slot slot : list)
-                slots.set(slot.index(), Optional.of(slot.item()));
-            return List.copyOf(slots);
+                slots[slot.index()] = slot.item();
+            return Arrays.asList(slots);
         },
         slots -> {
             List<Slot> list = new ArrayList<>();
             for(int i = 0; i < slots.size(); i++){
-                int index = i;
-                slots.get(i).ifPresent(item -> list.add(new Slot(index, item)));
+                ItemStackTemplate item = slots.get(i);
+                if(item != null)
+                    list.add(new Slot(i, item));
             }
             return list;
         }
@@ -59,7 +58,7 @@ public record ItemFilter(boolean deny, boolean matchComponents, boolean matchTag
         ByteBufCodecs.BOOL, ItemFilter::deny,
         ByteBufCodecs.BOOL, ItemFilter::matchComponents,
         ByteBufCodecs.BOOL, ItemFilter::matchTags,
-        ByteBufCodecs.optional(ItemStackTemplate.STREAM_CODEC).apply(ByteBufCodecs.list(SLOTS)), ItemFilter::slots,
+        ByteBufCodecs.optional(ItemStackTemplate.STREAM_CODEC).map(item -> item.orElse(null), Optional::ofNullable).apply(ByteBufCodecs.list(SLOTS)), ItemFilter::slots,
         ItemFilter::new
     );
 
@@ -67,28 +66,37 @@ public record ItemFilter(boolean deny, boolean matchComponents, boolean matchTag
         slots = fixSlots(slots);
     }
 
-    /**
-     * Gives the list one entry per slot and every item a count of 1.
-     */
-    private static List<Optional<ItemStackTemplate>> fixSlots(List<Optional<ItemStackTemplate>> slots){
-        List<Optional<ItemStackTemplate>> fixed = new ArrayList<>(Collections.nCopies(SLOTS, Optional.empty()));
-        for(int i = 0; i < Math.min(SLOTS, slots.size()); i++)
-            fixed.set(i, slots.get(i).map(template -> template.withCount(1)));
-        return List.copyOf(fixed);
+    private static List<@Nullable ItemStackTemplate> fixSlots(List<@Nullable ItemStackTemplate> slots){
+        ItemStackTemplate[] fixed = new ItemStackTemplate[SLOTS];
+        for(int i = 0; i < Math.min(SLOTS, slots.size()); i++){
+            ItemStackTemplate item = slots.get(i);
+            if(item != null)
+                fixed[i] = item.withCount(1);
+        }
+        return Collections.unmodifiableList(Arrays.asList(fixed));
+    }
+
+    public int count(){
+        int count = 0;
+        for(ItemStackTemplate item : this.slots){
+            if(item != null)
+                count++;
+        }
+        return count;
     }
 
     public boolean isEmpty(){
-        return this.slots.stream().noneMatch(Optional::isPresent);
+        return this.count() == 0;
     }
 
-    /**
-     * Whether an item entity with the given stack may be launched.
-     */
     public boolean allows(ItemStack stack){
         if(this.isEmpty())
             return true;
-        boolean matches = this.slots.stream().flatMap(Optional::stream).anyMatch(template -> this.matches(template, stack));
-        return matches != this.deny;
+        for(ItemStackTemplate item : this.slots){
+            if(item != null && this.matches(item, stack))
+                return !this.deny;
+        }
+        return this.deny;
     }
 
     /**
@@ -118,29 +126,28 @@ public record ItemFilter(boolean deny, boolean matchComponents, boolean matchTag
         return false;
     }
 
-    public boolean contains(ItemStack stack){
-        return this.slots.stream().flatMap(Optional::stream)
-            .anyMatch(template -> template.item().value() == stack.getItem() && template.components().equals(stack.getComponentsPatch()));
+    public int indexOf(ItemStack stack){
+        for(int i = 0; i < this.slots.size(); i++){
+            ItemStackTemplate item = this.slots.get(i);
+            if(item != null && item.item().value() == stack.getItem() && item.components().equals(stack.getComponentsPatch()))
+                return i;
+        }
+        return -1;
     }
 
-    /**
-     * Copies the stack into the first free slot, unless the same item with the same data is already in the filter.
-     */
+    public boolean contains(ItemStack stack){
+        return this.indexOf(stack) >= 0;
+    }
+
     public ItemFilter withAdded(ItemStack stack){
         if(stack.isEmpty() || this.contains(stack))
             return this;
-        List<Optional<ItemStackTemplate>> slots = new ArrayList<>(this.slots);
-        for(int i = 0; i < slots.size(); i++){
-            if(slots.get(i).isEmpty()){
-                slots.set(i, Optional.of(ItemStackTemplate.fromNonEmptyStack(stack.copyWithCount(1))));
-                return new ItemFilter(this.deny, this.matchComponents, this.matchTags, slots);
-            }
-        }
-        return this;
+        int index = this.slots.indexOf(null);
+        return index < 0 ? this : this.withSlot(index, ItemStackTemplate.fromNonEmptyStack(stack.copyWithCount(1)));
     }
 
-    public ItemFilter withSlot(int index, Optional<ItemStackTemplate> item){
-        List<Optional<ItemStackTemplate>> slots = new ArrayList<>(this.slots);
+    public ItemFilter withSlot(int index, @Nullable ItemStackTemplate item){
+        List<ItemStackTemplate> slots = new ArrayList<>(this.slots);
         slots.set(index, item);
         return new ItemFilter(this.deny, this.matchComponents, this.matchTags, slots);
     }

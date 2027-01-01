@@ -44,7 +44,10 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
 
 public class PadPreview {
 
@@ -93,7 +96,7 @@ public class PadPreview {
     private List<PreviewBlock> blocks = List.of();
     private @Nullable Scene scene;
     private int ticksSinceRebuild;
-    private Optional<TargetChecker.PathHit> clientHit = Optional.empty();
+    private TargetChecker.@Nullable PathHit clientHit;
 
     public void render(GuiGraphicsHelper helper, GuiGraphics graphics, Font font, int x, int y, int width, int height, LaunchPadBlockEntity pad, TargetSlot slot, TargetCheck serverCheck, boolean arcPending, NeonColor color, float partialTicks){
         this.viewX = x;
@@ -111,8 +114,8 @@ public class PadPreview {
         // The target, when it's in this dimension
         BlockPos target = null;
         boolean otherDimension = false;
-        if(slot.pos().isPresent()){
-            GlobalPos global = slot.pos().get();
+        GlobalPos global = slot.pos();
+        if(global != null){
             if(global.dimension().equals(level.dimension()))
                 target = global.pos();
             else
@@ -143,8 +146,8 @@ public class PadPreview {
         // While the arc height is still changing, the client finds what's in the way until the pad has checked it
         TargetCheck check = serverCheck;
         if(arcPending && trajectory != null && serverCheck.isUsable()){
-            Optional<BlockPos> hit = this.clientHit.map(TargetChecker.PathHit::pos);
-            check = serverCheck.withPathHit(hit, hit.map(pos -> level.getBlockState(pos).getBlock()).orElse(Blocks.AIR));
+            BlockPos hit = this.clientHit == null ? null : this.clientHit.pos();
+            check = serverCheck.withPathHit(hit, hit == null ? Blocks.AIR : level.getBlockState(hit).getBlock());
         }
 
         this.check = check;
@@ -154,7 +157,7 @@ public class PadPreview {
         if(otherDimension)
             message = TextComponents.translation("launchpads.status.other_dimension").get();
         else if(target != null)
-            message = message(check, pad.getPadType()).orElse(null);
+            message = message(check, pad.getPadType());
         List<FormattedCharSequence> lines = message == null ? List.of() : font.split(message, width - 14);
         int messageHeight = lines.isEmpty() ? 0 : lines.size() * MESSAGE_LINE + 5;
 
@@ -196,11 +199,11 @@ public class PadPreview {
         return target.getY() + 1;
     }
 
-    private static Optional<Component> message(TargetCheck check, PadType type){
+    private static @Nullable Component message(TargetCheck check, PadType type){
         return switch(check.status()){
-            case OUT_OF_RANGE, NOTHING_TO_LAND_ON, NO_ROOM, OTHER_DIMENSION -> Optional.of(check.statusText(type));
-            case USABLE -> check.unloaded() ? Optional.of(check.statusText(type)) : check.warningText();
-            case NO_TARGET -> Optional.empty();
+            case OUT_OF_RANGE, NOTHING_TO_LAND_ON, NO_ROOM, OTHER_DIMENSION -> check.statusText(type);
+            case USABLE -> check.unloaded() ? check.statusText(type) : check.warningText();
+            case NO_TARGET -> null;
         };
     }
 
@@ -316,7 +319,7 @@ public class PadPreview {
             shape.polyline(points, ARC_SAMPLES + 1, 2.2f, NeonGui.BAD);
         }else if(hits){
             // Red up to the block in the way, faint after it
-            BlockPos hit = check.pathHit().orElseThrow();
+            BlockPos hit = check.pathHit();
             hitTime = this.hitTime(hit, trajectory);
             this.blockFaces(shape, padPos, hit);
             int before = Math.clamp(Math.round(ARC_SAMPLES * (float)(hitTime / duration)), 1, ARC_SAMPLES - 1) + 1;
@@ -362,8 +365,8 @@ public class PadPreview {
     }
 
     private double hitTime(BlockPos hit, Trajectory trajectory){
-        if(this.clientHit.isPresent() && this.clientHit.get().pos().equals(hit))
-            return this.clientHit.get().time();
+        if(this.clientHit != null && this.clientHit.pos().equals(hit))
+            return this.clientHit.time();
         Vec3 center = Vec3.atCenterOf(hit);
         int samples = ARC_SAMPLES * 4;
         double best = 0, bestDistance = Double.MAX_VALUE;
@@ -403,7 +406,7 @@ public class PadPreview {
     }
 
     private void rebuild(Level level, BlockPos padPos, @Nullable BlockPos target, @Nullable Trajectory trajectory){
-        this.clientHit = trajectory == null ? Optional.empty() : TargetChecker.findFirstHit(level, trajectory);
+        this.clientHit = trajectory == null ? null : TargetChecker.findFirstHit(level, trajectory);
 
         // How see-through each block is; the path first, so the areas around the pad and the target win
         Long2IntOpenHashMap alphas = new Long2IntOpenHashMap();

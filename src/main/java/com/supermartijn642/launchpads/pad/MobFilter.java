@@ -9,13 +9,12 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A list of entity types, by id so types of removed mods are kept. An empty list launches every mob of the kind.
+ * Entity types are listed by id, so types of removed mods are kept.
  */
-public record MobFilter(boolean deny, List<ResourceLocation> types) {
+public record MobFilter(boolean deny, List<ResourceLocation> types) implements ListFilter<EntityType<?>,ResourceLocation,MobFilter> {
 
     public static final int MAX_TYPES = 256;
     public static final MobFilter EMPTY = new MobFilter(false, List.of());
@@ -30,30 +29,26 @@ public record MobFilter(boolean deny, List<ResourceLocation> types) {
     );
 
     public MobFilter {
-        types = List.copyOf(types.size() > MAX_TYPES ? types.subList(0, MAX_TYPES) : types);
+        types = ListFilter.limit(types, MAX_TYPES);
     }
 
-    public boolean allows(EntityType<?> type){
-        if(this.types.isEmpty())
-            return true;
-        return this.types.contains(BuiltInRegistries.ENTITY_TYPE.getKey(type)) != this.deny;
+    @Override
+    public List<ResourceLocation> entries(){
+        return this.types;
     }
 
-    public MobFilter toggled(ResourceLocation type){
-        List<ResourceLocation> types = new ArrayList<>(this.types);
-        if(!types.remove(type)){
-            if(types.size() >= MAX_TYPES)
-                return this;
-            types.add(type);
-        }
-        return new MobFilter(this.deny, types);
+    @Override
+    public int maxEntries(){
+        return MAX_TYPES;
     }
 
-    public MobFilter withDeny(boolean deny){
-        return new MobFilter(deny, this.types);
+    @Override
+    public boolean contains(EntityType<?> type){
+        return this.types.contains(BuiltInRegistries.ENTITY_TYPE.getKey(type));
     }
 
-    public MobFilter cleared(){
-        return new MobFilter(this.deny, List.of());
+    @Override
+    public MobFilter with(boolean deny, List<ResourceLocation> types){
+        return new MobFilter(deny, types);
     }
 }
