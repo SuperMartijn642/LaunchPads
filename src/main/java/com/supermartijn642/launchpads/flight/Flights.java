@@ -229,7 +229,8 @@ public class Flights {
                 if(entity instanceof ServerPlayer player)
                     player.currentImpulseContextResetGraceTime = Math.max(player.currentImpulseContextResetGraceTime, 2);
             }
-        }
+        }else if(!(entity instanceof AbstractArrow) && !isMovedHere(entity))
+            flight.advance(entity.tickCount);
     }
 
     public static void end(Entity entity, EndReason reason){
