@@ -12,7 +12,9 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(Window.class)
 public class WindowMixin {
 
-    // The window is created hidden and only shown once the game has set it up
+    /**
+     * The window is created hidden and only shown once the game has set it up.
+     */
     @Redirect(
         method = "show",
         at = @At(value = "INVOKE", target = "Lorg/lwjgl/sdl/SDLVideo;SDL_ShowWindow(J)Z")
