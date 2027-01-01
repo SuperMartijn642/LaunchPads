@@ -169,6 +169,7 @@ public class LaunchPadsLanguageGenerator extends LanguageGenerator {
         this.translation("launchpads.screen.list_full", "The list is full");
         this.translation("launchpads.screen.item.add", "Click to list it");
         this.translation("launchpads.screen.item.remove", "Click to take it off the list");
+        this.translation("launchpads.screen.item.missing", "Missing item: %s");
         this.translation("launchpads.screen.search.players", "Search players...");
         this.translation("launchpads.screen.search.animals", "Search animals...");
         this.translation("launchpads.screen.search.monsters", "Search monsters...");
