@@ -132,6 +132,7 @@
   "launchpads.screen.list_full": "The list is full",
   "launchpads.screen.item.add": "Click to list it",
   "launchpads.screen.item.remove": "Click to take it off the list",
+  "launchpads.screen.item.missing": "Missing item: %s",
   "launchpads.screen.search.players": "Search players...",
   "launchpads.screen.search.animals": "Search animals...",
   "launchpads.screen.search.monsters": "Search monsters...",
