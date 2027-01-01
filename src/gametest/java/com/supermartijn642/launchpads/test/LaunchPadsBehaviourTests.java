@@ -24,7 +24,9 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -318,6 +320,42 @@ public class LaunchPadsBehaviourTests {
             });
             return true;
         });
+    }
+
+    /**
+     * A pet that teleports to its owner during a flight doesn't fly on from there.
+     */
+    @GameTest(template = "modes", timeoutTicks = 200)
+    public void petTeleportEndsFlight(GameTestHelper helper){
+        Scheduler scheduler = new Scheduler(helper);
+        LaunchPadBlockEntity pad = TestPads.placePad(helper, LaunchPads.launch_pad, PAD, 2, TARGET);
+        pad.setFilters(0, NO_KINDS.withKind(EntityKind.ANIMALS, true));
+        for(BlockPos pos : BlockPos.betweenClosed(0, 0, 2, 4, 0, 8))
+            helper.setBlock(pos, Blocks.STONE);
+        Player owner = helper.makeMockPlayer(GameType.SURVIVAL);
+        owner.setPos(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2, 1, 5))));
+        // The mock player isn't in the level, so the wolf can't look its owner up
+        Wolf wolf = new Wolf(EntityType.WOLF, helper.getLevel()) {
+            @Override
+            public LivingEntity getOwner(){
+                return owner;
+            }
+        };
+        wolf.moveTo(helper.absoluteVec(onPad(PAD)));
+        wolf.setPersistenceRequired();
+        wolf.removeFreeWill();
+        helper.getLevel().addFreshEntity(wolf);
+        wolf.tame(owner);
+        this.expect(helper, scheduler, wolf, true, "A tamed wolf", () -> scheduler.until(() -> {
+            this.assertTrue(helper, Flights.isFlying(wolf), "The wolf landed before it could teleport");
+            Vec3 before = wolf.position();
+            wolf.tryToTeleportToOwner();
+            if(wolf.position().equals(before))
+                return false;
+            this.assertTrue(helper, !Flights.isFlying(wolf), "The wolf is still flying after teleporting to its owner");
+            helper.succeed();
+            return true;
+        }));
     }
 
     @GameTest(template = "modes", timeoutTicks = 100)
